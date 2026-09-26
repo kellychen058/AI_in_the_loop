@@ -1,0 +1,54 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { calendarPreviewRevision, scheduleCalendarPreview } from '@/lib/calendar/preview';
+import type { CalendarEvent } from '@/lib/types';
+
+const event: CalendarEvent = { id: 'meeting', memberId: 'bob', title: 'Meeting', kind: 'meeting', start: '2026-11-30T09:00:00+08:00', end: '2026-11-30T10:00:00+08:00' };
+afterEach(() => vi.useRealTimers());
+
+describe('calendar preview invalidation', () => {
+  it('detects bookings added, removed, moved, or reassigned by another tab', () => {
+    const initial = calendarPreviewRevision([event], 'bob');
+    for (const events of [[], [event, { ...event, id: 'new' }], [{ ...event, end: '2026-11-30T11:00:00+08:00' }], [{ ...event, memberId: 'david' }]]) {
+      expect(calendarPreviewRevision(events, 'bob')).not.toBe(initial);
+    }
+  });
+  it('ignores identical polls, ordering, titles and other members', () => {
+    const other = { ...event, id: 'other', memberId: 'david' };
+    expect(calendarPreviewRevision([other, { ...event, title: 'Renamed' }], 'bob'))
+      .toBe(calendarPreviewRevision([event, other], 'bob'));
+  });
+  it('debounces changes and cancels without starting a request', async () => {
+    vi.useFakeTimers();
+    const request = vi.fn().mockResolvedValue('old');
+    const cancel = scheduleCalendarPreview(request, vi.fn(), vi.fn());
+    cancel();
+    await vi.runAllTimersAsync();
+    expect(request).not.toHaveBeenCalled();
+  });
+  it('rejects late responses even when the transport ignores abort', async () => {
+    vi.useFakeTimers();
+    let finish!: (value: string) => void;
+    const results = vi.fn();
+    const cancel = scheduleCalendarPreview(() => new Promise<string>((resolve) => { finish = resolve; }), results, vi.fn());
+    await vi.advanceTimersByTimeAsync(200);
+    cancel();
+    scheduleCalendarPreview(async () => 'new', results, vi.fn());
+    await vi.advanceTimersByTimeAsync(200);
+    finish('old');
+    await vi.runAllTimersAsync();
+    expect(results.mock.calls).toEqual([['new']]);
+  });
+  it('ignores late errors after cancellation and delivers current errors', async () => {
+    vi.useFakeTimers();
+    let fail!: (error: Error) => void;
+    const errors = vi.fn();
+    const cancel = scheduleCalendarPreview(() => new Promise((_, reject) => { fail = reject; }), vi.fn(), errors);
+    await vi.advanceTimersByTimeAsync(200);
+    cancel();
+    fail(new Error('obsolete'));
+    scheduleCalendarPreview(async () => { throw new Error('current'); }, vi.fn(), errors);
+    await vi.runAllTimersAsync();
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(errors.mock.calls[0][0].message).toBe('current');
+  });
+});
