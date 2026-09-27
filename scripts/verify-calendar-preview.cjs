@@ -61,6 +61,36 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw new Erro
     assert.equal(previews.length, settledCount);
     assert.equal(await alice.getByRole('button', { name: /^Alice(?: \d+)?$/ }).getAttribute('aria-pressed'), 'true');
     assert.equal(await bob.getByRole('button', { name: /^Bob(?: \d+)?$/ }).getAttribute('aria-pressed'), 'true');
+    if (process.env.PREVIEW_RECOVERY === '1') {
+      let failure = null;
+      await alice.route('**/api/calendar', async route => {
+        if (route.request().method() !== 'POST' || !failure) return route.continue();
+        if (failure === 'network') return route.abort('failed');
+        if (failure === 'invalid') return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+        if (failure === 'html') return route.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Unavailable</h1>' });
+        return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Temporary calendar outage' }) });
+      });
+      let hours = 3;
+      for (const mode of ['http', 'html', 'invalid', 'network']) {
+        failure = mode;
+        await alice.getByLabel('Estimated Hours', { exact: true }).fill(String(hours));
+        await alice.getByText('Calendar preview unavailable', { exact: true }).waitFor();
+        assert.equal(await alice.getByText(/^Placed:/).count(), 0, `${mode}: stale success must be hidden`);
+        assert.equal(await alice.locator('[title^="Proposed slot:"]').count(), 0, `${mode}: stale blocks must be hidden`);
+        failure = null;
+        await alice.getByRole('button', { name: 'Retry calendar preview', exact: true }).click();
+        await alice.getByText(`Placed: ${hours.toFixed(1)}h of ${hours.toFixed(1)}h`, { exact: false }).waitFor();
+        assert.equal(await alice.getByText('Calendar preview unavailable', { exact: true }).count(), 0);
+        hours++;
+      }
+      assert.equal(await alice.getByText(/Free slots do not mean available work capacity/).count(), 1);
+      assert.equal(await alice.getByText(/fits cleanly/).count(), 0);
+      await alice.getByLabel('Estimated Hours', { exact: true }).fill('');
+      await alice.getByText('Enter a valid deadline and positive estimated hours to preview placement.').waitFor();
+      assert.equal(await alice.getByRole('button', { name: 'Retry calendar preview', exact: true }).count(), 0);
+      assert.equal(await alice.locator('[title^="Proposed slot:"]').count(), 0);
+      console.error('PASS: HTTP JSON / non-JSON / malformed success / network failure; retry recovery; invalid input; capacity wording');
+    }
     console.log(JSON.stringify({ result: 'PASS', scenario: 'Two tabs: Bob accepts a booking; Alice refetches and moves preview; identical polls stay quiet; personas remain independent', draftId: draft.id, bookingId: booking.id, proposalVersion: proposed.currentProposal.version, before: first, after: refreshed }, null, 2));
     if (process.env.PREVIEW_SCREENSHOT) await alice.screenshot({ path: process.env.PREVIEW_SCREENSHOT, fullPage: true });
   } finally {
