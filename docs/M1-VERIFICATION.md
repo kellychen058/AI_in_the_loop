@@ -51,3 +51,37 @@ existing data. `PREVIEW_TEST_URL` can select another localhost port.
 - PR description is an AI-prepared draft for the author to finalize under the repo's
   AI guidelines. The tested source is the commit adding this document and script;
   its exact SHA is recorded in the PR draft.
+
+## Review follow-up: request identity and portable browser runner
+
+The original content-only key failed both real-component regressions: A → B → A
+and live → frozen → live (2 failed / 1 passed). Each input or live-mode transition
+now increments a distinct request ID before a render commits. Results belong to
+that ID, not just matching input values. The same tests now pass (3/3), including
+a late aborted B response and an identical calendar poll. `jsdom@26.1.0` is a dev
+ dependency for these committed React DOM tests, not a browser-inspection install.
+
+Browser prerequisites (outside the project; no Playwright project dependency):
+
+```sh
+command -v playwright
+playwright --version
+# If Playwright is missing, use a separate shared runner:
+npm install --prefix /tmp/cp2-browser-runner playwright@1.63.0
+/tmp/cp2-browser-runner/node_modules/.bin/playwright install chromium
+# Start the app on a disposable local DB first. Then:
+PREVIEW_PLAYWRIGHT_MODULE=/tmp/cp2-browser-runner/node_modules/playwright \
+  node scripts/verify-calendar-preview.cjs
+```
+
+If a global `playwright` is already installed, run `playwright install chromium`
+if its browser is missing, then the original command works. The runner accepts
+`PREVIEW_CHROMIUM_EXECUTABLE` for an existing Chromium binary. Tested here with
+global Playwright 1.63.0 and its bundled Chromium. The script now also holds both
+replacement API responses in a real A → B → A flow and requires pending state,
+no old placement summary/blocks, then success only after the newest response.
+
+Follow-up verification: full Vitest 140 passed / 12 live-only skipped; typecheck
+and production build PASS. Browser on port 3094 PASS (cross-tab refresh, stable
+polls, and held-response A → B → A). These are Codex-executed checks. Original
+verification above is retained as historical evidence, not the latest test count.

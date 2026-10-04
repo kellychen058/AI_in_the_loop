@@ -48,7 +48,7 @@ export function MiniCalendarStrip({
   excludeTaskId?: string;
   isCommitted?: boolean;
 }) {
-  const [result, setResult] = useState<{ key: string; preview: ScheduleBlocksResult | null } | null>(null);
+  const [result, setResult] = useState<{ requestId: number; preview: ScheduleBlocksResult | null } | null>(null);
   const calendarRevision = calendarPreviewRevision(calendarEvents, assigneeId);
   const requestKey = JSON.stringify([assigneeId, deadline, estimatedHours, excludeTaskId, calendarRevision]);
 
@@ -59,6 +59,14 @@ export function MiniCalendarStrip({
     Number.isFinite(estimatedHours) &&
     estimatedHours > 0;
 
+  // Adjust before committing a render: returning to identical inputs is a NEW request,
+  // as is reopening live mode after displaying a frozen proposal.
+  const [request, setRequest] = useState({ key: requestKey, live: shouldFetchLive, id: 0 });
+  if (request.key !== requestKey || request.live !== shouldFetchLive) {
+    setRequest({ key: requestKey, live: shouldFetchLive, id: request.id + 1 });
+  }
+  const requestId = request.id;
+
   useEffect(() => {
     if (!shouldFetchLive) return;
     return scheduleCalendarPreview(
@@ -67,14 +75,14 @@ export function MiniCalendarStrip({
           body: { memberId: assigneeId, estimatedHours, deadline, excludeTaskId },
           signal,
         }),
-      (res) => setResult({ key: requestKey, preview: res.ok ? res.data : null }),
-      () => setResult({ key: requestKey, preview: null }),
+      (res) => setResult({ requestId, preview: res.ok ? res.data : null }),
+      () => setResult({ requestId, preview: null }),
     );
-  }, [shouldFetchLive, assigneeId, deadline, estimatedHours, excludeTaskId, requestKey]);
+  }, [shouldFetchLive, assigneeId, deadline, estimatedHours, excludeTaskId, requestId]);
 
   // Never draw a previous input's placement while its replacement is debouncing/loading.
-  const preview = shouldFetchLive && result?.key === requestKey ? result.preview : null;
-  const loading = shouldFetchLive && result?.key !== requestKey;
+  const preview = shouldFetchLive && result?.requestId === requestId ? result.preview : null;
+  const loading = shouldFetchLive && result?.requestId !== requestId;
 
   const blocks = frozenBlocks ?? preview?.blocks ?? [];
   const scheduledHours =
