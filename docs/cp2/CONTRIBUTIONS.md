@@ -1,5 +1,18 @@
 # CP2 四人貢獻證據
 
+## 最新交接狀態（2026-11-29 後續核對）
+
+原 `github-evidence.json` 與下方表格保留首次抓取時的歷史狀態，不能當成現在的未完成清單。另附 [後續遠端快照](github-current-2026-11-29.json)，有獨立抓取時間；本文件修正本身不可能出現在提交前的遠端快照中。
+
+- #31 已合併；EM 的 approval 已有實質補記。#38／#40 也已補記，#38 的作者回覆與 #40 的範圍／service 問題仍待處理。重複 approval 不重複計數。
+- M1 #35 已推 request-ID 修正 `db9b3b1`，等待 Kelly 覆審；M2 #36 已推 `08c3e16`，等待 Simon 覆核，仍須先合併 M1。兩者尚不能算已合併程式 PR。
+- D1 #38 已開，EM 已讀文件、prompt 證據及測試並補實質 review；不再列成尚無 PR。
+- 第 23 組本組保存 worksheet 已於 #39 提供；有現場操作記載，但對方原 Google Docs、個別姓名、受測 SHA 仍缺，不能一概寫未找到來源或假稱完整。
+- 新 WS1：EM 整合測試 `16a2148` 已推分支，與 Kelly `c173fa0`、Simon `143821d` 在獨立 checkout 共 29 tests passed；共同活動紀錄仍由實際參與者填。
+- 本次 steward 回溯紀錄已新增至本 PR 的 DECISIONS.md；不是還只存在候選草稿，也不是已合併 main。
+
+## 首次快照（歷史保留）
+
 核對時間：2026-11-29T11:46:31+08:00。來源為 GitHub API 的公開 PR、files、reviews、inline comments 與 contributors；完整快照見 [github-evidence.json](github-evidence.json)。這是當時狀態，合併前必須重新整理。
 
 判定方式：含 `src/` TypeScript／TSX／CSS 實質改動的已合併 PR 列為程式 PR 候選，最後由真人確認內容；僅文件、設定不列。approval 要有非空白本文或同次 inline comment；COMMENTED、CHANGES_REQUESTED、作者自己留言均不列入 approval。文字存在不自動證明真人理解。
@@ -22,7 +35,7 @@
 - **SimonLiu423 / #17 / COMMENTED**：[review](https://github.com/kellychen058/AI_in_the_loop/pull/17#pullrequestreview-6016766762)。
 - **ejejej19 / #17 / APPROVED**：[review](https://github.com/kellychen058/AI_in_the_loop/pull/17#pullrequestreview-6016779009)。Ran it locally: npm ci, npm test (7/7), tsc --noEmit and npm run build all pass with zero env vars; /api/state, /api/demo/reset and all 4 routes work.
 
-## 不可誤算的證據
+## 首次快照當時的缺口（不代表現在狀態）
 
 - Kelly 的 #18–#22、#25 等歷史空白 approval 不當作有內容的 review；本次 #32／#34 的 CHANGES_REQUESTED 有實質內容，但不算 APPROVED。
 - EM 的 K2 #31 是 Codex 協助的 COMMENT，附獨立 worktree 18 個測試結果與建議；不是本人已完成 approval，後續需作者回覆及 EM 本人理解確認。
@@ -35,7 +48,7 @@
 - [GitHub contributor graph](https://github.com/kellychen058/AI_in_the_loop/graphs/contributors)：依預設分支統計，未合併分支尚不反映在圖中。
 - API contributors 是 commit 統計，不等於個人程式 PR 或 review 數；快照保留原計數，未重新歸屬他人的歷史工作。
 
-## 外部測試原始資料
+## 首次查找外部資料的紀錄（後續已由 #39 補來源）
 
 - [第 07 組 Week 12 回饋 issue #26](https://github.com/kellychen058/AI_in_the_loop/issues/26)：記載 2026-11-24、main `6db7cc7`、四位組外操作成員、兩輪觀察、mock/fallback 模式與實際流程。可供 Kelly 整理一場外部測試及設計回應。
 - 本次查完 repo 全部 issue／PR 與目前計畫，沒有找到第 23 組的原始操作紀錄；這是本次搜尋範圍內未取得，不表示該活動不存在。請提供原始 worksheet／連結／日期／參與者與版本後再確認第二場；不可把 #26 的兩輪自動當成兩場獨立測試。

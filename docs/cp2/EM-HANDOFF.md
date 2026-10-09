@@ -1,5 +1,20 @@
 # EM 的 CP2 交接
 
+## 後續更新（2026-11-29）
+
+以下原交接表與候選條目保留初次交付狀態。最新狀態請先讀本節與 CONTRIBUTIONS.md 的最新交接區。
+
+- M1 已修 A→B→A／live-mode request identity，140 passed / 12 skipped，typecheck/build／代理瀏覽器通過，等待 Kelly 覆審。
+- M2 已修 malformed HTTP error、成功 payload 工時與區塊一致性，新增真正點擊 Retry 的元件測試；162 passed / 12 skipped，typecheck/build／七類瀏覽器故障恢復通過，等待 Simon 覆核。
+- K2 已正式 approval 且合併；D1 已開 PR #38，EM 已補實質審查。#38／#40 的作者回覆仍需接續。
+- ZIP checker 已要求 evidence folder 有實際子檔、拒絕任意深度的 data/db.json；五項合成 ZIP regression 全通過。
+- WS1 lifecycle tests 已推 `em/ws1-sync-capacity-tests`／`16a2148`，未修 main 時三項失敗，與 Kelly 修正及 Simon API tests 整合後共 29 passed。
+- 本 PR 已將 EM 的實際 steward 回溯紀錄加入根目錄 DECISIONS.md，待隊友審查／合併；原文「未寫入」只描述首次交付。
+- 第 23 組來源已核對 #39 的本組保存副本，仍缺對方原件／姓名／SHA；資料缺口與活動未驗證部分不自行補寫。
+- CONTRIBUTORS.md 已含 EM，更新的是團隊新分工，不重複加人。
+
+## 首次交付紀錄（歷史保留）
+
 整理日期：2026-11-29，Asia/Taipei。帳號：**elvisdragonmao**。
 本檔是 Codex 依 GitHub 與本次執行結果整理的交接草稿，供 EM 本人核對、定稿。
 不代認真人理解、歷史參與時間或四人共同活動。

@@ -22,6 +22,8 @@ with zipfile.ZipFile(args.archive) as archive:
             forbidden.append(info.filename)
         if any(part.startswith('.env') and part != '.env.example' for part in path.parts):
             forbidden.append(info.filename)
+        if path.parts[-2:] == ('data', 'db.json'):
+            forbidden.append(info.filename)
     files = [path for info, path in zip(entries, names) if not info.is_dir()]
     required = ['README.md', 'repository.txt', 'design-rationale.md', 'evaluation-report.md',
                 'CLAUDE.md', 'PROMPT_CARD.md', 'AI-usage-guildline.md', 'DECISIONS.md']
@@ -29,7 +31,7 @@ with zipfile.ZipFile(args.archive) as archive:
     if not any('prototype' in path.parts and path.name == 'package.json' for path in files):
         missing.append('prototype/package.json (or adapt validator to the agreed prototype folder)')
     for folder in ['user-testing', 'prompt-tests', 'collaboration']:
-        if not any(folder in path.parts for path in files):
+        if not any(folder in path.parent.parts for path in files):
             missing.append(folder + '/ with evidence files (or adapt to the README index)')
     if forbidden:
         print('FAIL forbidden/unsafe paths:', *sorted(set(forbidden)), sep='\n  ')
