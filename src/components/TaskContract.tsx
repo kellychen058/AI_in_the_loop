@@ -237,36 +237,43 @@ export function TaskContract({
     suggestionRequestRef.current = null;
   }, []);
 
-  // Live workload check (sequence-guarded)
-  const [workloadData, setWorkloadData] = useState<WorkloadResponse | null>(null);
-  const workloadSeqRef = useRef(0);
+  const workloadQuery = useMemo(() => {
+    if (!activeDeadline || !hoursValid) return null;
+    return {
+      deadline: activeDeadline,
+      estimatedHours: activeHours,
+      excludeTaskId: task.id,
+      taskId: task.id,
+    };
+  }, [activeDeadline, activeHours, hoursValid, task.id]);
+  const [workloadResult, setWorkloadResult] = useState<{
+    query: NonNullable<typeof workloadQuery>;
+    data: WorkloadResponse;
+  } | null>(null);
+  const workloadData = workloadResult?.query === workloadQuery ? workloadResult.data : null;
+
   useEffect(() => {
-    if (!activeDeadline || !hoursValid) return;
-    const seq = ++workloadSeqRef.current;
+    if (!workloadQuery) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
         const res = await apiFetch<WorkloadResponse>('/api/workload', {
           method: 'POST',
-          body: {
-            deadline: activeDeadline,
-            estimatedHours: activeHours,
-            excludeTaskId: task.id,
-            taskId: task.id,
-          },
+          body: workloadQuery,
           signal: controller.signal,
         });
-        if (seq !== workloadSeqRef.current) return;
-        if (res.ok) setWorkloadData(res.data);
+        if (!controller.signal.aborted) {
+          setWorkloadResult(res.ok ? { query: workloadQuery, data: res.data } : null);
+        }
       } catch {
-        // Ignore aborts
+        if (!controller.signal.aborted) setWorkloadResult(null);
       }
     }, 180);
     return () => {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [activeDeadline, activeHours, hoursValid, task.id, db.tasks, db.calendarEvents]);
+  }, [workloadQuery, db.tasks, db.calendarEvents]);
 
   const breakdownByMember = useMemo(() => {
     const map = new Map<string, WorkloadBreakdown>();
@@ -307,7 +314,7 @@ export function TaskContract({
   ]);
 
   const alternativePick = useMemo(() => {
-    if (!activeDeadline || !hoursValid) return null;
+    if (!workloadData) return null;
     const candidates = eligibleMembers
       .map((m) => ({ member: m, breakdown: breakdownByMember.get(m.id) }))
       .filter((x): x is ReassignmentCandidate => Boolean(x.breakdown));
@@ -329,7 +336,7 @@ export function TaskContract({
     title,
     activeDeadline,
     activeHours,
-    hoursValid,
+    workloadData,
   ]);
 
   const bestFitAlternative = alternativePick?.best;
