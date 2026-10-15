@@ -10,7 +10,9 @@
 - K1：等 E1 #32 修正並整合後接續；不接手 ej 已負責的容量過期修正。
 - WS1：按 #33 現行 worksheet 留在共同時段；不把事前閱讀或這次文件整理當成活動完成。
 
-## 可併入 DECISIONS 的審查事實
+## 已整理進 DECISIONS 的審查事實
+
+本次 E1、merge plan、M1 與貢獻文件的審查已整理至 [DECISIONS.md](../../DECISIONS.md) 的「2026-11-29 — Kelly：CP2 steward 審查與交接（進行中）」。它保留目前 review 狀態，不先標成 approval／merge 完成。
 
 | 工作 | 實際發現／處理 | 交接與完成限制 |
 | --- | --- | --- |
@@ -30,4 +32,4 @@
 
 整理進 DECISIONS 時，保留原始證據日期並標本次補記日期；請實際參與者補 Led by、確認採用理由與替代方案。不能僅由 Simon 開多數 PR 推定每項決策均由 Simon 主導，也不能把 #16 的計畫當成所有協作步驟已完成。
 
-ej 的 #34 正在改 DECISIONS；本 PR 先交付這份資料，待 #34 整合後再將確認過的條目併入，避免兩邊同時修改。原本 Kelly 工作目錄的未提交 DECISIONS 草稿未納入此 PR。
+ej 的 #34 正在補 DECISIONS 的 merge plan；本 PR 只新增獨立的 Kelly steward 紀錄段落。合併時保留兩段，若在檔案末尾產生衝突，按日期與標題保留各自內容，不以整份覆蓋。歷史重大決策仍等實際參與者確認。原本 Kelly 工作目錄的未提交 DECISIONS 草稿未納入此 PR。
