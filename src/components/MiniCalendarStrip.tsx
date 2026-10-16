@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { calendarPreviewRevision, isSchedulePreview, scheduleCalendarPreview } from '@/lib/calendar/preview';
+import { calendarPreviewRevision, isSchedulePreview, previewErrorMessage, scheduleCalendarPreview } from '@/lib/calendar/preview';
 import { getWorkweekMonday } from '@/lib/seed';
 import type { CalendarEvent, ProposedBlock, ScheduleBlocksResult, TeamMember } from '@/lib/types';
-import { apiFetch, errorText, formatDateTime, hoursText, memberName, Spinner } from './ui';
+import { apiFetch, formatDateTime, hoursText, memberName, Spinner } from './ui';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -48,7 +48,7 @@ export function MiniCalendarStrip({
   excludeTaskId?: string;
   isCommitted?: boolean;
 }) {
-  const [result, setResult] = useState<{ key: string; preview: ScheduleBlocksResult | null; error?: string } | null>(null);
+  const [result, setResult] = useState<{ requestId: number; preview: ScheduleBlocksResult | null; error?: string } | null>(null);
   const [retry, setRetry] = useState(0);
   const calendarRevision = calendarPreviewRevision(calendarEvents, assigneeId);
   const requestKey = JSON.stringify([assigneeId, deadline, estimatedHours, excludeTaskId, calendarRevision, retry]);
@@ -60,8 +60,15 @@ export function MiniCalendarStrip({
     Number.isFinite(estimatedHours) &&
     estimatedHours > 0;
 
+  // Adjust before committing a render: returning to identical inputs is a NEW request,
+  // as is reopening live mode after displaying a frozen proposal.
+  const [request, setRequest] = useState({ key: requestKey, live: shouldFetchLive, id: 0 });
+  if (request.key !== requestKey || request.live !== shouldFetchLive) {
+    setRequest({ key: requestKey, live: shouldFetchLive, id: request.id + 1 });
+  }
+  const requestId = request.id;
+
   useEffect(() => {
-    setResult(null);
     if (!shouldFetchLive) return;
     return scheduleCalendarPreview(
       (signal) => apiFetch<ScheduleBlocksResult>('/api/calendar', {
@@ -70,20 +77,20 @@ export function MiniCalendarStrip({
           signal,
         }),
       (res) => {
-        if (!res.ok || !isSchedulePreview(res.data)) {
-          setResult({ key: requestKey, preview: null, error: res.ok ? 'The server returned an invalid preview.' : errorText(res) });
+        if (!res.ok || !isSchedulePreview(res.data, estimatedHours)) {
+          setResult({ requestId, preview: null, error: res.ok ? 'The server returned an invalid preview.' : previewErrorMessage(res.data, res.status) });
           return;
         }
-        setResult({ key: requestKey, preview: res.data });
+        setResult({ requestId, preview: res.data });
       },
-      () => setResult({ key: requestKey, preview: null, error: 'Unable to reach the calendar preview service.' }),
+      () => setResult({ requestId, preview: null, error: 'Unable to reach the calendar preview service.' }),
     );
-  }, [shouldFetchLive, assigneeId, deadline, estimatedHours, excludeTaskId, requestKey]);
+  }, [shouldFetchLive, assigneeId, deadline, estimatedHours, excludeTaskId, requestId]);
 
   // Never draw a previous input's placement while its replacement is debouncing/loading.
-  const preview = shouldFetchLive && result?.key === requestKey ? result.preview : null;
-  const loading = shouldFetchLive && result?.key !== requestKey;
-  const previewError = shouldFetchLive && result?.key === requestKey ? result.error : null;
+  const preview = shouldFetchLive && result?.requestId === requestId ? result.preview : null;
+  const loading = shouldFetchLive && result?.requestId !== requestId;
+  const previewError = shouldFetchLive && result?.requestId === requestId ? result.error : null;
 
   const blocks = frozenBlocks ?? preview?.blocks ?? [];
   const scheduledHours =
@@ -159,10 +166,9 @@ export function MiniCalendarStrip({
         <p className="mb-2 text-xs text-[#78716C]">Enter a valid deadline and positive estimated hours to preview placement.</p>
       ) : null}
 
-      {!isCommitted ? (
+      {!isCommitted && (preview || frozenBlocks !== undefined) ? (
         <p className="mb-2 text-[11px] text-[#57534E]">
-          Calendar placement shows free time slots only. Check the workload budget above:
-          prorated work hours minus meetings and committed task hours. Free slots do not mean available work capacity.
+          Free slots do not mean available work capacity. Check the workload budget above.
         </p>
       ) : null}
 
