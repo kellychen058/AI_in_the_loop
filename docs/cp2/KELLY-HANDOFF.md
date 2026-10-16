@@ -24,6 +24,8 @@
 - 貢獻文件 #37：[實質 COMMENT](https://github.com/kellychen058/AI_in_the_loop/pull/37#pullrequestreview-6101396700)。核對程式 PR／approval 分類、基準 main 與最終驗證區別，重跑三個 ZIP 結構案例。請 EM 更新 D1 #38 已到件、參照本 PR 的第 23 組來源，並補 demo DB 排除或人工核對說明。
 - K2 #31：[作者回覆](https://github.com/kellychen058/AI_in_the_loop/pull/31#issuecomment-7250662590)，保留 Bob→David→Bob 和確認前不排程的操作項目，請 EM 完成審查後 approval。
 
+後續覆查：M1 已重現 2h → 3h → 2h、最新請求等待時沿用舊成功預覽，已改送 [Request changes](https://github.com/kellychen058/AI_in_the_loop/pull/35#pullrequestreview-6101552119)，更新前次未發現阻擋問題的結論；EM 修正後 Kelly 再審。#37 另補 [同名檔案冒充證據資料夾的實測結果](https://github.com/kellychen058/AI_in_the_loop/pull/37#issuecomment-7251186465)。均由 Codex 驗證，未接手作者實作。
+
 每筆最後需附實際作者回覆、最終 review 狀態、merge commit 和交接；Request changes／Comment 不計作 APPROVED。
 
 ## 歷史重大決策的資料入口
