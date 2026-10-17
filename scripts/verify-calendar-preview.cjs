@@ -96,12 +96,15 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw new Erro
       await alice.route('**/api/calendar', async route => {
         if (route.request().method() !== 'POST' || !failure) return route.continue();
         if (failure === 'network') return route.abort('failed');
+        if (failure === 'object') return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { message: 'outage' } }) });
+        if (failure === 'empty') return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: '' }) });
+        if (failure === 'mismatch') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ blocks: [], scheduledHours: 2, unscheduledHours: 0 }) });
         if (failure === 'invalid') return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
         if (failure === 'html') return route.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Unavailable</h1>' });
         return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Temporary calendar outage' }) });
       });
       let hours = 3;
-      for (const mode of ['http', 'html', 'invalid', 'network']) {
+      for (const mode of ['http', 'html', 'invalid', 'network', 'object', 'empty', 'mismatch']) {
         failure = mode;
         await alice.getByLabel('Estimated Hours', { exact: true }).fill(String(hours));
         await alice.getByText('Calendar preview unavailable', { exact: true }).waitFor();
@@ -121,7 +124,7 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw new Erro
       assert.equal(await alice.locator('[title^="Proposed slot:"]').count(), 0);
       console.error('PASS: HTTP JSON / non-JSON / malformed success / network failure; retry recovery; invalid input; capacity wording');
     }
-    console.log(JSON.stringify({ result: 'PASS', scenario: 'Two tabs: Bob accepts a booking; Alice refetches and moves preview; identical polls stay quiet; personas remain independent', draftId: draft.id, bookingId: booking.id, proposalVersion: proposed.currentProposal.version, before: first, after: refreshed }, null, 2));
+    console.log(JSON.stringify({ result: 'PASS', requestIdentity: 'PASS: held A -> B -> A', recoveryCases: process.env.PREVIEW_RECOVERY === '1' ? ['http', 'html', 'invalid', 'network', 'object', 'empty', 'mismatch'] : [], scenario: 'Two tabs: Bob accepts a booking; Alice refetches and moves preview; identical polls stay quiet; personas remain independent', draftId: draft.id, bookingId: booking.id, proposalVersion: proposed.currentProposal.version, before: first, after: refreshed }, null, 2));
     if (process.env.PREVIEW_SCREENSHOT) await alice.screenshot({ path: process.env.PREVIEW_SCREENSHOT, fullPage: true });
   } finally {
     await browser.close();
