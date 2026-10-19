@@ -1,0 +1,16 @@
+
+> ai-in-the-loop@0.1.0 test
+> vitest run --run tests/workload.test.ts tests/workload-sync-failure.test.ts tests/workload-route.test.ts
+
+
+ RUN  v3.2.7 /private/tmp/cp2-ws1-integration
+
+ ✓ tests/workload.test.ts (21 tests) 6ms
+ ✓ tests/workload-route.test.ts (5 tests) 9ms
+ ✓ tests/workload-sync-failure.test.ts (3 tests) 23ms
+
+ Test Files  3 passed (3)
+      Tests  29 passed (29)
+   Start at  17:38:36
+   Duration  389ms (transform 188ms, setup 0ms, collect 271ms, tests 38ms, environment 0ms, prepare 184ms)
+

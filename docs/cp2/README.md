@@ -49,3 +49,5 @@ python3 scripts/check-cp2-zip.py /path/to/Group11_CP2.zip
 仍依獨立 reviewer 覆審及實際協作紀錄判定整合狀態，不用代理結果代認真人活動。
 
 ZIP checker 後續回歸：`python3 scripts/test-cp2-zip.py`，五項測試通過，包含同名一般檔案、空資料夾及任意深度 demo DB 都不得在解壓前通過。
+
+- [FOLLOWUP-VERIFICATION.md](FOLLOWUP-VERIFICATION.md)：本輪修正的受測 commit、乾淨 clone、回歸結果與尚待整合項目。
