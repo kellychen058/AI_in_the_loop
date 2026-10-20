@@ -2,7 +2,7 @@
 
 整理：Kelly；Codex 協助對照既有資料，2026-11-29（Asia/Taipei）。本文件是現有設計及回饋的整理，不代表今天重新進行使用者測試，也不以程式作者推定歷史決策主導人。
 
-基準版本：main `30114032e27788e3a710fed44fa08f4b2617f351`。下列修正 PR 目前仍待整合；交件時必須更新最終版本與完成狀態。
+目前已合併版本：main `d5054c04a3828502dba03783f751748c8a2e979a`（11/29 17:16，K2 #31 已合併）。這是中途整合版本，不是最終交件版本。最終驗證的程式 SHA 與打包來源 SHA 將記在交件 README，避免文件為寫入自己的 commit SHA 而無限更新。
 
 ## 1 產品與核心流程
 
@@ -30,19 +30,20 @@
 | 場次 | 可追溯的操作／發現 | 回應與目前狀態 |
 | --- | --- | --- |
 | 11/23，第 23 組 | 本組 worksheet 記載對方現場操作分派、拒絕／接受及行事曆，mock／fallback；另記互評時有人詢問簽署／解鎖意義及週曆入口，未記詢問者。收到的三項主要 findings 是貢獻、決策與 AI 證據不足 | 保留明確確認與 AI 來源標示；規劃用無提示操作測試檢查簽署與導航是否好懂，尚無新一輪真人結果。協作／證據問題分別追蹤 #27、#28、#29，不能把它們當作已完成 UI 改善 |
-| 11/24，第 07 組，main `6db7cc7` | 10h Payment API 任務卻推薦只有 5h 容量的 David；預覽仍顯示 fits cleanly；Bob 拒絕後 David 被標 Declined；AI 框仍建議 Bob。可完成整條協商與排程流程，但 dependency chips、指定人名與建議間的關係不清楚 | E1 #32 處理候選容量；K2 #31 修正人選拒絕標示；K1 待 E1 完成後處理舊建議；M2 #36 區分空檔與容量。dependency chips、原文指定人名提示與超載 override 仍是待處理項目，未混稱已修 |
+| 11/24，第 07 組，main `6db7cc7` | 10h Payment API 任務卻推薦只有 5h 容量的 David；預覽仍顯示 fits cleanly；Bob 拒絕後 David 被標 Declined；AI 框仍建議 Bob。可完成整條協商與排程流程，但 dependency chips、指定人名與建議間的關係不清楚 | E1 #32 處理候選容量；K2 #31 修正人選拒絕標示；K1 #41 已實作並獲 Simon approve，待 E1 整合後更新 base、重測再合併；M2 #36 區分空檔與容量。dependency chips、原文指定人名提示與超載 override 仍是待處理項目，未混稱已修 |
 
 ## 4 已有驗證與尚未驗證
 
-- K2 #31：EM 在精確 commit `554c2bd` 的 [review](https://github.com/kellychen058/AI_in_the_loop/pull/31#pullrequestreview-6101295274) 回報代理瀏覽器驗證：Bob Declined → David Awaiting → 改回 Bob Declined；David 接受前無新 booking，接受後才寫入，Bob 歷史保留。這是作者／reviewer 提供的代理證據，不是新的外部真人測試。
+- K2 #31：已於 11/29 17:16 合併；EM 在精確 commit `554c2bd` 的 [review](https://github.com/kellychen058/AI_in_the_loop/pull/31#pullrequestreview-6101295274) 回報代理瀏覽器驗證：Bob Declined → David Awaiting → 改回 Bob Declined；David 接受前無新 booking，接受後才寫入，Bob 歷史保留。這是作者／reviewer 提供的代理證據，不是新的外部真人測試。
+- K1 [#41](https://github.com/kellychen058/AI_in_the_loop/pull/41)：實作已推 `42ec0f9`；[Simon 實質審查與 approval](https://github.com/kellychen058/AI_in_the_loop/pull/41#pullrequestreview-6102182758)。Codex 在 E1 基底上執行 145 passed／12 skipped、typecheck、build 及 Chromium 情境通過；尚未驗證最終 main 的組合，不把它當作修正後外部真人測試。
 - E1 #32：Kelly 的 [審查](https://github.com/kellychen058/AI_in_the_loop/pull/32#pullrequestreview-6099567312) 找到改工時後等待／失敗仍顯示舊容量推薦；現為 Request changes，不能寫成修正完成。
 - M1 #35、M2 #36：EM 已提供測試及瀏覽器證據。M1 交 Kelly、M2 交 Simon 審查；未合併前不算最終產品已改善。
-- D1 #38：Simon 已提交 prompt suite 結果及記錄回覆的 replay 測試，交 EM 核對。記錄模型回覆的 replay 和直接向 provider 發送 HTTP 請求不同；本文件不替 D1 認證模型版本或 live 可靠性。
+- D1 #38：Simon 已提交 prompt suite 結果及記錄回覆的 replay 測試；EM 已 approve，但目前留言只有 LGTM，仍需補具體核對內容。記錄模型回覆的 replay 和直接向 provider 發送 HTTP 請求不同；本文件不替 D1 認證模型版本或 live 可靠性。
 - WS1、最終雙人驗證與 merge day 尚需實際進行。最終整合後要重跑主流程；目前沒有可用的修正後外部真人完成率、耗時或滿意度數據。
 
 ## 5 交件前核對
 
-1. 將最終 main SHA、已合併修正與未完成項目更新在本文件。
+1. 更新本文件的已合併修正與未完成項目；交件 README 記錄最終受測程式 SHA、打包來源 SHA 與驗證結果。
 2. 核對第 23 組資料，補可取得的原始回饋、外部參與者及版本；若不足以支撐第二場測試，實際補做並另記日期。
 3. 將經實際決策者確認的理由和 steward 結果併入 DECISIONS；參考 [Kelly 交接](docs/cp2/KELLY-HANDOFF.md)。
 4. 原型來源與限制、兩場紀錄、評估報告要一致；不把代理測試當成組外真人操作。
