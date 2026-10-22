@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CHECK_IN_DAY_OPTIONS, checkInDaysLabel } from '@/lib/checkIn';
 import { pickReassignmentAlternative, type ReassignmentCandidate } from '@/lib/reassignment';
 import { computeUnlockLevers } from '@/lib/rejectionGuard';
@@ -128,7 +128,11 @@ export function TaskContract({
   );
   const [dirty, setDirty] = useState(false);
   const [editBaselineUpdatedAt, setEditBaselineUpdatedAt] = useState<string>(task.updatedAt);
-  const [suggestion, setSuggestion] = useState<AssignmentSuggestion | null>(null);
+  const [suggestionResult, setSuggestionResult] = useState<{
+    key: string;
+    data: AssignmentSuggestion;
+  } | null>(null);
+  const suggestionRequestRef = useRef<{ key: string; controller: AbortController } | null>(null);
   const [overrideOpen, setOverrideOpen] = useState(false);
   const [overrideReason, setOverrideReason] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -197,6 +201,41 @@ export function TaskContract({
       : proposal.assigneeId;
 
   const hoursValid = Number.isFinite(activeHours) && activeHours > 0;
+
+  // Compare values, not object identity: unchanged /api/state polls keep a valid suggestion.
+  const suggestionContext = {
+    taskId: task.id,
+    currentUserId,
+    title,
+    description,
+    hours: activeHours,
+    deadline: activeDeadline,
+    assigneeId: activeAssigneeId,
+    dependsOn,
+    checkInDays,
+    serverTask: task,
+    rejections: db.rejections.filter((record) => record.taskId === task.id),
+  };
+  const suggestionKey = JSON.stringify(suggestionContext);
+  const suggestionKeyRef = useRef(suggestionKey);
+  const suggestion = suggestionResult?.key === suggestionKey ? suggestionResult.data : null;
+
+  useLayoutEffect(() => {
+    suggestionKeyRef.current = suggestionKey;
+    // Clearing mismatched results also prevents A → B → A from reviving an old A result.
+    setSuggestionResult((result) => result?.key === suggestionKey ? result : null);
+    const request = suggestionRequestRef.current;
+    if (request && request.key !== suggestionKey) {
+      request.controller.abort();
+      suggestionRequestRef.current = null;
+      setBusy((current) => current === 'suggest' ? null : current);
+    }
+  }, [suggestionKey]);
+
+  useEffect(() => () => {
+    suggestionRequestRef.current?.controller.abort();
+    suggestionRequestRef.current = null;
+  }, []);
 
   const workloadQuery = useMemo(() => {
     if (!activeDeadline || !hoursValid) return null;
@@ -335,30 +374,60 @@ export function TaskContract({
       setError('Title, estimated hours, and deadline are required for a suggestion.');
       return;
     }
+    suggestionRequestRef.current?.controller.abort();
+    const request = { key: suggestionKey, controller: new AbortController() };
+    suggestionRequestRef.current = request;
+    const isCurrent = () =>
+      suggestionRequestRef.current === request &&
+      suggestionKeyRef.current === request.key &&
+      !request.controller.signal.aborted;
     setBusy('suggest');
+    setSuggestionResult(null);
     setError(null);
-    const res = await apiFetch<AssignmentSuggestion>('/api/tasks/suggest', {
-      method: 'POST',
-      body: {
-        taskId: task.id,
-        excludeMemberId: currentUserId,
-        title,
-        description,
-        estimatedHours: activeHours,
-        deadline: activeDeadline,
-      },
-    });
-    setBusy(null);
-    if (!res.ok) {
-      setError(errorText(res));
-      return;
-    }
-    setSuggestion(res.data);
-    if (res.data.suggestedAssigneeId && res.data.suggestedAssigneeId !== currentUserId) {
-      pickMember(res.data.suggestedAssigneeId);
-    }
-    if (res.data.suggestedDeadline) {
-      markDirty(setDeadlineInput)(toDateInput(res.data.suggestedDeadline));
+    try {
+      const res = await apiFetch<AssignmentSuggestion>('/api/tasks/suggest', {
+        method: 'POST',
+        body: {
+          taskId: task.id,
+          excludeMemberId: currentUserId,
+          title,
+          description,
+          estimatedHours: activeHours,
+          deadline: activeDeadline,
+        },
+        signal: request.controller.signal,
+      });
+      // Abort alone is insufficient when a response has already arrived or ignores cancellation.
+      if (!isCurrent()) return;
+      if (!res.ok) {
+        setError(errorText(res));
+        return;
+      }
+      const nextAssigneeId = res.data.suggestedAssigneeId && res.data.suggestedAssigneeId !== currentUserId
+        ? res.data.suggestedAssigneeId : activeAssigneeId;
+      const nextDeadlineInput = res.data.suggestedDeadline
+        ? toDateInput(res.data.suggestedDeadline) : deadlineInput;
+      // Keep the fresh explanation attached to the terms this response applies to the editor.
+      const appliedKey = JSON.stringify({
+        ...suggestionContext,
+        assigneeId: nextAssigneeId,
+        deadline: res.data.suggestedDeadline ? fromDateInput(nextDeadlineInput) : activeDeadline,
+      });
+      if (res.data.suggestedAssigneeId && res.data.suggestedAssigneeId !== currentUserId) {
+        pickMember(res.data.suggestedAssigneeId);
+      }
+      if (res.data.suggestedDeadline) {
+        markDirty(setDeadlineInput)(nextDeadlineInput);
+      }
+      setSuggestionResult({ key: appliedKey, data: res.data });
+    } catch {
+      if (isCurrent()) setError('Could not load an AI suggestion. Please try again.');
+    } finally {
+      // An obsolete request must not clear the newer request's loading state.
+      if (suggestionRequestRef.current === request) {
+        suggestionRequestRef.current = null;
+        setBusy((current) => current === 'suggest' ? null : current);
+      }
     }
   }
 
