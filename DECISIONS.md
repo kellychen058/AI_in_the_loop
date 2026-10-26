@@ -19,7 +19,9 @@
 
 (updated 02:10) Filled in #31 (K2), #32 (E1), #33 (schedule + worksheet), #34 (this plan); added the walking skeleton result PR from #33. K1, M1, M2, D1 not opened yet.
 
-**Session:** __:__–__:__, remote call with one shared screen. Attendees: Kelly (kellychen058), ejejej19, Simon (SimonLiu423), EM (____).
+(updated 02:30) #33 changed the walking skeleton topic to WS1 (retry-sync actor validation), no longer built on E1. Row 4 and the K1 / M2 conflict notes now follow WS1; the 02:10 "skeleton PR branches from main after #32" note is superseded.
+
+**Session:** __:__–__:__, remote call with one shared screen. Attendees: Kelly (kellychen058), ejejej19, Simon (SimonLiu423), EM (elvisdragonmao).
 
 **Goal:** Clean `main`: every open PR merged or closed, conflicts resolved, two-person main flow runs end to end.
 
@@ -30,14 +32,14 @@
 | 1 | #32 E1 reassignment filter | ejejej19 | Kelly | `src/lib/reassignment.ts` (new), `TaskContract.tsx` (`bestFitAlternative` block, Switch button), `tests/reassignment.test.ts` | None expected, first in | ejejej19 |
 | 2 | #31 K2 decline badge after reassign | Kelly | EM | `HandshakeStrip.tsx` | None expected | Kelly |
 | 3 | #33 CP2 schedule + walking skeleton worksheet | Kelly | ejejej19 | Two new docs at repo root | Docs only | Kelly |
-| 4 | #__ Walking skeleton result: workload data must match current inputs (updated 02:10) | ejejej19 opens; Kelly, EM, Simon commit | Simon (session steward) | New validity helper, `TaskContract.tsx` workload effect + `alternativePick`, new status component, new test file | Branched from `main` after #32 is merged. Normally merged during the walking skeleton session itself; listed here in case it is still open | ejejej19 + Kelly |
+| 4 | #__ WS1 walking skeleton: validate actors before retrying task sync (updated 02:30) | Kelly opens; Kelly, ejejej19, EM, Simon commit | Simon (session steward); EM checks Simon's tests | `src/lib/calendar/adapter.ts`, `src/app/api/tasks/[id]/retry-sync/route.ts`, `tests/calendar.test.ts`, `tests/retry-sync-route.test.ts` (new) | No overlap with other PRs. Normally merged during the WS1 session; listed in case it is still open | Kelly |
 | 5 | #__ M1 calendar preview refresh | EM | Kelly | `MiniCalendarStrip.tsx` | None expected | EM |
 | 6 | #__ D1 AI docs and prompt tests | Simon | EM | `CLAUDE.md`, `docs/PROMPT_CARD.md`, `tests/fixtures/prompt-cases.json`, prompt tests | Docs only. Rebase if `CLAUDE.md` changed elsewhere | Simon |
-| 7 | #__ K1 clear stale AI suggestion | Kelly | Simon | `TaskContract.tsx` (suggestion state, `askAi`) | Same file as #32 and the skeleton PR, which both change the workload / `alternativePick` area. Rebase on `main` after both are in (updated 02:10) | Kelly, with ejejej19 |
-| 8 | #__ M2 preview error handling | EM | Simon | `MiniCalendarStrip.tsx`, capacity hint text | Builds on M1. Wording must match the E1 capacity definition (capacity = `availableHours`, not free calendar slots) and the skeleton's loading / failure messages (updated 02:10) | EM, with ejejej19 |
+| 7 | #__ K1 clear stale AI suggestion | Kelly | Simon | `TaskContract.tsx` (suggestion state, `askAi`) | Same file as #32 (workload / `alternativePick` area). Rebase on `main` after #32 is in (updated 02:30) | Kelly, with ejejej19 |
+| 8 | #__ M2 preview error handling | EM | Simon | `MiniCalendarStrip.tsx`, capacity hint text | Builds on M1. Wording must match the E1 capacity definition (capacity = `availableHours`, not free calendar slots) (updated 02:30) | EM, with ejejej19 |
 | 9 | #34 this plan + DECISIONS / steward records | ejejej19, Kelly | Kelly / ____ | `DECISIONS.md` | Same file. Keep both sections | Kelly |
 
-Order rule: #32 E1 → walking skeleton PR → K1 (same component, decided 02:08: the skeleton PR is opened from `main` after #32 is merged, not stacked on the E1 branch). M1 before M2. Independent PRs go first.
+Order rule: #32 E1 before K1, M1 before M2 (same component). WS1 is independent of both chains (updated 02:30). Independent PRs go first.
 
 **After every merge:** `npm test`, `npm run typecheck`, `npm run build`, then one pass of the two-person main flow. If a check fails, stop and fix before the next merge. If an AI tool suggests a conflict resolution, someone explains it out loud before it is kept.
 
