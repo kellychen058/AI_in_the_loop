@@ -31,11 +31,15 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw new Erro
         previews.push(await response.json().catch(() => null));
       }
     });
+    const waitForPreviews = async count => {
+      for (let attempt = 0; attempt < 100 && previews.length < count; attempt++) await alice.waitForTimeout(25);
+      assert.ok(previews.length >= count, 'Expected preview response observer to finish');
+    };
     console.error('Opening Alice draft');
     await alice.goto(`${base}/?task=${draft.id}`);
     await alice.getByRole('button', { name: /^Alice(?: \d+)?$/ }).click();
     await alice.waitForFunction(() => document.body.innerText.includes('Placed: 2.0h of 2.0h'));
-    assert.ok(previews.length);
+    await waitForPreviews(1);
     const first = previews.at(-1);
     const count = previews.length;
     console.error('Opening Bob proposal');
@@ -46,7 +50,7 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw new Erro
     await bob.waitForFunction(() => document.body.innerText.includes('UNLOCKED'));
     await alice.getByText(`${bookingTitle} (`, { exact: false }).first().waitFor();
     await alice.waitForFunction(() => document.body.innerText.includes('Placed: 2.0h of 2.0h'));
-    assert.ok(previews.length > count, 'Second-tab calendar update must refetch preview');
+    await waitForPreviews(count + 1);
     console.error('Alice refreshed');
     const refreshed = previews.at(-1);
     assert.notEqual(first.blocks[0].start, refreshed.blocks[0].start, 'Preview must move away from new booking');
