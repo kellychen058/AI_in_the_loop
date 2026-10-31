@@ -14,7 +14,7 @@
 - **2 次有實質留言的 PR approval。** 留具體問題、疑慮或建議，不能只寫「LGTM」。
 - **至少一次 code steward 工作，記在 `DECISIONS.md`。** Steward 就是負責審查和確認改動可以整合的人；寫清楚誰負責哪些 PR、做了什麼、交接給誰。
 
-2026-11-29 核對：Kelly 的 K2 #31 已開 PR、尚未合併；ejejej19 已有 #21，且 E1 已開 #32、請 Kelly 審查；EM（elvisdragonmao）先安排 M1、M2；Simon 的既有程式 PR 數已足夠。新的 branch／PR 隨時補連結，避免重做。已開 PR 或有 commit 不等於已達「merged PR」門檻。
+2026-11-29 核對：Kelly 的 K2 #31 已開 PR、尚未合併；ejejej19 已有 #21，E1 #32 已收到 Kelly 的 Request changes，待修正與覆審；EM（elvisdragonmao）先安排 M1、M2；Simon 的既有程式 PR 數已足夠。新的 branch／PR 隨時補連結，避免重做。已開 PR 或有 commit 不等於已達「merged PR」門檻。
 
 ## 2 每個人的待辦
 
@@ -24,18 +24,18 @@
 
 - [ ] **K2：修正換負責人後的拒絕標示，已開 [PR #31](https://github.com/kellychen058/AI_in_the_loop/pull/31)，待審查與合併。** Bob 拒絕後改選 David，畫面不能顯示 David 已拒絕；保留 Bob 的歷史拒絕，新提案仍須確認才能排程。主要看 `HandshakeStrip.tsx`。完成後請 **EM 審查**。
 - [ ] **K1：清除過期 AI 建議。** 工時、期限、負責人改變或對方拒絕後，舊建議應清除或標為過期；較晚回來的舊請求不能覆蓋新條件。主要看 `TaskContract.tsx`。**等 E1 合併後再做**，完成後請 **Simon 審查**。
-- [ ] **審查 E1 #32、M1。** 留實質留言，確認作者回覆或修正後 approve。E1 由 ejejej19 實作，與共同活動 WS1 分開。
+- [ ] **審查 E1 #32、M1；另核對 merge plan #34。** 留實質留言，確認作者回覆或修正後 approve。E1 由 ejejej19 實作，與共同活動 WS1 分開。
 - [ ] **寫 `design-rationale.md`（設計理由）。** 說明主要互動設計、原因、考慮過的替代方案，以及至少兩場外部測試帶來的發現與調整。
 - [ ] **共同活動 WS1：** 負責 retry service 的操作人驗證與整合 PR；細節看第 3 節，留在約好的共同活動時段完成。
 - [ ] 彙整大家提供的決策與 steward 紀錄到 `DECISIONS.md`；最後打包、上傳 E3。
 
 ### ejejej19
 
-- [ ] **E1：不要推薦超載或仍受拒絕條件限制的人。** 已開 [PR #32](https://github.com/kellychen058/AI_in_the_loop/pull/32)，由 **Kelly 審查**。現在就可回覆、修正，符合合併條件後合併，不用等 walking skeleton；E1 不包含 WS1。
+- [ ] **E1：不要推薦超載或仍受拒絕條件限制的人。** 已開 [PR #32](https://github.com/kellychen058/AI_in_the_loop/pull/32)，由 **Kelly 審查**。目前為 **Request changes**：改工時後等待／失敗時仍可能推薦只有舊容量的人；由 ejejej19 回覆並修正，Kelly 再覆審，通過後合併。不用等 walking skeleton；E1 不包含 WS1。這次 Request changes 不算 approval。
 - [ ] **共同活動 WS1：** 負責 retry-sync API 的請求格式驗證及錯誤回傳，不重做 E1。
 - [ ] **和 EM 約定容量提示。**「日曆有空檔」不等於「這個人還有工作容量」，兩種訊息不能互相矛盾。
 - [ ] **寫 `evaluation-report.md`（評估報告）。** 整理大家實際測了什麼、結果、修正前後差異，以及未完成／未測部分；不必聲稱原本的效率與準確度目標已達成。
-- [ ] **事前寫 merge plan。** 在 `DECISIONS.md` 列出剩餘 PR、合併順序、可能衝突與負責人；擔任最後 merge day 的整合負責人。
+- [ ] **事前寫 merge plan。** 已開 [PR #34](https://github.com/kellychen058/AI_in_the_loop/pull/34)，請 Kelly 審查；活動前更新剩餘 PR、順序、衝突與負責人，並確保計畫已寫入團隊採用的 DECISIONS。擔任最後 merge day 的整合負責人；活動後另補實際結果。
 - [ ] 整理既有 #17、#23、#24 的實質審查連結，補上實際 steward 工作紀錄。
 
 ### Simon（SimonLiu423）
@@ -67,7 +67,7 @@
 
 | 順序 | Kelly | ejejej19 | Simon | EM |
 | --- | --- | --- | --- | --- |
-| 第一輪 | K2 #31 已開，等 EM review／回覆問題；審 E1 #32 | E1 #32 已開，回覆 Kelly／修正 | 整理 D1，開 PR 交 EM | 做 M1，開 PR 交 Kelly；審 K2 #31 |
+| 第一輪 | K2 #31 等 EM review；等待 E1 修正後覆審；可先審 #34 | 回覆 E1 #32 的修改要求，補等待／失敗容量案例 | 整理 D1，開 PR 交 EM | 做 M1，開 PR 交 Kelly；審 K2 #31 |
 | 第一輪審查與文件 | 審 M1；寫設計理由 | 寫評估報告、整理既有 review 證據 | 回覆 D1；整理 AI 證據 | 審 D1；整理貢獻表 |
 | 第二輪 | E1 合併後做 K1，交 Simon | 更新評估結果；準備 merge plan 草稿 | 依序審 K1、M2 | M1 合併後做 M2，交 Simon |
 
@@ -86,6 +86,8 @@
 | EM | Service 合法／非法 actor、零副作用、恢復測試 | Simon 核對；另核對 Simon 的測試 |
 | Simon | Route 測試、共同串接、當次主要 steward | 實際測試紀錄、對他人實作的實質 review |
 
+**團隊自己的 AI 使用規則：** `AI-usage-guildline.md` 第 1 節把 permission-related code/settings 留給真人處理。WS1 是操作人權限驗證，因此這段實作及相關權限測試由成員本人處理，不套用一般「AI 代寫後核對」流程；課程允許使用 AI 不會自動取代團隊自己的約定。
+
 **活動前可以準備環境與讀程式；活動中一起看流程、實作 WS1、由非作者說明、串接與審查，再填反思。** Worksheet 已填預計步驟與驗收，實際時間／結果留白。共同成果開一個 PR，保留各人的 commit，不為人數拆成四個 PR。
 
 ### C. 兩條線完成後，整合與提交
@@ -98,7 +100,7 @@
 
 **個人最低要求仍以實際證據核對：** Kelly 以 K2＋K1、ejejej19 以既有 #21＋E1、EM 以 M1＋M2 為優先；Simon 已有足夠程式 PR，完成審查與文件即可，並參與 WS1。共同 WS1 PR 不自動替四人各算一個個人 PR。
 
-**額外改善先交 Kelly 候補：** E2 同步失敗後容量漏算、原先討論的 E1 容量資料過期等。它們不是每人新增必做，等必要工作與審查完成後再認領。WS1 使用原改善清單 R1 的題目，不另開一份重複任務。
+**額外改善先交 Kelly 候補：** E2 同步失敗後容量漏算等，不是每人新增必做。**容量資料過期目前已由 E1 #32 review 要求 ejejej19 處理，不再由 Kelly 重複認領；K1 仍只處理 AI 建議過期。** WS1 使用原改善清單 R1 的題目，不另開重複任務。先完成最低要求、必要修正與交件材料，不必修完全部改善清單。
 
 ## 4 PR 怎麼交接
 
@@ -187,3 +189,24 @@ Group11_CP2.zip
 - [ ] Kelly 上傳 E3「CP2」，確認成功並保存提交紀錄。
 
 依據：課程 CP2 rubric 與 `CP2-guidance.pdf` 第 8–14 頁。最低門檻是核對起點，實際評分仍會看作品、審查與協作品質。
+
+## 9 本次核對：要求與目前缺口（2026-11-29）
+
+這是查詢當下可見證據，非最終得分保證；新 PR 或個人尚未提交的材料完成後更新。
+
+| 老師要求 | 目前狀態／下一步 |
+| --- | --- |
+| 每人 2 個已合併實質程式 PR | 可確認 Simon 8、ejejej19 1、Kelly 0、EM 0；K2／E1 都尚未合併。依各自已排工作完成即可，不必增加無關功能 |
+| 每人 2 次有實質留言的 approval | ejejej19 的 #17／#23／#24 已有內容；其他人的新審查依表補齊。Kelly 的 E1 review 是 Request changes，不能算 approval；舊空白 approval 不直接列為合格 |
+| 每人至少一次 steward 紀錄 | 遠端 main 目前只記初始 steward；每人補實際 PR、問題、作者回覆和交接，不能只寫預定人選 |
+| 雙人可用原型 | 已有原型與既有外部操作回饋；最終版本仍需 fresh clone 與雙人主流程驗證 |
+| 設計理由＋至少兩場組外真人測試 | 第 23 組 Week 12 紀錄和第 07 組 #26 可作兩場來源；整理日期、參與者、版本、任務、發現及設計回應，缺項再補 |
+| 中期評估報告 | main 有 evaluation-plan.md，不等於完成 evaluation-report；需整理實際結果、失敗與未測部分 |
+| AI 文件、指南、10+ 案例與至少一次失敗修正重跑 | 已有 CLAUDE、prompt card、13 案例、指南與修正紀錄；D1 整理對應版本及證據，區分 mock／live、程式過濾／prompt 修改 |
+| Phase 1／2 重大決策 | main 的 DECISIONS 仍只有兩筆；#34 只補 merge plan，不取代架構、AI、UI 決策和 steward 記錄 |
+| Walking skeleton 與 merge day | #33 是準備文件，不是完成證據；#17 的名稱本身也不能證明四人活動。實際活動、merged PR、反思、事前 merge plan 與最終結果仍需核對 |
+| ZIP 與 contributor graph | 最後統一版本、附 graph 截圖或連結及純文字 repo URL，再交 E3 |
+
+**區分硬性要求與本組安排：** E1／K1／M1／M2、WS1 題目、reviewer 配對和 worktree 數量都是本組安排，不是老師指定功能。一般開發可非同步，不要求所有改動都屬於 walking skeleton。
+
+**時程文字需留意：** 課程網頁寫應在 11/23 peer review 前留時間完成團隊活動；CP2 guidance 第 6、9、13 頁則列 walking skeleton 在 merge day 前、merge day 在提交前。兩份文字並不完全一致，現在整理或補做的活動須保留實際日期，不能保證晚做必定不影響評分。原訂提交期限為 11/29 日終；如另有課程公告，以實際公告為準。
