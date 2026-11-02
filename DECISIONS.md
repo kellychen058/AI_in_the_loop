@@ -19,33 +19,37 @@
 
 (updated 02:10) Filled in #31 (K2), #32 (E1), #33 (schedule + worksheet), #34 (this plan); added the walking skeleton result PR from #33. K1, M1, M2, D1 not opened yet.
 
-(updated 02:30) #33 changed the walking skeleton topic to WS1 (retry-sync actor validation), no longer built on E1. Row 4 and the K1 / M2 conflict notes now follow WS1; the 02:10 "skeleton PR branches from main after #32" note is superseded.
+(updated 02:30) At that point WS1 was scoped to retry-sync actor validation and planned independently of E1.
 
-**Session:** __:__–__:__, remote call with one shared screen. Attendees: Kelly (kellychen058), ejejej19, Simon (SimonLiu423), EM (elvisdragonmao).
+(updated 2026-11-29 after #31 merged) The [current worksheet in #33](https://github.com/kellychen058/AI_in_the_loop/pull/33) supersedes the actor-validation scope. WS1 now keeps an already confirmed task in workload calculations when its calendar sync fails. The table reflects the open PRs and the known dependency order at this update. Codex prepared the update for the steward to verify.
 
-**Goal:** Clean `main`: every open PR merged or closed, conflicts resolved, two-person main flow runs end to end.
+**Planned participants:** Kelly (`kellychen058`), EJ (`ejejej19`), Simon (`SimonLiu423`), and EM (`elvisdragonmao`). Record the actual time, format, and attendance below.
 
-**Merge order**
+**Goal:** Integrate verified CP2 changes into a clean `main` that supports the two-person flow end to end.
 
-| # | PR | Author | Reviewer | Files touched | Expected conflict | Conflict owner |
-|---|---|---|---|---|---|---|
-| 1 | #32 E1 reassignment filter | ejejej19 | Kelly | `src/lib/reassignment.ts` (new), `TaskContract.tsx` (`bestFitAlternative` block, Switch button), `tests/reassignment.test.ts` | None expected, first in | ejejej19 |
-| 2 | #31 K2 decline badge after reassign | Kelly | EM | `HandshakeStrip.tsx` | None expected | Kelly |
-| 3 | #33 CP2 schedule + walking skeleton worksheet | Kelly | ejejej19 | Two new docs at repo root | Docs only | Kelly |
-| 4 | #__ WS1 walking skeleton: validate actors before retrying task sync (updated 02:30) | Kelly opens; Kelly, ejejej19, EM, Simon commit | Simon (session steward); EM checks Simon's tests | `src/lib/calendar/adapter.ts`, `src/app/api/tasks/[id]/retry-sync/route.ts`, `tests/calendar.test.ts`, `tests/retry-sync-route.test.ts` (new) | No overlap with other PRs. Normally merged during the WS1 session; listed in case it is still open | Kelly |
-| 5 | #__ M1 calendar preview refresh | EM | Kelly | `MiniCalendarStrip.tsx` | None expected | EM |
-| 6 | #__ D1 AI docs and prompt tests | Simon | EM | `CLAUDE.md`, `docs/PROMPT_CARD.md`, `tests/fixtures/prompt-cases.json`, prompt tests | Docs only. Rebase if `CLAUDE.md` changed elsewhere | Simon |
-| 7 | #__ K1 clear stale AI suggestion | Kelly | Simon | `TaskContract.tsx` (suggestion state, `askAi`) | Same file as #32 (workload / `alternativePick` area). Rebase on `main` after #32 is in (updated 02:30) | Kelly, with ejejej19 |
-| 8 | #__ M2 preview error handling | EM | Simon | `MiniCalendarStrip.tsx`, capacity hint text | Builds on M1. Wording must match the E1 capacity definition (capacity = `availableHours`, not free calendar slots) (updated 02:30) | EM, with ejejej19 |
-| 9 | #34 this plan + DECISIONS / steward records | ejejej19, Kelly | Kelly / ____ | `DECISIONS.md` | Same file. Keep both sections | Kelly |
+**Planning snapshot:** K2 [#31](https://github.com/kellychen058/AI_in_the_loop/pull/31) was already on `main` at `d5054c0` when this plan was updated. It changed `src/components/HandshakeStrip.tsx`, `tests/handshake-strip.test.ts`, `tests/workflow.test.ts`, and `vitest.config.ts`.
 
-Order rule: #32 E1 before K1, M1 before M2 (same component). WS1 is independent of both chains (updated 02:30). Independent PRs go first.
+| PR or deliverable | Author → reviewer | Scope and dependency |
+| --- | --- | --- |
+| WS1 walking skeleton | Kelly integrates → Simon stewards, EM covers Simon's test | `src/lib/workload.ts`, `tests/workload.test.ts`, `tests/workload-route.test.ts`, `tests/workload-sync-failure.test.ts`. Check the four contributions in the worksheet, integrate on `kelly/ws1-sync-capacity`, and open the result PR against `main`. |
+| #33 schedule and WS1 worksheet | Kelly → EJ | Two root Markdown files. Fill the actual worksheet after the session and link the result PR. |
+| #32 E1 reassignment filter | EJ → Kelly | `TaskContract.tsx`, `reassignment.ts`, and focused tests. Kelly rechecks the fix for old recommendations while workload is pending or fails. |
+| #41 K1 stale AI suggestion | Kelly → Simon | `TaskContract.tsx`, suggestion tests, and verification notes. Includes E1's follow-up. Merge #32 first, then retarget to `main` and verify only K1 changes remain. |
+| #35 M1 live calendar preview | EM → Kelly | `MiniCalendarStrip.tsx`, preview helper, tests, and verification. Recheck returning to the same inputs after an intervening request. |
+| #36 M2 preview recovery | EM → Simon | Preview failure/retry and capacity messaging, tests, and verification. Merge #35 first, then retarget to `main` and recheck the stacked diff. |
+| #38 D1 AI evidence | Simon → EM | `CLAUDE.md`, `docs/PROMPT_CARD.md`, `docs/prompt-suite-results.md`, `tests/prompt-suite-replay.test.ts`, and saved replies in `tests/fixtures/live-replies/`. The existing case fixture and product prompt are unchanged. |
+| Evaluation report | Simon → teammate | `evaluation-report.md`. Confirm source links, measurement gaps, and provider limits. |
+| #39 design evidence and #37 collaboration evidence | Kelly → EJ, EM → Simon | Keep the external session records, evidence snapshots, and each steward entry. Both PRs can touch `DECISIONS.md`. |
+| #34 final merge record | EJ → Kelly | Integrate the actual order and final verification. Preserve other steward entries in `DECISIONS.md`. |
+
+Merge the WS1 result during its own session. During merge day, respect #32 → #41 and #35 → #36. D1 and the evaluation report can land independently. [#40](https://github.com/kellychen058/AI_in_the_loop/pull/40) remains a separate retry-route PR for EJ to scope. The current WS1 result links to the workload change.
 
 **After every merge:** `npm test`, `npm run typecheck`, `npm run build`, then one pass of the two-person main flow. If a check fails, stop and fix before the next merge. If an AI tool suggests a conflict resolution, someone explains it out loud before it is kept.
 
 **Other open PRs / branches:** ____ (merge, or close with reason)
 
 **Session record** (filled in during the session)
+- Actual time, format, and participants: ____
 - Actual order and conflicts hit: ____
 - How each conflict was resolved and who explained it: ____
 - What we learned: ____
@@ -55,3 +59,13 @@ Order rule: #32 E1 before K1, M1 before M2 (same component). WS1 is independent 
 - `npm test`: __ passed / __ skipped / __ failed; `npm run typecheck`: ____; `npm run build`: ____
 - Two-person main flow (paste notes → generate tasks → assign → accept/decline/counter → both confirm → calendar and log): ____
 - Left over → issues #__, #__
+
+## 2026-11-29 — Simon’s steward handoff and walking-skeleton reflection
+
+Retrospective draft prepared with Codex. Review records are tied to the versions under review. Simon should confirm the wording before merge.
+
+- [#33](https://github.com/kellychen058/AI_in_the_loop/pull/33), `44ca9ff`: Simon approved the updated worksheet and asked for the actual collaboration format and final repository links to be recorded.
+- [#36](https://github.com/kellychen058/AI_in_the_loop/pull/36), `ed9c6c5`: Simon’s approval and separate review raised when to show the capacity hint and asked for evidence that Retry fetches again and clears the alert. EM was to integrate this after M1. The later head `08c3e16` needs a fresh review.
+- [#41](https://github.com/kellychen058/AI_in_the_loop/pull/41), `42ec0f9`: Simon approved invalidating old suggestions and blocking stale responses. After the E1 fix, Simon’s branch update `e04199b` brought the workload and AI suggestion guards together. Codex ran 146 passing tests with 12 live-provider skips, typecheck, and build. Another teammate can independently review the combined head.
+
+The original [walking-skeleton PR #17](https://github.com/kellychen058/AI_in_the_loop/pull/17) was authored and merged by Simon. EJ reviewed it and exercised the starter routes. For the WS1 follow-up, the worksheet assigns the workload change, unit tests, route tests, and lifecycle tests to different people and calls for cross-review of the integrated result. Record what each person actually did and learned in the worksheet after the session.
