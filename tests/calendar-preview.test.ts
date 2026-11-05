@@ -1,9 +1,41 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { calendarPreviewRevision, scheduleCalendarPreview } from '@/lib/calendar/preview';
+import { calendarPreviewRevision, isSchedulePreview, previewErrorMessage, scheduleCalendarPreview } from '@/lib/calendar/preview';
 import type { CalendarEvent } from '@/lib/types';
 
 const event: CalendarEvent = { id: 'meeting', memberId: 'bob', title: 'Meeting', kind: 'meeting', start: '2026-11-30T09:00:00+08:00', end: '2026-11-30T10:00:00+08:00' };
 afterEach(() => vi.useRealTimers());
+
+describe('preview response validation', () => {
+  it('accepts full, partial and zero placement', () => {
+    for (const [scheduledHours, unscheduledHours] of [[2, 0], [1, 1], [0, 2]]) {
+      const blocks = scheduledHours ? [{ start: '2026-11-30T01:00:00Z', end: `2026-11-30T0${1 + scheduledHours}:00:00Z` }] : [];
+      expect(isSchedulePreview({ blocks, scheduledHours, unscheduledHours }, 2)).toBe(true);
+    }
+  });
+  it.each([null, {}, { blocks: [] }, { blocks: [], scheduledHours: -1, unscheduledHours: 2 },
+    { blocks: [], scheduledHours: NaN, unscheduledHours: 0 },
+    { blocks: [{ start: 'invalid', end: event.end }], scheduledHours: 2, unscheduledHours: 0 },
+    { blocks: [{ start: event.end, end: event.start }], scheduledHours: 2, unscheduledHours: 0 },
+  ])('rejects malformed success payload %j', (value) => {
+    expect(isSchedulePreview(value)).toBe(false);
+  });
+  it('rejects missing durations, mismatched totals and wrong requested hours', () => {
+    expect(isSchedulePreview({ blocks: [], scheduledHours: 2, unscheduledHours: 0 }, 2)).toBe(false);
+    const blocks = [{ start: event.start, end: event.end }];
+    expect(isSchedulePreview({ blocks, scheduledHours: 2, unscheduledHours: 0 }, 2)).toBe(false);
+    expect(isSchedulePreview({ blocks, scheduledHours: 1, unscheduledHours: 0 }, 2)).toBe(false);
+    expect(isSchedulePreview({ blocks: [{ start: event.start, end: '2026-11-30T09:20:00+08:00' }], scheduledHours: 0.33, unscheduledHours: 0.67 }, 1)).toBe(true);
+  });
+});
+
+describe('preview error normalization', () => {
+  it.each([null, {}, { error: {} }, { message: [] }, { error: '' }, { message: '   ' }, { error: 503 }])('keeps malformed error %j recoverable', (data) => {
+    expect(previewErrorMessage(data, 503)).toContain('HTTP 503');
+  });
+  it('preserves useful string errors', () => {
+    expect(previewErrorMessage({ message: {}, error: ' Temporary outage ' }, 503)).toBe('Temporary outage');
+  });
+});
 
 describe('calendar preview invalidation', () => {
   it('detects bookings added, removed, moved, or reassigned by another tab', () => {
