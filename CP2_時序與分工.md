@@ -1,5 +1,7 @@
 # Group 11 CP2 分工與交件清單
 
+**文件入口：以 [PR #33 分支上的本文件](https://github.com/kellychen058/AI_in_the_loop/blob/docs/cp2-walking-skeleton-plan/CP2_時序與分工.md) 和同分支 WS1 worksheet 為準；舊聊天截圖／舊題目稿不作為現行分工。**
+
 **截止：11/29（日）當天結束前，交一份 `Group11_CP2.zip` 到 E3。** 建議 22:30 前上傳，預留漏件與上傳失敗的處理時間。報告可以用 Markdown，老師沒有規定一定要 PDF。
 
 我們已有可操作的原型。**一般開發、審查與報告可以現在先做，不用等 walking skeleton。** 另約四人共同時段做獨立的 WS1 小改善，再於提交前完成 merge day。老師要求的先後是 **walking skeleton → merge day → 提交**。
@@ -35,7 +37,8 @@
 - [ ] **共同活動 WS1：** 負責容量單元測試（失敗、恢復、排除自己與期限邊界），不重做 E1。
 - [ ] **和 EM 約定容量提示。**「日曆有空檔」不等於「這個人還有工作容量」，兩種訊息不能互相矛盾。
 - [ ] **寫 `evaluation-report.md`（評估報告）。** 整理大家實際測了什麼、結果、修正前後差異，以及未完成／未測部分；不必聲稱原本的效率與準確度目標已達成。
-- [ ] **事前寫 merge plan。** 已開 [PR #34](https://github.com/kellychen058/AI_in_the_loop/pull/34)，請 Kelly 審查；活動前更新剩餘 PR、順序、衝突與負責人，並確保計畫已寫入團隊採用的 DECISIONS。擔任最後 merge day 的整合負責人；活動後另補實際結果。
+- [ ] **事前寫 merge plan。** 已開 [PR #34](https://github.com/kellychen058/AI_in_the_loop/pull/34)，Kelly 已提交 Request changes；先依 review 更新 WS1 題目、分支與檔案，再交 Kelly 覆審。活動前更新剩餘 PR、順序、衝突與負責人，並確保計畫已寫入團隊採用的 DECISIONS。擔任最後 merge day 的整合負責人；活動後另補實際結果。
+- [ ] **核對文件 PR #33。** ejejej19 核對目前分工與活動步驟，其他成員確認自己的部分；有問題在 PR 留言。完成實質審查後，由 Kelly 將 Draft 改為 Ready，再依團隊規則合併；現在可以先讀分支上的文件開始工作。
 - [ ] 整理既有 #17、#23、#24 的實質審查連結，補上實際 steward 工作紀錄。
 
 ### Simon（SimonLiu423）
@@ -67,7 +70,7 @@
 
 | 順序 | Kelly | ejejej19 | Simon | EM |
 | --- | --- | --- | --- | --- |
-| 第一輪 | K2 #31 等 EM review；等待 E1 修正後覆審；可先審 #34 | 回覆 E1 #32 的修改要求，補等待／失敗容量案例 | 整理 D1，開 PR 交 EM | 做 M1，開 PR 交 Kelly；審 K2 #31 |
+| 第一輪 | K2 #31 等 EM review；E1 #32、計畫 #34 修正後覆審 | 修正 E1 #32 與計畫 #34；核對文件 #33 | 整理 D1，開 PR 交 EM | 做 M1，開 PR 交 Kelly；審 K2 #31 |
 | 第一輪審查與文件 | 審 M1；寫設計理由 | 寫評估報告、整理既有 review 證據 | 回覆 D1；整理 AI 證據 | 審 D1；整理貢獻表 |
 | 第二輪 | E1 合併後做 K1，交 Simon | 更新評估結果；準備 merge plan 草稿 | 依序審 K1、M2 | M1 合併後做 M2，交 Simon |
 
