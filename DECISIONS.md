@@ -66,3 +66,34 @@ then rebase/base update after M1 merges. EM does not approve these own PRs.
 Contribution evidence / ZIP checker #37 → Simon, retaining Kelly's original issues
 for response. Final session times, human explanations and final merged SHA remain
 for the actual participants/integration steward to record.
+
+### EM follow-up — reviews closed and integration (2026-11-29)
+
+- D1 #38: `f30b7d0` narrowed replay claims and recorded the missing resolved model ID;
+  EM [approved the correction](https://github.com/kellychen058/AI_in_the_loop/pull/38#pullrequestreview-6102553580).
+  PR #38 is merged. Earlier unresolved suggestions above describe the earlier revision.
+- K1 #41: EM checked `725b885`, 146 passed / 12 live-only skipped, typecheck/build PASS,
+  and [approved](https://github.com/kellychen058/AI_in_the_loop/pull/41#pullrequestreview-6102555317).
+  E1 #32 then K1 #41 are now merged; the base dependency was respected.
+- Evaluation #42: the author corrected source version, replay limits and Group 23
+  completion wording at `63288df`; EM [approved the follow-up](https://github.com/kellychen058/AI_in_the_loop/pull/42#pullrequestreview-6102665921).
+  PR #42 is now merged. The review also asked the author to make human-finalization
+  checkboxes consistent with the remaining draft wording; it did not certify human participation.
+- M1 #35: Kelly approved `db9b3b1`. Main's jsdom setup was reconciled with no product
+  logic change; after 172 passed / 12 skipped, typecheck/build and Chromium regression
+  PASS, #35 merged to `a1d5b97a150f27321b1fdfb46036f6096f5a86aa`.
+  The browser harness also waits for its asynchronous response observer before
+  counting requests; a harness timing race was fixed without changing product logic.
+- M2 #36: Simon approved `08c3e16`; #35 merged first, #36 base became main and the
+  team merged it as `f53ee0b250b04610ae5d2140421f30b341b0c694`.
+  EM independently verified the combined code: 194 passed / 12 skipped, typecheck/build,
+  Chromium cross-tab, A→B→A and seven recovery modes PASS. The checked combined
+  source tree equals main `7103c55` for src/tests/scripts/package configuration.
+- New WS1: EJ's `0b72063` unit tests were also read and included in the isolated
+  Kelly/EJ/EM/Simon check. Three test files now pass 38 cases. EM's `16a2148`
+  branch and test explanation are delivered; Kelly still owns the shared integration
+  PR. No common session is inferred from these separate branch checks.
+
+These are dated factual handoffs and agent-executed verification. They do not
+replace actual four-person session records, human explanations, final group ZIP
+inspection or E3 submission evidence. The original entries are retained as history.
