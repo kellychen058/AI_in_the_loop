@@ -16,7 +16,7 @@
 - **2 次有實質留言的 PR approval。** 留具體問題、疑慮或建議，不能只寫「LGTM」。
 - **至少一次 code steward 工作，記在 `DECISIONS.md`。** Steward 就是負責審查和確認改動可以整合的人；寫清楚誰負責哪些 PR、做了什麼、交接給誰。
 
-2026-11-29 更新：K2 #31 已有 EM 的實質 COMMENT 與驗證，Kelly 已回覆，待 EM approval／merge；E1 #32 和 merge plan #34 仍待 ej 修正。EM 已開 M1 #35、M2 #36、貢獻文件 #37，Simon 已開 D1 #38；不要重做。Kelly 已在 #35、#37 留實質 COMMENT，等作者回覆後覆核。已開 PR、有 commit 或 COMMENT 不等於 merged PR／APPROVED。
+2026-11-29 更新：K2 #31 已有 EM 的實質 COMMENT 與驗證，Kelly 已回覆，待 EM approval／merge；E1 #32 和 merge plan #34 仍待 ej 修正。EM 已開 M1 #35、M2 #36、貢獻文件 #37，Simon 已開 D1 #38；不要重做。Kelly 已在 #35 補查出輸入切回的舊預覽問題，改為 Request changes；#37 已留 COMMENT 與 ZIP 結構問題，等作者修正／回覆後覆核。已開 PR、有 commit 或 COMMENT 不等於 merged PR／APPROVED。
 
 ## 2 每個人的待辦
 
@@ -26,7 +26,7 @@
 
 - [ ] **K2：修正換負責人後的拒絕標示，已開 [PR #31](https://github.com/kellychen058/AI_in_the_loop/pull/31)，已有 EM 審查 COMMENT、Kelly 回覆，待 EM approval 與合併。** Bob 拒絕後改選 David，畫面不能顯示 David 已拒絕；保留 Bob 的歷史拒絕，新提案仍須確認才能排程。主要看 `HandshakeStrip.tsx`。完成後請 **EM 審查**。
 - [ ] **K1：清除過期 AI 建議。** 工時、期限、負責人改變或對方拒絕後，舊建議應清除或標為過期；較晚回來的舊請求不能覆蓋新條件。主要看 `TaskContract.tsx`。**等 E1 合併後再做**，完成後請 **Simon 審查**。
-- [ ] **審查 E1 #32、M1 #35；另核對 merge plan #34、EM 貢獻文件 #37。** #35／#37 已留 COMMENT，待作者回覆與覆核；#32／#34 仍是 Request changes。留實質留言，確認作者回覆或修正後 approve。E1 由 ejejej19 實作，與共同活動 WS1 分開。
+- [ ] **審查 E1 #32、M1 #35；另核對 merge plan #34、EM 貢獻文件 #37。** #35 已改 Request changes、#37 已留 COMMENT，待作者修正／回覆與覆核；#32／#34 仍是 Request changes。留實質留言，確認作者回覆或修正後 approve。E1 由 ejejej19 實作，與共同活動 WS1 分開。
 - [ ] **設計理由與外部測試已整理為 [PR #39](https://github.com/kellychen058/AI_in_the_loop/pull/39) 草稿，交 EM 核對來源。** 包含 `design-rationale.md`、兩場紀錄與來源副本、Kelly 審查交接；第 23 組的原件連結、外部姓名與 SHA 仍缺，不把草稿當作全部完成。
 - [ ] **共同活動 WS1：** 負責 workload 納入 sync_failed 工時及整合 PR；細節看第 3 節，留在約好的共同活動時段完成。
 - [ ] 彙整大家提供的決策與 steward 紀錄到 `DECISIONS.md`；最後打包、上傳 E3。
@@ -53,11 +53,11 @@
 ### EM（elvisdragonmao）
 
 - [x] 已提供 M1 #35、M2 #36、貢獻文件 #37，作者帳號 elvisdragonmao；此項只表示已交 PR，不表示合併或個人門檻已完成。
-- [ ] **M1：讓行事曆預覽跟上其他人的更新，[PR #35](https://github.com/kellychen058/AI_in_the_loop/pull/35)。** Kelly 已留 COMMENT，驗證通過，請回覆並補 Playwright／Chromium 重現準備說明。另一人新增／修改預約後，預覽要重新計算；舊回應不能覆蓋新資料。主要看 `MiniCalendarStrip.tsx`，驗證雙分頁操作。完成後請 **Kelly 審查**。
+- [ ] **M1：讓行事曆預覽跟上其他人的更新，[PR #35](https://github.com/kellychen058/AI_in_the_loop/pull/35)。** Kelly 已改 Request changes：2h → 3h → 2h、最新請求等待時會重現舊成功預覽，請修正請求輪次有效性並補元件回歸；另外補 Playwright／Chromium 重現準備說明。一般雙分頁驗證通過，不代表此新情境通過。另一人新增／修改預約後，預覽要重新計算；舊回應不能覆蓋新資料。主要看 `MiniCalendarStrip.tsx`，驗證雙分頁操作。完成後請 **Kelly 審查**。
 - [ ] **M2：補預覽失敗時的處理，[PR #36](https://github.com/kellychen058/AI_in_the_loop/pull/36)。** 已先做在 M1 分支上，不必重做。API 失敗要有錯誤提示和恢復方式，不能把舊結果繼續顯示為成功；配合 E1 的容量定義調整誤導提示。**先合併 M1，再把 M2 base 改為 main、確認差異與測試**，由 **Simon 審查**。
 - [ ] **共同活動 WS1：** 負責正常確認、同步失敗及重試恢復的容量整合測試，另核對 Simon 的 API 測試。
 - [ ] **審查 K2 #31、D1 #38。** K2 已留 COMMENT 且 Kelly 已回覆，請接續完成本人審查與 approval。D1 要核對文件、prompt 與測試證據是否一致，不只是看排版。
-- [ ] 貢獻證據已開 [PR #37](https://github.com/kellychen058/AI_in_the_loop/pull/37)，依 Kelly review 更新 PR 狀態、第 23 組資料來源和 demo DB 檢查，再交 Kelly 覆核；後續合併／approval 要更新快照。
+- [ ] 貢獻證據已開 [PR #37](https://github.com/kellychen058/AI_in_the_loop/pull/37)，依 Kelly review 更新 PR 狀態、第 23 組資料來源、demo DB 檢查及同名檔案冒充證據資料夾的問題，再交 Kelly 覆核；後續合併／approval 要更新快照。
 - [ ] 最後在新資料夾重新 clone main，照 README 啟動並驗證；交件前解壓 ZIP 檢查漏件。
 
 ## 3 按這個順序做
