@@ -18,6 +18,20 @@
 
 2026-11-29 更新：K2 #31 已有 EM 的實質 COMMENT 與驗證，Kelly 已回覆，待 EM approval／merge；E1 #32 和 merge plan #34 仍待 ej 修正。EM 已開 M1 #35、M2 #36、貢獻文件 #37，Simon 已開 D1 #38；不要重做。Kelly 已在 #35 補查出輸入切回的舊預覽問題，改為 Request changes；#37 已留 COMMENT 與 ZIP 結構問題，等作者修正／回覆後覆核。已開 PR、有 commit 或 COMMENT 不等於 merged PR／APPROVED。
 
+
+### 最新遠端進度核對（2026-11-29）
+
+**main 仍為 `3011403`，尚無本文件與 WS1 操作稿；兩份文件新增於尚未合併的 #33。工作說明看 #33 分支，WS1 程式起點看大家約定的 main SHA，兩者用途不同。**
+
+| 成員 | 一般 CP2 工作 | 新版 WS1 |
+| --- | --- | --- |
+| Kelly | K2 #31 已回覆、待 EM approval；K1 等 E1；文件 #33／#39 待審；#32／#34／#35 待作者修正後覆審，#37 待回覆 | `kelly/ws1-sync-capacity` 已推 `c173fa0`，只改 workload 狀態與說明；既有 126 passed／12 skipped，typecheck／build 通過；四人測試與共同整合未完成 |
+| ejejej19 | E1 #32、merge plan #34 仍未更新；尚未看到 evaluation-report 的遠端交付 | #40 做的是舊 retry 權限題目；尚未看到新版 `ejejej19/ws1-workload-tests`，需先確認題目再接續 |
+| EM | M1 #35 待修；M2 #36 等 M1 及問題處理；貢獻文件 #37 待更新；K2 待 approval，D1 #38／設計資料 #39 待審 | 交接文件已明列新版 sync_failed 題目；尚未看到 `em/ws1-sync-capacity-tests` 推送 |
+| Simon | D1 #38 已送審；M2 #36 已 approve 並補實質留言，待作者回覆；K1 尚未到件 | 尚未看到 `simon/ws1-workload-route-tests` 推送，無法確認本地進度 |
+
+沒有遠端提交只代表尚未交付，不代表本人尚未做。#31–#40 目前都未合併；四人活動、最終 main 驗證與 ZIP 仍需另核對。
+
 ## 2 每個人的待辦
 
 代號只是方便討論，不是真正的 GitHub PR 編號。每個程式 PR 都包含修正、對應測試與操作結果，不把同一項修正拆成兩個 PR 湊數。
@@ -47,7 +61,7 @@
 - [ ] 分清「沒有接真實模型的 mock／fallback 測試」與「實際呼叫模型的測試」，以及「修改 prompt」與「加程式過濾」。若補真實模型測試，記下日期、模型、commit 與結果；未測就明寫。
 - [ ] 確認新版 `AI-usage-guildline.md` 已納入交件；#30 已更新，不必重寫一份。
 - [ ] **共同活動 WS1：** 負責 workload API 測試、串接驗證與當次主要 steward；自己寫的測試交 EM 核對。
-- [ ] **審查 K1、M2 [#36](https://github.com/kellychen058/AI_in_the_loop/pull/36)。** Simon 已送出 APPROVED，但查詢時本文空白、沒有 Simon 的行內留言，先不列為有實質內容的 approval；請依實際檢查補具體說明。Copilot 另提出錯誤訊息格式與預覽工時／區塊一致性兩項疑慮，由 EM／Simon 核對、處理，不把機器 review 當成 Simon 的審查。#36 疊在 #35 上，須等 #35 合併後改 base 為 main、覆驗再合併。
+- [ ] **審查 K1、M2 [#36](https://github.com/kellychen058/AI_in_the_loop/pull/36)。** Simon 已送出 APPROVED，並於 11/29 12:43（台灣時間）補 [實質 COMMENT](https://github.com/kellychen058/AI_in_the_loop/pull/36#pullrequestreview-6101438693)，提出容量提示顯示時機與 Retry 驗證問題；不再列為只有空白 approval。兩筆 review 應一併保留，EM 仍需回覆。Copilot 另提出錯誤訊息格式與預覽工時／區塊一致性兩項疑慮，由 EM／Simon 核對、處理，不把機器 review 當成 Simon 的審查。#36 疊在 #35 上，須等 #35 合併後改 base 為 main、覆驗再合併。
 - [ ] 提供自己主導的架構、AI、UI 決策理由及這次 steward 紀錄，交給 Kelly。
 
 ### EM（elvisdragonmao）
@@ -71,7 +85,7 @@
 | 順序 | Kelly | ejejej19 | Simon | EM |
 | --- | --- | --- | --- | --- |
 | 第一輪 | K2 #31 已回覆；等 #32／#34 修正後覆審 | 修正 E1 #32 與計畫 #34；核對文件 #33 | D1 #38 已送 EM，回覆審查 | 回覆 M1 #35、文件 #37；完成 K2 #31 審查 |
-| 第一輪審查與文件 | #35／#37 已留言，待覆核；#39 設計與測試來源已送核對 | 寫評估報告、整理既有 review 證據 | 回覆 D1；補 M2 #36 實質審查並核對疑慮 | 審 D1 #38；更新貢獻表 #37 |
+| 第一輪審查與文件 | #35／#37 已留言，待覆核；#39 設計與測試來源已送核對 | 寫評估報告、整理既有 review 證據 | 回覆 D1；M2 #36 已補留言，核對作者回覆與疑慮 | 審 D1 #38；更新貢獻表 #37 |
 | 第二輪 | E1 合併後做 K1，交 Simon | 更新評估結果與 merge plan | 審 K1；#35 合併後覆核 #36 | #35 合併後更新 #36 base、覆驗，交 Simon |
 
 **相依順序只有一般開發需要的 E1 → K1、M1 → M2。** 這是為了減少同元件衝突，不是老師要求所有程式必須依這個順序開發。若要提早開發相依工作，須自行處理後續整合；本表建議先合併前一項再接續。
@@ -89,7 +103,7 @@
 | EM | 接受任務、同步失敗、恢復後的容量整合測試 | Kelly 解釋、Simon 審查；另核對 Simon 的測試 |
 | Simon | workload API 回傳數字測試、共同串接、主要 steward | EM 核對其測試；留下對他人實作的實質 review |
 
-**舊工作處理：** 已開的 `ej/ws1-retry-route` 是舊權限題目分支；查詢時遠端無新增 commit，保留、不刪除。新題目請使用 worksheet 指定的 `ws1-sync-capacity`／workload 測試分支，不把舊題目改動混進來。若有人本地已做，先保存並告知隊友。ej 請同步更新 #34 的 WS1 題目、檔案與衝突預估。
+**舊工作處理：** `ej/ws1-retry-route` 已新增 commit `cc49197` 並開 [PR #40](https://github.com/kellychen058/AI_in_the_loop/pull/40)，仍是舊權限題目，保留、不刪除；它不替代本次 ej 的容量單元測試，也不混入新版 WS1 成果。新題目請使用 worksheet 指定的 `ws1-sync-capacity`／workload 測試分支，不把舊題目改動混進來。若有人本地已做，先保存並告知隊友。ej 請同步更新 #34 的 WS1 題目、檔案與衝突預估。
 
 **活動前可以準備環境與讀程式；活動中一起看流程、實作 WS1、由非作者說明、串接與審查，再填反思。** Worksheet 已填預計步驟與驗收，實際時間／結果留白。共同成果開一個 PR，保留各人的 commit，不為人數拆成四個 PR。
 
