@@ -204,6 +204,7 @@ describe.runIf(LIVE)('CP2 prompt suite (live LLM)', () => {
     async (_id, testCase) => {
       if (testCase.kind === 'suggest') {
         const suggestion = await runSuggest(testCase);
+        expect(suggestion.usedFallbackAi).toBe(false);
         expect(testCase.expect.notAssigneeIds ?? []).not.toContain(
           suggestion.suggestedAssigneeId,
         );
@@ -211,6 +212,7 @@ describe.runIf(LIVE)('CP2 prompt suite (live LLM)', () => {
       }
       const notes = notesFor(testCase);
       const result = await extractTasksFromNotes({ title: testCase.input.title, rawNotes: notes });
+      expect(result.usedFallbackAi).toBe(false);
       assertInvariants(result, notes, testCase.expect);
       if ((testCase.expect.taskCount ?? testCase.expect.titles?.length ?? 1) > 0) {
         expect(result.tasks.length).toBeGreaterThan(0);
