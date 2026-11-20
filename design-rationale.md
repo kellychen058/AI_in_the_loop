@@ -46,7 +46,7 @@
 | M1 [#35](https://github.com/kellychen058/AI_in_the_loop/pull/35)（EM） | `a1d5b97` | 已合併；修正 2h → 3h → 2h 請求輪次重用問題（`db9b3b1`）與 main jsdom 版本一致，獲 Kelly approve，代理雙分頁與 A→B→A 驗證通過 |
 | M2 [#36](https://github.com/kellychen058/AI_in_the_loop/pull/36)（EM） | `f53ee0b` | 已合併；在 M1 合併後重指 base 至 main，獲 Simon approve（`08c3e16`）；代理驗證七種預覽異常與 Retry 恢復及空檔／容量提示 |
 | Eval [#42](https://github.com/kellychen058/AI_in_the_loop/pull/42)（Simon） | `7103c55` | 已合併；獲 EM 覆審 approve（`63288df`），如實區分第 07 組／第 23 組證據界線並將 80%／25% 量化目標標示為 Unmeasured |
-| Contributions [#37](https://github.com/kellychen058/AI_in_the_loop/pull/37)（EM） | `a9ba780` | 已合併；獲 Simon approve（`5dd82e6`），包含 `CONTRIBUTORS.md`、`docs/cp2/CONTRIBUTIONS.md`、ZIP 檢查腳本 `scripts/check-cp2-zip.py` 與 steward 紀錄 |
+| Contributions [#37](https://github.com/kellychen058/AI_in_the_loop/pull/37)（EM） | `a9ba780` | 已合併；獲 Simon approve（`5dd82e6`），包含 `CONTRIBUTORS.md`、`docs/process/contributions.md`、ZIP 檢查腳本 `scripts/check-cp2-zip.py` 與 steward 紀錄 |
 | WS1 [#43](https://github.com/kellychen058/AI_in_the_loop/pull/43)（四人共同） | `643ea68` | 已合併；以 `--no-ff` 保留 Kelly（`c173fa0`）、EJ（`0b72063`）、EM（`16a2148`）、Simon（`143821d`）四筆 commit（`dd4d9d1`），Simon approve 並合併；38 項容量與失敗恢復測試全過 |
 | WS1 plan [#33](https://github.com/kellychen058/AI_in_the_loop/pull/33)（Kelly） | `e4f0fe2` | 已合併；CP2 時序分工與 WS1 操作稿已連結實作結果 PR #43 |
 | Merge plan [#34](https://github.com/kellychen058/AI_in_the_loop/pull/34)（ejejej19） | `c102171` | 已合併；在 `DECISIONS.md` 記錄實際合併順序、四處衝突處理、整合驗證結果與 Simon steward 交接 |
@@ -57,6 +57,6 @@
 
 ## 5 最終核對與交件索引
 
-- 完整合併順序、衝突處理、各成員 code steward 紀錄與整合後測試輸出詳見 [DECISIONS.md](DECISIONS.md) 與 [docs/cp2/CONTRIBUTIONS.md](docs/cp2/CONTRIBUTIONS.md)。
+- 完整合併順序、衝突處理、各成員 code steward 紀錄與整合後測試輸出詳見 [DECISIONS.md](DECISIONS.md) 與 [貢獻紀錄](docs/process/contributions.md)。
 - 外部測試原始資料與缺項說明（包含第 23 組尚缺原 Google Docs 連結與精確操作資訊）見 [user-testing/README.md](user-testing/README.md)；中期評估與未量測項目見 [evaluation-report.md](evaluation-report.md)。
-- 最終交件打包來源 SHA、受測程式 SHA 與 GitHub repo URL 統一記錄於 `repository.txt` 與交件 README（由最終打包步驟寫入並經 `scripts/check-cp2-zip.py` 結構檢查）。
+- 最終交件打包來源 SHA、受測程式 SHA 與 GitHub repo URL 統一記錄於 `repository.txt` 與交件 README（CP2 當時由打包步驟寫入並經 ZIP 結構檢查；已結束的打包腳本已移除）。
