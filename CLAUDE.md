@@ -29,7 +29,7 @@ RUN_LIVE_LLM_TESTS=1 npm test   # optional: prompt suite against a real LLM (hum
 |---|---|---|
 | Contracts | `src/lib/types.ts` | Shared types. Change only with team agreement. |
 | Store | `src/lib/store.ts`, `src/lib/seed.ts` | JSON file `data/db.json` (gitignored), per-path write queue, seeded per workweek. |
-| AI | `src/lib/ai/{client,prompts,extract}.ts` | Provider wrapper (OpenAI/Gemini/Anthropic/mock) that never throws; extraction + assignee suggestion with heuristic fallback. See `docs/PROMPT_CARD.md`. |
+| AI | `src/lib/ai/{client,prompts,extract}.ts` | Provider wrapper (OpenAI/Gemini/Anthropic/mock) that never throws; extraction + assignee suggestion with heuristic fallback. See `docs/PROMPT_CARD.md` and `docs/prompt-suite-results.md`. |
 | Workload | `src/lib/workload.ts` | Deterministic capacity math; no AI. |
 | Workflow | `src/lib/workflow.ts`, `src/lib/taskRoles.ts` | Draft → propose → accept/counter/decline → confirmed/sync_failed; reschedule; rejection guard (`409 PREVIOUSLY_REJECTED`). `taskRoles.ts` is pure (safe for client components). |
 | Calendar | `src/lib/calendar/*` | `CalendarAdapter` seam, block scheduler, `.ics`, simulated outage + retry. |
