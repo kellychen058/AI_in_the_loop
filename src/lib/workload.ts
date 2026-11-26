@@ -14,7 +14,8 @@ import type {
  *
  * available = (weeklyHours / 5) * workdaysInWindow
  *             - meeting hours inside the window
- *             - hours of existing confirmed / pending / sync-failed tasks due by the deadline
+ *             - hours of existing confirmed / pending / sync-failed tasks due inside the window
+ *               (after `now`, by the deadline); tasks already past due no longer use capacity
  *
  * conflict      : newTaskHours > available
  * near_capacity : less than 20% of available remains after the new task
@@ -167,13 +168,16 @@ export function calculateMemberWorkload(params: {
 
   const existingTaskHours = round1(
     tasks
-      .filter(
-        (task) =>
+      .filter((task) => {
+        const taskDeadlineMs = toMs(task.currentProposal.deadline);
+        return (
           task.id !== excludeTaskId &&
           COMMITTED_STATUSES.has(task.status) &&
           task.currentProposal.assigneeId === member.id &&
-          toMs(task.currentProposal.deadline) <= windowEndMs,
-      )
+          taskDeadlineMs > windowStartMs &&
+          taskDeadlineMs <= windowEndMs
+        );
+      })
       .reduce((sum, task) => sum + task.currentProposal.estimatedHours, 0),
   );
 
