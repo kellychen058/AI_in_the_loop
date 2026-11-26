@@ -81,7 +81,7 @@ export function MiniCalendarStrip({
 	const loading = shouldFetchLive && result?.requestId !== requestId;
 	const previewError = shouldFetchLive && result?.requestId === requestId ? result.error : null;
 
-	const blocks = frozenBlocks ?? preview?.blocks ?? [];
+	const blocks = useMemo(() => frozenBlocks ?? preview?.blocks ?? [], [frozenBlocks, preview?.blocks]);
 	const scheduledHours = frozenBlocks !== undefined ? totalBlockHours(frozenBlocks) : (preview?.scheduledHours ?? 0);
 	const unscheduledHours = frozenBlocks !== undefined ? Math.max(0, estimatedHours - scheduledHours) : (preview?.unscheduledHours ?? 0);
 

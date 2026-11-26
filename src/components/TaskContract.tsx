@@ -4,47 +4,21 @@ import { CHECK_IN_DAY_OPTIONS, checkInDaysLabel } from "@/lib/checkIn";
 import { pickReassignmentAlternative, type ReassignmentCandidate } from "@/lib/reassignment";
 import { computeUnlockLevers } from "@/lib/rejectionGuard";
 import { getAssignerId, getResponderId, isPm } from "@/lib/taskRoles";
-import type { AffectedDependentTask, AppDatabase, AssignmentSuggestion, CheckInDaysBefore, Task, WorkloadBreakdown } from "@/lib/types";
+import type { AppDatabase, AssignmentSuggestion, CheckInDaysBefore, Task, WorkloadBreakdown } from "@/lib/types";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CheckInPanel } from "./CheckInPanel";
 import { HandshakeStrip } from "./HandshakeStrip";
 import { CheckIcon, RefreshIcon, SparkleIcon, XIcon } from "./Icons";
 import { MiniCalendarStrip } from "./MiniCalendarStrip";
 import { ReceiptRail } from "./ReceiptRail";
+import { HighlightedTranscript } from "./task-contract/HighlightedTranscript";
+import { useTaskWorkload } from "./task-contract/useTaskWorkload";
 import { apiFetch, Banner, buttonClass, defaultDeadline, errorText, formatDateTime, fromDateInput, hoursText, inputClass, memberName, Spinner, toDateInput, WORKLOAD_STYLES } from "./ui";
 
 const DECLINE_CHIPS = ["Overloaded this week", "Missing prerequisite dependency", "Better fit for another teammate"] as const;
 
-interface WorkloadResponse {
-	breakdowns: WorkloadBreakdown[];
-	affectedDependents: AffectedDependentTask[];
-}
-
 function blockHours(task: Task): number {
 	return task.currentProposal.proposedBlocks.reduce((sum, b) => sum + Math.max(0, (Date.parse(b.end) - Date.parse(b.start)) / 3_600_000), 0);
-}
-
-function HighlightedTranscript({ rawNotes, quote }: { rawNotes: string; quote: string }) {
-	if (!quote) return <p className="whitespace-pre-wrap font-mono text-[11px] text-[#57534E]">{rawNotes}</p>;
-	const parts = rawNotes.split(quote);
-	if (parts.length === 1) {
-		return (
-			<div className="space-y-1.5">
-				<p className="text-[11px] font-medium text-[#B45309]">Source excerpt not found verbatim in stored meeting notes.</p>
-				<p className="whitespace-pre-wrap font-mono text-[11px] text-[#57534E]">{rawNotes}</p>
-			</div>
-		);
-	}
-	return (
-		<p className="whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-[#57534E]">
-			{parts.map((part, idx) => (
-				<span key={idx}>
-					{part}
-					{idx < parts.length - 1 ? <mark className="rounded bg-[#EEF2FF] px-0.5 font-semibold text-[#4338CA] ring-1 ring-[#C7D2FE]">{quote}</mark> : null}
-				</span>
-			))}
-		</p>
-	);
 }
 
 export function TaskContract({
@@ -191,43 +165,13 @@ export function TaskContract({
 		[]
 	);
 
-	const workloadQuery = useMemo(() => {
-		if (!activeDeadline || !hoursValid) return null;
-		return {
-			deadline: activeDeadline,
-			estimatedHours: activeHours,
-			excludeTaskId: task.id,
-			taskId: task.id
-		};
-	}, [activeDeadline, activeHours, hoursValid, task.id]);
-	const [workloadResult, setWorkloadResult] = useState<{
-		query: NonNullable<typeof workloadQuery>;
-		data: WorkloadResponse;
-	} | null>(null);
-	const workloadData = workloadResult?.query === workloadQuery ? workloadResult.data : null;
-
-	useEffect(() => {
-		if (!workloadQuery) return;
-		const controller = new AbortController();
-		const timer = window.setTimeout(async () => {
-			try {
-				const res = await apiFetch<WorkloadResponse>("/api/workload", {
-					method: "POST",
-					body: workloadQuery,
-					signal: controller.signal
-				});
-				if (!controller.signal.aborted) {
-					setWorkloadResult(res.ok ? { query: workloadQuery, data: res.data } : null);
-				}
-			} catch {
-				if (!controller.signal.aborted) setWorkloadResult(null);
-			}
-		}, 180);
-		return () => {
-			controller.abort();
-			window.clearTimeout(timer);
-		};
-	}, [workloadQuery, db.tasks, db.calendarEvents]);
+	const workloadData = useTaskWorkload({
+		deadline: activeDeadline,
+		estimatedHours: activeHours,
+		taskId: task.id,
+		tasks: db.tasks,
+		calendarEvents: db.calendarEvents
+	});
 
 	const breakdownByMember = useMemo(() => {
 		const map = new Map<string, WorkloadBreakdown>();
