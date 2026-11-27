@@ -17,7 +17,7 @@ A collaborative prototype for **Meeting Notes → Task Assignment → Two-Party 
    Open [http://localhost:3000](http://localhost:3000). A local JSON database (`data/db.json`, gitignored) is automatically seeded for the active Mon–Fri workweek.
 3. **Run tests, typecheck & production build check**
    ```bash
-   npm test            # 18/18 test files: 211 passed, 12 opt-in live-LLM skipped
+   npm test            # 19/19 test files: 228 passed, 12 opt-in live-LLM skipped
    npm run typecheck   # tsc --noEmit
    npm run build       # Next.js production build
    ```
@@ -53,7 +53,7 @@ Click **Reset Demo Data** in the header at any time to restore `data/db.json` to
 - `src/lib/seed.ts` — Workweek-anchored seed data, sample meeting notes, and edge-case presets
 - `src/lib/workload.ts`, `src/lib/ai/extract.ts`, `src/lib/workflow.ts`, `src/lib/calendar/*` — Core domain services for workload math, AI extraction/suggestion, two-party negotiation workflow, and calendar scheduling
 - `src/context/PersonaContext.tsx` & `src/components/AppHeader.tsx` — Shared persona state and navigation shell
-- `tests/` — Vitest unit, integration, and prompt-suite test suites (18 test files)
+- `tests/` — Vitest unit, integration, and prompt-suite test suites (19 test files)
 
 ## CP2 Deliverables Index
 

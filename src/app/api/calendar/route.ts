@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { findWorkBlocks } from '@/lib/calendar/scheduler';
+import { planWorkBlocks } from '@/lib/calendar/scheduler';
 import { readDb, updateDb } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
@@ -101,11 +101,11 @@ export async function POST(request: Request) {
     if (!member) {
       return NextResponse.json({ error: `Member "${memberId}" not found.` }, { status: 404 });
     }
-    const result = findWorkBlocks({
+    const result = planWorkBlocks({
+      db,
       member,
       estimatedHours,
       deadline,
-      existingEvents: db.calendarEvents,
       excludeTaskId,
     });
     return NextResponse.json(result, { headers: NO_STORE });
