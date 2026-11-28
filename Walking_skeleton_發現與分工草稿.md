@@ -54,7 +54,7 @@
 | 不同負責人、期限在查詢範圍外 | 維持既有排除條件 |
 | draft／rejected／counter_proposed 等其他狀態 | 本次不重新定義；沿用原行為並記下其他已知限制 |
 
-**固定數字案例：** 一位週工時 30h 的成員、完整週一 09:00 至週五 18:00、無會議、只有一筆 8h 任務。existingTaskHours 應為 8、availableHours 應為 22；若新任務需 24h，remainingAfterTask 應為 -2、status 應為 conflict。同步成功／失敗都不應讓 24h 任務變成可承接。
+**固定數字案例：** 明確設定一位週工時 30h、工作日 09:00–18:00 的成員；查詢完整週一 09:00 至週五 18:00，無會議，只有一筆屬於該成員且期限不晚於查詢期限的 8h 任務。existingTaskHours 應為 8、availableHours 應為 22；若新任務需 24h，remainingAfterTask 應為 -2、status 應為 conflict。同步成功／失敗都不應讓 24h 任務變成可承接。
 
 **接口不改：** 沿用 `calculateMemberWorkload`、`checkAllMembersWorkload` 和 `/api/workload` 的現有輸入輸出。不新增 API、不改權限、不改共享 types 或資料格式。
 
@@ -113,7 +113,7 @@ Simon 請四人各自寫一句「產品替誰解決什麼問題」，Kelly → e
 
 ### 步驟 2｜10–20 分鐘：一起重現，先定義接口
 
-1. Kelly 共享畫面，帶大家看現有任務確認、日曆與容量入口。
+1. Kelly 在專用 clone 執行 `npm run dev`，開啟終端顯示的本地網址並共享畫面，帶大家看現有任務確認、日曆與容量入口。其餘人看同一畫面；不假設每人各自的 localhost 會共用資料庫。
 2. ejejej19 用第 3 節固定案例，先寫出 sync_failed 仍應占 8h 的測試，跑在修正前版本；預期目前會失敗，記實際數字。若已通過，確認是否別人已修好，避免重做。
 3. 四人確認規則：本次只修 sync_failed 的容量漏算，不改權限、不改其他協商狀態、不重算日曆排程。
 4. Kelly 說明既有函式輸入輸出；EM 和 Simon 確認 fixture、時間、失敗模式與各自斷言。
@@ -155,7 +155,7 @@ npx vitest run tests/workload.test.ts tests/workload-sync-failure.test.ts tests/
 npm run typecheck
 ```
 
-再跑全部 `npm test` 和 `npm run build`。同時做第 6 節瀏覽器流程：失敗前、失敗後、恢復後查另一份任務的容量，記實際結果。時間不夠就延長或記未完成，不跳過失敗。
+再跑全部 `npm test`。先停止同一份 checkout 的 dev server，再跑 `npm run build`，避免同時寫入 `.next`；build 通過後執行 `npm run start`，操作這份整合後的版本。依第 6 節做瀏覽器流程：失敗前、失敗後、恢復後查另一份任務的容量，記實際結果。時間不夠就延長或記未完成，不跳過失敗。
 
 ### 步驟 5｜50–65 分鐘：一起開成果 PR、審查、合併
 
@@ -284,7 +284,7 @@ Reviewer 核對 sync_failed 與 confirmed 是否保留相同工時、excludeTask
 - 四人補活動紀錄、成果 merged PR、實質 review、作者回覆和驗證證據。
 - 本次 WS1 已承接原改善清單 E2，不再另列 Kelly 額外做一次 E2；權限驗證舊題目另列未認領。
 - 每人兩個程式 PR、兩次有實質留言的 approval、steward 紀錄仍另外核對；共同 PR 不自動替四人各算一個個人 PR。
-- 決策與 steward 結論交 Kelly。ej 的 merge plan #34 原本列舊題目，需改成這次 workload／測試檔案及新分支；本文件更新不改他的分支。
+- 決策與 steward 結論交 Kelly。ej 的 merge plan #34 已收到 Request changes，需改成這次 workload／測試檔案及新分支，再交 Kelly 覆審；本文件更新不改他的分支。
 - 完成 merge day 後把材料放入 CP2 collaboration/，或在交件 README 指向 repo 文件。
 
 參考：[CP2 時序與分工](CP2_時序與分工.md)。
