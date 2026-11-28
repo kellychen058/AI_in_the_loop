@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CHECK_IN_DAY_OPTIONS, checkInDaysLabel } from '@/lib/checkIn';
+import { pickReassignmentAlternative, type ReassignmentCandidate } from '@/lib/reassignment';
 import { computeUnlockLevers } from '@/lib/rejectionGuard';
 import { getAssignerId, getResponderId, isPm } from '@/lib/taskRoles';
 import type {
@@ -266,16 +267,33 @@ export function TaskContract({
     activeHours,
   ]);
 
-  const bestFitAlternative = useMemo(() => {
+  const alternativePick = useMemo(() => {
+    if (!activeDeadline || !hoursValid) return null;
     const candidates = eligibleMembers
-      .filter((m) => m.id !== activeAssigneeId)
       .map((m) => ({ member: m, breakdown: breakdownByMember.get(m.id) }))
-      .filter((x): x is { member: (typeof members)[number]; breakdown: WorkloadBreakdown } =>
-        Boolean(x.breakdown),
-      )
-      .sort((a, b) => b.breakdown.remainingAfterTask - a.breakdown.remainingAfterTask);
-    return candidates[0];
-  }, [eligibleMembers, activeAssigneeId, breakdownByMember]);
+      .filter((x): x is ReassignmentCandidate => Boolean(x.breakdown));
+    return pickReassignmentAlternative({
+      candidates,
+      currentAssigneeId: activeAssigneeId || undefined,
+      rejections: db.rejections,
+      taskId: task.id,
+      taskTitle: title,
+      deadline: activeDeadline,
+      estimatedHours: activeHours,
+    });
+  }, [
+    eligibleMembers,
+    breakdownByMember,
+    activeAssigneeId,
+    db.rejections,
+    task.id,
+    title,
+    activeDeadline,
+    activeHours,
+    hoursValid,
+  ]);
+
+  const bestFitAlternative = alternativePick?.best;
 
   const lastRejection = isRejected
     ? db.rejections.filter((r) => r.taskId === task.id).at(-1)
@@ -934,6 +952,8 @@ export function TaskContract({
                         Switch to {bestFitAlternative.member.name.split(' ')[0]} (
                         {hoursText(bestFitAlternative.breakdown.availableHours)} free)
                       </button>
+                    ) : alternativePick?.noFitHint ? (
+                      <span className="text-[11px] text-[#881337]">{alternativePick.noFitHint}</span>
                     ) : null}
                   </div>
 
