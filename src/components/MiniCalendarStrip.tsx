@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { calendarPreviewRevision, scheduleCalendarPreview } from '@/lib/calendar/preview';
 import { getWorkweekMonday } from '@/lib/seed';
 import type { CalendarEvent, ProposedBlock, ScheduleBlocksResult, TeamMember } from '@/lib/types';
 import { apiFetch, formatDateTime, hoursText, memberName, Spinner } from './ui';
@@ -47,9 +48,9 @@ export function MiniCalendarStrip({
   excludeTaskId?: string;
   isCommitted?: boolean;
 }) {
-  const [preview, setPreview] = useState<ScheduleBlocksResult | null>(null);
-  const [loading, setLoading] = useState(false);
-  const seqRef = useRef(0);
+  const [result, setResult] = useState<{ key: string; preview: ScheduleBlocksResult | null } | null>(null);
+  const calendarRevision = calendarPreviewRevision(calendarEvents, assigneeId);
+  const requestKey = JSON.stringify([assigneeId, deadline, estimatedHours, excludeTaskId, calendarRevision]);
 
   const shouldFetchLive =
     frozenBlocks === undefined &&
@@ -59,34 +60,21 @@ export function MiniCalendarStrip({
     estimatedHours > 0;
 
   useEffect(() => {
-    if (!shouldFetchLive) {
-      setPreview(null);
-      setLoading(false);
-      return;
-    }
-    const seq = ++seqRef.current;
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      setLoading(true);
-      try {
-        const res = await apiFetch<ScheduleBlocksResult>('/api/calendar', {
+    if (!shouldFetchLive) return;
+    return scheduleCalendarPreview(
+      (signal) => apiFetch<ScheduleBlocksResult>('/api/calendar', {
           method: 'POST',
           body: { memberId: assigneeId, estimatedHours, deadline, excludeTaskId },
-          signal: controller.signal,
-        });
-        if (seq !== seqRef.current) return;
-        if (res.ok) setPreview(res.data);
-      } catch {
-        // Ignore aborted preview fetches
-      } finally {
-        if (seq === seqRef.current) setLoading(false);
-      }
-    }, 200);
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
-    };
-  }, [shouldFetchLive, assigneeId, deadline, estimatedHours, excludeTaskId]);
+          signal,
+        }),
+      (res) => setResult({ key: requestKey, preview: res.ok ? res.data : null }),
+      () => setResult({ key: requestKey, preview: null }),
+    );
+  }, [shouldFetchLive, assigneeId, deadline, estimatedHours, excludeTaskId, requestKey]);
+
+  // Never draw a previous input's placement while its replacement is debouncing/loading.
+  const preview = shouldFetchLive && result?.key === requestKey ? result.preview : null;
+  const loading = shouldFetchLive && result?.key !== requestKey;
 
   const blocks = frozenBlocks ?? preview?.blocks ?? [];
   const scheduledHours =
@@ -137,7 +125,7 @@ export function MiniCalendarStrip({
             </span>
           ) : null}
         </div>
-        <span
+        {frozenBlocks !== undefined || preview ? <span
           className={`font-mono font-semibold tabular-nums ${
             unscheduledHours > 0 ? 'text-[#BE123C]' : 'text-[#047857]'
           }`}
@@ -145,7 +133,7 @@ export function MiniCalendarStrip({
           {isCommitted ? 'Booked' : 'Placed'}: {hoursText(scheduledHours)} of{' '}
           {hoursText(estimatedHours)}
           {unscheduledHours > 0 ? ` · ${hoursText(unscheduledHours)} unplaced` : ' · fits cleanly'}
-        </span>
+        </span> : <span className="text-[#78716C]">{loading ? 'Recalculating placement…' : 'Placement unavailable'}</span>}
       </div>
 
       <div className="grid grid-cols-5 gap-1.5">
