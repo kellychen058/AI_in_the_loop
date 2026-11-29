@@ -1,0 +1,122 @@
+
+> ai-in-the-loop@0.1.0 test
+> vitest run --run tests/workload-sync-failure.test.ts
+
+
+ RUN  v3.2.7 /private/tmp/cp2-em-ws1
+
+ ❯ tests/workload-sync-failure.test.ts (3 tests | 3 failed) 28ms
+   × WS1 real acceptance → failed sync → retry → capacity > keeps the same 8h commitment through failure, repeated failure and recovery without duplicate blocks 16ms
+     → expected { memberId: 'bob', …(12) } to match object { proratedWorkHours: 30, …(6) }
+(6 matching properties omitted from actual)
+   × WS1 real acceptance → failed sync → retry → capacity > excludes itself and other members while sync is failed 6ms
+     → expected { memberId: 'bob', …(12) } to match object { proratedWorkHours: 30, …(6) }
+(6 matching properties omitted from actual)
+   × WS1 real acceptance → failed sync → retry → capacity > retains the existing deadline filter for a real failed-sync task 5ms
+     → expected { memberId: 'bob', …(12) } to match object { proratedWorkHours: 30, …(6) }
+(6 matching properties omitted from actual)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/workload-sync-failure.test.ts > WS1 real acceptance → failed sync → retry → capacity > keeps the same 8h commitment through failure, repeated failure and recovery without duplicate blocks
+AssertionError: expected { memberId: 'bob', …(12) } to match object { proratedWorkHours: 30, …(6) }
+(6 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "availableHours": 22,
+-   "existingTaskHours": 8,
++   "availableHours": 30,
++   "existingTaskHours": 0,
+    "newTaskHours": 24,
+    "proratedWorkHours": 30,
+-   "remainingAfterTask": -2,
++   "remainingAfterTask": 6,
+    "scheduledMeetingHours": 0,
+-   "status": "conflict",
++   "status": "ok",
+  }
+
+ ❯ expectCommitted tests/workload-sync-failure.test.ts:47:18
+     45| }
+     46| function expectCommitted(result: Awaited<ReturnType<typeof workload>>)…
+     47|   expect(result).toMatchObject({ proratedWorkHours: 30, scheduledMeeti…
+       |                  ^
+     48|     existingTaskHours: 8, availableHours: 22, newTaskHours: 24,
+     49|     remainingAfterTask: -2, status: 'conflict' });
+ ❯ tests/workload-sync-failure.test.ts:63:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/workload-sync-failure.test.ts > WS1 real acceptance → failed sync → retry → capacity > excludes itself and other members while sync is failed
+AssertionError: expected { memberId: 'bob', …(12) } to match object { proratedWorkHours: 30, …(6) }
+(6 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "availableHours": 22,
+-   "existingTaskHours": 8,
++   "availableHours": 30,
++   "existingTaskHours": 0,
+    "newTaskHours": 24,
+    "proratedWorkHours": 30,
+-   "remainingAfterTask": -2,
++   "remainingAfterTask": 6,
+    "scheduledMeetingHours": 0,
+-   "status": "conflict",
++   "status": "ok",
+  }
+
+ ❯ expectCommitted tests/workload-sync-failure.test.ts:47:18
+     45| }
+     46| function expectCommitted(result: Awaited<ReturnType<typeof workload>>)…
+     47|   expect(result).toMatchObject({ proratedWorkHours: 30, scheduledMeeti…
+       |                  ^
+     48|     existingTaskHours: 8, availableHours: 22, newTaskHours: 24,
+     49|     remainingAfterTask: -2, status: 'conflict' });
+ ❯ tests/workload-sync-failure.test.ts:88:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/workload-sync-failure.test.ts > WS1 real acceptance → failed sync → retry → capacity > retains the existing deadline filter for a real failed-sync task
+AssertionError: expected { memberId: 'bob', …(12) } to match object { proratedWorkHours: 30, …(6) }
+(6 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "availableHours": 22,
+-   "existingTaskHours": 8,
++   "availableHours": 30,
++   "existingTaskHours": 0,
+    "newTaskHours": 24,
+    "proratedWorkHours": 30,
+-   "remainingAfterTask": -2,
++   "remainingAfterTask": 6,
+    "scheduledMeetingHours": 0,
+-   "status": "conflict",
++   "status": "ok",
+  }
+
+ ❯ expectCommitted tests/workload-sync-failure.test.ts:47:18
+     45| }
+     46| function expectCommitted(result: Awaited<ReturnType<typeof workload>>)…
+     47|   expect(result).toMatchObject({ proratedWorkHours: 30, scheduledMeeti…
+       |                  ^
+     48|     existingTaskHours: 8, availableHours: 22, newTaskHours: 24,
+     49|     remainingAfterTask: -2, status: 'conflict' });
+ ❯ tests/workload-sync-failure.test.ts:95:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Start at  17:38:13
+   Duration  597ms (transform 73ms, setup 0ms, collect 85ms, tests 28ms, environment 0ms, prepare 189ms)
+
