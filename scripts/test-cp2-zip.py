@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Regression checks use synthetic ZIPs only; no real submission or credentials."""
+import os
 import pathlib
 import subprocess
 import sys
@@ -24,7 +25,7 @@ class ZipChecks(unittest.TestCase):
                     fixture.writestr(name, 'synthetic fixture')
             result = subprocess.run([sys.executable, str(CHECKER), str(archive)],
                                     capture_output=True, text=True,
-                                    env={**__import__('os').environ, 'TMPDIR': folder})
+                                    env={**os.environ, 'TMPDIR': folder})
             self.assertEqual(result.returncode, 0 if passes else 1, result.stdout + result.stderr)
             # Rejected archives must never extract anything.
             if not passes:
