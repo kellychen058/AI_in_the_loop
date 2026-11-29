@@ -1,6 +1,8 @@
 # CP2：EM 交接材料索引
 
-2026-11-29。這份材料是 EM 負責部分的工作包，不是全組最終 Group11_CP2.zip。
+2026-11-29。新增更新請先讀 CONTRIBUTIONS.md 的最新狀態；原 JSON 為歷史快照，github-current-2026-11-29.json 為後續抓取。
+
+這份材料是 EM 負責部分的工作包，不是全組最終 Group11_CP2.zip。
 
 - [EM-HANDOFF.md](EM-HANDOFF.md)：程式 PR、審查、候選決策／steward 事實、接續工作與未完成事項。
 - [CONTRIBUTIONS.md](CONTRIBUTIONS.md)：四人 merged code PR、實質 approval、review 與 contributor graph。
@@ -43,5 +45,7 @@ python3 scripts/check-cp2-zip.py /path/to/Group11_CP2.zip
 ## 資料與規範界線
 
 未讀寫 API keys 或憑證檔；不打包 node_modules、.next、.env.local 或本地 demo DB。
-所有測試明確標出代理執行與 live-model skips。本人的 PR 說明、決策與 approval 尚待本人理解確認，
-不以 AI 整理內容代替人類協作證據。
+所有測試明確標出代理執行與 live-model skips。既有 PR 說明已由本人在對話確認並轉 Ready；本輪修正與 steward 補記已揭露 AI 協助，
+仍依獨立 reviewer 覆審及實際協作紀錄判定整合狀態，不用代理結果代認真人活動。
+
+ZIP checker 後續回歸：`python3 scripts/test-cp2-zip.py`，五項測試通過，包含同名一般檔案、空資料夾及任意深度 demo DB 都不得在解壓前通過。
