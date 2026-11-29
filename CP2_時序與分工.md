@@ -32,6 +32,27 @@
 
 沒有遠端提交只代表尚未交付，不代表本人尚未做。#31–#40 目前都未合併；四人活動、最終 main 驗證與 ZIP 仍需另核對。
 
+### 任務、reviewer 與下一步核對（2026-11-29）
+
+核對包含 PR 本文 review、一般留言與行內回覆。以下是分工責任，不以 GitHub 的 Reviewers 欄位是否仍顯示名字判定有無審查；提交 review 後，待請求名單可能已清空。
+
+| 任務／PR | 作者／負責人 | 原定 reviewer | 目前審查與作者回覆 | 現在輪到誰 |
+| --- | --- | --- | --- | --- |
+| K2 #31 | Kelly | EM | EM 已留兩則 COMMENT；Kelly 已回覆；尚無 approval | EM 完成本人核對與最後審查 |
+| E1 #32 | ejejej19 | Kelly | Kelly Request changes；未見作者回覆／新 commit | ej 修正、回覆，再交 Kelly 覆審 |
+| CP2 文件 #33 | Kelly | ejejej19 | Draft，無 review／留言；目前 GitHub 亦無待處理 review request | ej 核對新版題目、分工和步驟；Kelly 回應，再完成 Ready／approval／merge |
+| merge plan #34 | ejejej19 | Kelly | Kelly Request changes；作者既有說明不等於已回覆新問題，head 未更新 | ej 更新舊 WS1 題目與清單，再交 Kelly |
+| M1 #35 | EM | Kelly | Kelly Request changes；未見作者回覆／新 commit | EM 修正輸入切回的舊預覽、補驗證，再交 Kelly |
+| M2 #36 | EM | Simon | Simon 已 approve 並補實質 COMMENT；未見 EM 回覆。另有 Copilot 疑慮待核對 | EM 處理／回答，Simon 覆核；#35 合併後調整 base 再驗證 |
+| 貢獻證據 #37 | EM | Kelly | Kelly 已 COMMENT 並補 ZIP 結構問題；未見作者回覆／新 commit | EM 更新，再交 Kelly 覆核 |
+| D1 #38 | Simon | EM | 已請求 EM review；無 review／留言 | EM 審查，Simon 回覆或修正 |
+| 設計理由／steward #39 | Kelly | EM | Draft，已請求 EM review；無 review／留言 | EM 核對來源與紀錄，Kelly 回覆及定稿 |
+| K1（尚無 PR） | Kelly | Simon | 等 E1；目前沒有可供 Simon 審查的成果 | E1 整合後 Kelly 實作，再交 Simon |
+
+**其他待辦仍按原負責人：** evaluation-report 由 ej 整理（尚未看到遠端交付）；最終 fresh clone、ZIP 檢查由 EM；打包與上傳由 Kelly；merge day 由 ej 主持、四人參與；WS1 由 Simon 主持審查、EM 核對 Simon 的測試。#40 是舊題目，不新增為本輪必審任務，先對齊範圍。
+
+**核對結果：** 已發生的審查配對符合分工，目前主要缺口是作者未回覆／修正、#33／#38／#39 尚未審，以及新版 WS1 三份測試未交付，不需要為此重分原本的工作。
+
 ## 2 每個人的待辦
 
 代號只是方便討論，不是真正的 GitHub PR 編號。每個程式 PR 都包含修正、對應測試與操作結果，不把同一項修正拆成兩個 PR 湊數。
