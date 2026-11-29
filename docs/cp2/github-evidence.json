@@ -1,0 +1,655 @@
+{
+  "collected_at": "2026-11-29T11:46:31+08:00",
+  "repository": "https://github.com/kellychen058/AI_in_the_loop",
+  "main_sha": "30114032e27788e3a710fed44fa08f4b2617f351",
+  "pulls": [
+    {
+      "number": 36,
+      "title": "fix(calendar): recover failed previews and clarify slot availability (M2)",
+      "author": "elvisdragonmao",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/36",
+      "state": "open",
+      "draft": true,
+      "head": "ed9c6c5af0a000f0a161df498439c16015950cb0",
+      "merged_at": null,
+      "code_files": [
+        "src/components/MiniCalendarStrip.tsx",
+        "src/lib/calendar/preview.ts"
+      ],
+      "reviews": []
+    },
+    {
+      "number": 35,
+      "title": "fix(calendar): refresh live previews after shared booking updates (M1)",
+      "author": "elvisdragonmao",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/35",
+      "state": "open",
+      "draft": true,
+      "head": "dfefef0731b0fe790045982c398b0293b5197458",
+      "merged_at": null,
+      "code_files": [
+        "src/components/MiniCalendarStrip.tsx",
+        "src/lib/calendar/preview.ts"
+      ],
+      "reviews": []
+    },
+    {
+      "number": 34,
+      "title": "merge plan draft",
+      "author": "ejejej19",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/34",
+      "state": "open",
+      "draft": false,
+      "head": "f68aa6f275788e051b99edc068b1a28c1a4dcde8",
+      "merged_at": null,
+      "code_files": [],
+      "reviews": [
+        {
+          "id": 6099613767,
+          "author": "kellychen058",
+          "state": "CHANGES_REQUESTED",
+          "body": "E1 → K1、M1 → M2 的相依順序，以及由非 steward 的 EM 做 fresh-clone 驗證，安排是合理的。活動結果先留白也正確。\n\n這次先請同步更新 WS1：我剛把 #33 的題目改成「同步失敗的已確認任務仍應占用工作容量」，所以這份計畫的題目、分支和檔案清單需要一起更新，不再做 retry 操作人驗證。詳細替換內容放在第 4 列的 inline comment，改完再覆審。\n\n另請一起核對幾個小地方：\n- #31 不只改 HandshakeStrip，也有 `tests/handshake-strip.test.ts`、`tests/workflow.test.ts` 和 `vitest.config.ts`，合併清單請列完整。\n- D1 如果會修改 prompt fixtures／測試，就不能整列標成「Docs only」；實際檔案開 PR 後再更新。\n- #34 的事前 merge plan 與活動後成果請分開標示，避免第 9 列讓人以為要等整合最後才準備計畫。事前先定稿，活動中更新實際順序，結束後補驗證；已先合併的 PR 標為已完成，不必重合併。\n- PR 描述的 `What I changed afterwards, and why` 還是空白，請依實際情況補上；未修改就明寫未修改。\n\n審查版本：`f68aa6f275788e051b99edc068b1a28c1a4dcde8`；對照 #33 的 `d404e24` 與現有 PR 檔案。這次由 Codex 協助做文件一致性檢查，沒有新增或執行程式測試。",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/34#pullrequestreview-6099613767",
+          "commit": "f68aa6f275788e051b99edc068b1a28c1a4dcde8",
+          "submitted_at": "2026-11-28T18:46:30Z",
+          "inline_comments": [
+            {
+              "body": "這列請改成新版 WS1，避免大家繼續做舊權限題目：\n\n- 題目：同步失敗的已確認任務仍應占用工作容量（原改善清單 E2）。\n- 主整合分支：`kelly/ws1-sync-capacity`。\n- 個人工作分支：`ejejej19/ws1-workload-tests`、`em/ws1-sync-capacity-tests`、`simon/ws1-workload-route-tests`。\n- 預計檔案：`src/lib/workload.ts`、`tests/workload.test.ts`、`tests/workload-sync-failure.test.ts`（新）、`tests/workload-route.test.ts`（新）。不再修改 retry-sync API 或 actor 驗證。\n- 分工：Kelly 修容量邏輯；ej 寫容量單元測試；EM 寫同步失敗／恢復的流程測試；Simon 寫 workload API 測試並主持審查，EM 核對 Simon 的測試。\n\nWS1 仍獨立於 E1 → K1、M1 → M2；雖然目前預計沒有同檔衝突，容量計算會影響候選人判斷，整合後還是要跑 E1／workload 相關回歸測試。原 `ej/ws1-retry-route` 先保留，不混入這次成果，也不要把舊工作直接當成新題目的貢獻。\n\n前面 02:30 的敘述可保留為歷史，但請以實際更新時間加註已被這次新題目取代；PR 編號等真正開好再補。\n\n對照文件：[新版 WS1](https://github.com/kellychen058/AI_in_the_loop/blob/d404e2448a29e024f174d714d3264340c78319fa/Walking_skeleton_發現與分工草稿.md)。",
+              "url": "https://github.com/kellychen058/AI_in_the_loop/pull/34#discussion_r4728361324",
+              "path": "DECISIONS.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 33,
+      "title": "docs: 整理 CP2 時序與 walking skeleton 活動分工",
+      "author": "kellychen058",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/33",
+      "state": "open",
+      "draft": true,
+      "head": "57c1e0c156954ae6c94821614133b78284015a72",
+      "merged_at": null,
+      "code_files": [],
+      "reviews": []
+    },
+    {
+      "number": 32,
+      "title": "E1: remove overloaded and rejection-guarded members from suggestion",
+      "author": "ejejej19",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/32",
+      "state": "open",
+      "draft": false,
+      "head": "675956f92894f17676191e870b3317b718258cb8",
+      "merged_at": null,
+      "code_files": [
+        "src/components/TaskContract.tsx",
+        "src/lib/reassignment.ts"
+      ],
+      "reviews": [
+        {
+          "id": 6099567312,
+          "author": "kellychen058",
+          "state": "CHANGES_REQUESTED",
+          "body": "這次先請補一個動態改工時的情境，補完再確認 approval。\n\n篩選邏輯有沿用 `getBlockingRejections`，同一份有效容量資料下，超載／仍受拒絕限制的人會排除，`ok` 也會排在 `near_capacity` 前面，這部分符合 E1 的方向。\n\n審查版本：`675956f92894f17676191e870b3317b718258cb8`。\n驗證由 Codex 在獨立 checkout 執行：`npm test` 132 passed、12 live LLM skipped；`npm run typecheck` 和 `npm run build` 通過。另以 jsdom 掛載真實 `TaskContract`、模擬 workload API 做 3 個互動案例：新回應成功 1 passed，等待／500 回應 2 failed。這是自動化元件檢查，不是本人手動瀏覽器測試。\n\n具體問題及重現步驟放在 inline comment。根因是原本就存在的舊 workloadData 沿用方式，不是把它算成這次新引入的退化；但它仍會讓 E1 的換人按鈕推薦接不下目前工時的人。建議在這個入口先擋掉無效／等待／失敗的容量結果，再補對應測試；不需要一起擴成 K1 的 AI 建議修正。",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/32#pullrequestreview-6099567312",
+          "commit": "675956f92894f17676191e870b3317b718258cb8",
+          "submitted_at": "2026-11-28T18:32:53Z",
+          "inline_comments": [
+            {
+              "body": "改工時後，這裡會把新的 `activeHours` 和上一份 `breakdownByMember` 一起交給 selector。workload effect 在等待新回應或 API 失敗時沒有清掉舊結果，而新 selector 依 `breakdown.status` 判斷是否超載，所以仍可能推薦接不下的人。\n\n重現方式：\n1. Alice 編輯 Bob 已拒絕的任務，工時 2h；Bob 的拒絕條件仍成立，David 有 6h 可用容量，先看到 `Switch to David (6.0h free)`。\n2. 把工時改成 10h，讓新的 `/api/workload` 請求保持等待，或回傳 500。\n3. 實際：仍顯示可點擊的 `Switch to David (6.0h free)`，即使 6h 不足以承接目前的 10h 任務。\n4. 對照：讓新請求成功回傳 10h 的容量結果後，按鈕才消失。\n\n這兩個失敗情境已用 jsdom 掛載元件、實際觸發 input change 並 mock fetch 重現，不只是直接餵不一致的資料給 helper。\n\n可以把容量結果綁定對應的請求條件／版本，確認是目前條件的有效結果才計算可採用的人選；等待或失敗時不沿用舊換人按鈕。請補「改工時後等待、API 失敗、成功恢復」的元件回歸測試，也保留舊回應不能蓋過新回應的防護。",
+              "url": "https://github.com/kellychen058/AI_in_the_loop/pull/32#discussion_r4728317395",
+              "path": "src/components/TaskContract.tsx"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 31,
+      "title": "fix(ui): 換負責人後不沿用上一人的拒絕標示",
+      "author": "kellychen058",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/31",
+      "state": "open",
+      "draft": false,
+      "head": "554c2bd5dad4e39f672bf3dd8b7711d2583e27f0",
+      "merged_at": null,
+      "code_files": [
+        "src/components/HandshakeStrip.tsx"
+      ],
+      "reviews": [
+        {
+          "id": 6101271444,
+          "author": "elvisdragonmao",
+          "state": "COMMENTED",
+          "body": "EM 審查（Codex 協助執行；不是本人已親自操作的聲明）\n\n受測 commit：`554c2bd5dad4e39f672bf3dd8b7711d2583e27f0`。我在獨立 worktree 重跑 `npm test -- --run tests/handshake-strip.test.ts tests/workflow.test.ts`，2 個檔案、18 個測試通過。\n\n具體核對：拒絕狀態現在同時比對 `task.status` 和原提案 `assigneeId`，因此 Bob → David 的本地改選只改顯示為 Awaiting，不會改寫 Bob 的拒絕歷史。workflow 回歸也確認 David 接受前沒有呼叫 calendar adapter，接受後才呼叫一次；舊預約仍顯示在 calendar 上的案例已有涵蓋。這個修正範圍合理，未發現 K2 的阻擋性程式問題。\n\n建議與待確認：PR 描述已誠實區分自動化與真人操作，請作者在完成本人理解／核對後確認這份 AI 整理的描述；也建議保留「改回 Bob 仍顯示 Declined」作為最後雙人流程的操作項目。請回覆確認後，再由 EM 本人完成 approval。這則是有實質內容的審查 COMMENT，目前不計作 CP2 要求的 APPROVED，也不宣稱真人審查已完成。\n",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/31#pullrequestreview-6101271444",
+          "commit": "554c2bd5dad4e39f672bf3dd8b7711d2583e27f0",
+          "submitted_at": "2026-11-29T03:40:23Z",
+          "inline_comments": []
+        }
+      ]
+    },
+    {
+      "number": 30,
+      "title": "docs: Week 12 PR template and evidence-based AI guidelines",
+      "author": "kellychen058",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/30",
+      "state": "merged",
+      "draft": false,
+      "head": "9d4274efb7f7798bab60f7c4e10ab9c22a308f0d",
+      "merged_at": "2026-11-25T02:44:42Z",
+      "code_files": [],
+      "reviews": [
+        {
+          "id": 6051036383,
+          "author": "ejejej19",
+          "state": "APPROVED",
+          "body": "",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/30#pullrequestreview-6051036383",
+          "commit": "9d4274efb7f7798bab60f7c4e10ab9c22a308f0d",
+          "submitted_at": "2026-11-25T02:44:17Z",
+          "inline_comments": []
+        }
+      ]
+    },
+    {
+      "number": 25,
+      "title": "feat(ui): Living Handshake UI/UX redesign — Desk, Handshake Contract, Unlock Levers, Week & Ledger",
+      "author": "SimonLiu423",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/25",
+      "state": "merged",
+      "draft": false,
+      "head": "b153813de9655bf7d26d9efce90a0c18653e1978",
+      "merged_at": "2026-11-23T13:13:24Z",
+      "code_files": [
+        "src/app/api/tasks/[id]/propose/route.ts",
+        "src/app/api/tasks/route.ts",
+        "src/app/api/tasks/suggest/route.ts",
+        "src/app/calendar/page.tsx",
+        "src/app/decisions/page.tsx",
+        "src/app/globals.css",
+        "src/app/inbox/page.tsx",
+        "src/app/layout.tsx",
+        "src/app/page.tsx",
+        "src/components/AppHeader.tsx",
+        "src/components/AuditTimeline.tsx",
+        "src/components/CheckInPanel.tsx",
+        "src/components/DeskWorkspace.tsx",
+        "src/components/HandshakeStrip.tsx",
+        "src/components/Icons.tsx",
+        "src/components/MeetingIngestPanel.tsx",
+        "src/components/MemberCapacitySidebar.tsx",
+        "src/components/MiniCalendarStrip.tsx",
+        "src/components/ReceiptRail.tsx",
+        "src/components/RejectionLogTable.tsx",
+        "src/components/TaskContract.tsx",
+        "src/components/WeekCalendarGrid.tsx",
+        "src/components/ui.tsx",
+        "src/context/PersonaContext.tsx",
+        "src/lib/ai/extract.ts",
+        "src/lib/deskQueue.ts",
+        "src/lib/rejectionGuard.ts",
+        "src/lib/workflow.ts"
+      ],
+      "reviews": [
+        {
+          "id": 6022291957,
+          "author": "kellychen058",
+          "state": "APPROVED",
+          "body": "",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/25#pullrequestreview-6022291957",
+          "commit": "b153813de9655bf7d26d9efce90a0c18653e1978",
+          "submitted_at": "2026-11-23T13:13:05Z",
+          "inline_comments": []
+        }
+      ]
+    },
+    {
+      "number": 24,
+      "title": "feat: PM-only assignment/reschedule, declined-task reassign/delete, and progress check-ins",
+      "author": "SimonLiu423",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/24",
+      "state": "merged",
+      "draft": false,
+      "head": "7bd326ad724bde7541adfd199e9ab4acbd120f9c",
+      "merged_at": "2026-11-23T11:55:03Z",
+      "code_files": [
+        "src/app/api/meetings/extract/route.ts",
+        "src/app/api/tasks/[id]/check-in/route.ts",
+        "src/app/api/tasks/[id]/propose/route.ts",
+        "src/app/api/tasks/[id]/reschedule/route.ts",
+        "src/app/api/tasks/route.ts",
+        "src/app/inbox/page.tsx",
+        "src/app/page.tsx",
+        "src/components/AppHeader.tsx",
+        "src/components/AuditTimeline.tsx",
+        "src/components/CheckInPanel.tsx",
+        "src/components/ProposalCard.tsx",
+        "src/components/ReassignModal.tsx",
+        "src/components/RescheduleModal.tsx",
+        "src/components/TaskDraftCard.tsx",
+        "src/lib/checkIn.ts",
+        "src/lib/seed.ts",
+        "src/lib/taskRoles.ts",
+        "src/lib/types.ts",
+        "src/lib/workflow.ts"
+      ],
+      "reviews": [
+        {
+          "id": 6021236916,
+          "author": "ejejej19",
+          "state": "APPROVED",
+          "body": "Ran it locally: tests (93), typecheck and build pass. Non-PMs are redirected to /inbox, and the check-in shows up in Carol's Inbox. Three points:\n\nDeleting a declined task does not remove its calendar work blocks. If the task was confirmed before (reschedule → decline → delete), the blocks stay on the calendar pointing at a task that no longer exists. deleteDraftTask should also remove task.calendarEventIds.\nDeleting a declined task that other tasks depend on (e.g. OAuth2) returns 409 HAS_DEPENDENTS. The UI should tell the PM why the delete failed.\nThis PR changes types.ts and the seed data. Carol now has 1 action right after Reset, which changes the expected results in the test scripts. Please confirm with the team before merge.",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/24#pullrequestreview-6021236916",
+          "commit": "7bd326ad724bde7541adfd199e9ab4acbd120f9c",
+          "submitted_at": "2026-11-23T11:54:56Z",
+          "inline_comments": []
+        }
+      ]
+    },
+    {
+      "number": 23,
+      "title": "feat(calendar): multi-day task span strip, attendance-colored meetings, consolidated team meetings",
+      "author": "SimonLiu423",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/23",
+      "state": "merged",
+      "draft": false,
+      "head": "a7559c63adc7e124d985a9634b5fdf725838f90a",
+      "merged_at": "2026-11-23T11:54:35Z",
+      "code_files": [
+        "src/app/calendar/page.tsx",
+        "src/components/WeekCalendarGrid.tsx",
+        "src/lib/calendar/layout.ts"
+      ],
+      "reviews": [
+        {
+          "id": 6021229612,
+          "author": "ejejej19",
+          "state": "APPROVED",
+          "body": "Ran it locally: tests (109), typecheck and build all pass, and it merges cleanly with #24. Checked the calendar as Carol: the span strip and the deadline markers line up, shared meetings are merged, and only meetings Carol attends are colored. One thing to fix: a confirmed task that gets rescheduled (now pending_assignee) disappears from the span strip, but its old work blocks are still on the calendar. Suggest keeping a dashed span for it until it is re-confirmed. Approve after that, or as a follow-up issue.",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/23#pullrequestreview-6021229612",
+          "commit": "a7559c63adc7e124d985a9634b5fdf725838f90a",
+          "submitted_at": "2026-11-23T11:54:26Z",
+          "inline_comments": []
+        }
+      ]
+    },
+    {
+      "number": 22,
+      "title": "feat(ui): finish Wave 2 — assigner workspace, inbox, team calendar, decisions log + CP2 prompt suite",
+      "author": "SimonLiu423",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/22",
+      "state": "merged",
+      "draft": false,
+      "head": "59851e750c7efeca81e4b0b789e03e4a19c479ac",
+      "merged_at": "2026-11-23T06:57:24Z",
+      "code_files": [
+        "src/app/calendar/page.tsx",
+        "src/app/decisions/page.tsx",
+        "src/app/inbox/page.tsx",
+        "src/app/page.tsx",
+        "src/components/AppHeader.tsx",
+        "src/components/AuditTimeline.tsx",
+        "src/components/CounterProposeModal.tsx",
+        "src/components/MeetingIngestPanel.tsx",
+        "src/components/MemberCapacitySidebar.tsx",
+        "src/components/ProposalCard.tsx",
+        "src/components/RejectionLogTable.tsx",
+        "src/components/RescheduleModal.tsx",
+        "src/components/TaskDraftCard.tsx",
+        "src/components/WeekCalendarGrid.tsx",
+        "src/components/WorkloadMeter.tsx",
+        "src/components/ui.tsx",
+        "src/lib/ai/extract.ts",
+        "src/lib/evaluation.ts",
+        "src/lib/taskRoles.ts",
+        "src/lib/workflow.ts"
+      ],
+      "reviews": [
+        {
+          "id": 6017540363,
+          "author": "kellychen058",
+          "state": "APPROVED",
+          "body": "",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/22#pullrequestreview-6017540363",
+          "commit": "59851e750c7efeca81e4b0b789e03e4a19c479ac",
+          "submitted_at": "2026-11-23T06:50:28Z",
+          "inline_comments": []
+        }
+      ]
+    },
+    {
+      "number": 21,
+      "title": "[Wave 1 · Track 1A] Deterministic workload conflict engine & dependency impact checker",
+      "author": "ejejej19",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/21",
+      "state": "merged",
+      "draft": false,
+      "head": "3502470ae6238d330ebf48178fdcee1abe4baf80",
+      "merged_at": "2026-11-23T05:47:51Z",
+      "code_files": [
+        "src/app/api/workload/route.ts",
+        "src/lib/workload.ts"
+      ],
+      "reviews": [
+        {
+          "id": 6017077672,
+          "author": "kellychen058",
+          "state": "APPROVED",
+          "body": "",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/21#pullrequestreview-6017077672",
+          "commit": "3502470ae6238d330ebf48178fdcee1abe4baf80",
+          "submitted_at": "2026-11-23T05:47:35Z",
+          "inline_comments": []
+        }
+      ]
+    },
+    {
+      "number": 20,
+      "title": "feat(ai): meeting-notes → tasks extraction & rejection-aware assignee suggestions that never crash without API keys",
+      "author": "SimonLiu423",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/20",
+      "state": "merged",
+      "draft": false,
+      "head": "8dfaa21849fbb07a8f9d7117d2caf0640eb4f9ba",
+      "merged_at": "2026-11-23T05:46:50Z",
+      "code_files": [
+        "src/app/api/meetings/extract/route.ts",
+        "src/app/api/tasks/suggest/route.ts",
+        "src/lib/ai/client.ts",
+        "src/lib/ai/extract.ts",
+        "src/lib/ai/prompts.ts"
+      ],
+      "reviews": [
+        {
+          "id": 6017047078,
+          "author": "kellychen058",
+          "state": "APPROVED",
+          "body": "",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/20#pullrequestreview-6017047078",
+          "commit": "8dfaa21849fbb07a8f9d7117d2caf0640eb4f9ba",
+          "submitted_at": "2026-11-23T05:44:00Z",
+          "inline_comments": []
+        }
+      ]
+    },
+    {
+      "number": 19,
+      "title": "feat(workflow): no calendar writes until both parties confirm the same version",
+      "author": "SimonLiu423",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/19",
+      "state": "merged",
+      "draft": false,
+      "head": "e8e4d1ff13bd3bd892644ace48316e529170ce9c",
+      "merged_at": "2026-11-23T05:46:28Z",
+      "code_files": [
+        "src/app/api/tasks/[id]/propose/route.ts",
+        "src/app/api/tasks/[id]/reschedule/route.ts",
+        "src/app/api/tasks/[id]/respond/route.ts",
+        "src/app/api/tasks/route.ts",
+        "src/lib/workflow.ts"
+      ],
+      "reviews": [
+        {
+          "id": 6017041853,
+          "author": "kellychen058",
+          "state": "APPROVED",
+          "body": "",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/19#pullrequestreview-6017041853",
+          "commit": "e8e4d1ff13bd3bd892644ace48316e529170ce9c",
+          "submitted_at": "2026-11-23T05:43:24Z",
+          "inline_comments": []
+        }
+      ]
+    },
+    {
+      "number": 18,
+      "title": "[Wave 1 · Track 4A] Calendar: auto work-block scheduler, idempotent sync + retry, .ics export",
+      "author": "SimonLiu423",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/18",
+      "state": "merged",
+      "draft": false,
+      "head": "e9a5d9c39bc8d00f9fda3471cc426041a84aeccc",
+      "merged_at": "2026-11-23T05:46:13Z",
+      "code_files": [
+        "src/app/api/calendar/export/route.ts",
+        "src/app/api/calendar/route.ts",
+        "src/app/api/tasks/[id]/retry-sync/route.ts",
+        "src/lib/calendar/adapter.ts",
+        "src/lib/calendar/ics.ts",
+        "src/lib/calendar/scheduler.ts"
+      ],
+      "reviews": [
+        {
+          "id": 6017025410,
+          "author": "kellychen058",
+          "state": "APPROVED",
+          "body": "",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/18#pullrequestreview-6017025410",
+          "commit": "e9a5d9c39bc8d00f9fda3471cc426041a84aeccc",
+          "submitted_at": "2026-11-23T05:41:41Z",
+          "inline_comments": []
+        }
+      ]
+    },
+    {
+      "number": 17,
+      "title": "[Wave 0] Walking Skeleton: Next.js scaffold, shared types, JSON store & persona shell",
+      "author": "SimonLiu423",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/17",
+      "state": "merged",
+      "draft": false,
+      "head": "2be0d21837ae27107102c130e2cb0fb852f19581",
+      "merged_at": "2026-11-23T05:01:57Z",
+      "code_files": [
+        "src/app/api/demo/reset/route.ts",
+        "src/app/api/state/route.ts",
+        "src/app/calendar/page.tsx",
+        "src/app/decisions/page.tsx",
+        "src/app/globals.css",
+        "src/app/inbox/page.tsx",
+        "src/app/layout.tsx",
+        "src/app/page.tsx",
+        "src/components/AppHeader.tsx",
+        "src/context/PersonaContext.tsx",
+        "src/lib/ai/extract.ts",
+        "src/lib/calendar/adapter.ts",
+        "src/lib/calendar/scheduler.ts",
+        "src/lib/seed.ts",
+        "src/lib/store.ts",
+        "src/lib/types.ts",
+        "src/lib/workflow.ts",
+        "src/lib/workload.ts"
+      ],
+      "reviews": [
+        {
+          "id": 6016740366,
+          "author": "copilot-pull-request-reviewer[bot]",
+          "state": "COMMENTED",
+          "body": "<!-- ccr-overview-v2 -->\n\n### 🟡 Changes recommended\n\nActive issues remain: the README inaccurately describes cross-tab persona synchronization, and the inbox includes failed-sync tasks for unrelated personas, potentially exposing or offering actions to the wrong user.\n\n<details open>\n<summary><strong>2 open issues</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Sync failures appear actionable for unrelated personas](https://github.com/kellychen058/AI_in_the_loop/pull/17#discussion_r4661964392) · New\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.png\" alt=\"Low severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Persona selection is not synchronized across tabs](https://github.com/kellychen058/AI_in_the_loop/pull/17#discussion_r4661964419) · New\n</details>\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nThis PR establishes the Wave 0 foundation for the AI-in-the-Loop Planner with a Next.js/TypeScript application shell, shared domain contracts, local JSON persistence, seeded demo data, typed service seams, API state management, and persona-aware starter screens for future Wave 1 and Wave 2 work.\n\n**Changes:**\n- Added the Next.js, Tailwind, TypeScript, PostCSS, and Vitest project scaffold.\n- Added canonical types, atomic JSON storage, workweek-anchored seed fixtures, demo presets, and foundational tests.\n- Added persona navigation, starter routes, state/reset APIs, documentation, environment configuration, and typed workload, AI, workflow, and calendar stubs.\n\n| File | Description |\r\n| ---- | ----------- |\r\n| vitest.config.ts | Configures Vitest with a Node environment, test discovery, and the @ path alias. |\r\n| tsconfig.json | Enables strict TypeScript compilation, Next.js integration, and path aliases. |\r\n| tests/​skeleton.test.ts | Tests seed integrity, weekend anchoring, persistence behavior, and concurrent store updates. |\r\n| tailwind.config.ts | Configures Tailwind content scanning and theme processing. |\r\n| src/​lib/​workload.ts | Provides typed workload calculation and dependency-checking service stubs. |\r\n| src/​lib/​workflow.ts | Provides typed workflow and rejection-guard service stubs. |\r\n| src/​lib/​types.ts | Defines shared domain entities, DTOs, statuses, and service contracts. |\r\n| src/​lib/​store.ts | Implements atomic JSON persistence, auto-seeding, reset support, and serialized updates. |\r\n| src/​lib/​seed.ts | Creates workweek-anchored personas, meetings, tasks, events, rejection history, and demo presets. |\r\n| src/​lib/​calendar/​scheduler.ts | Provides the typed work-block scheduling service seam. |\r\n| src/​lib/​calendar/​adapter.ts | Defines the calendar adapter interface and local adapter seam. |\r\n| src/​lib/​ai/​extract.ts | Provides typed task-extraction and assignment-suggestion service stubs. |\r\n| src/​context/​PersonaContext.tsx | Manages the active persona, polled application state, and demo reset behavior. |\r\n| src/​components/​AppHeader.tsx | Adds shared navigation, persona switching, inbox indicators, and reset controls. |\r\n| src/​app/​page.tsx | Adds the starter assigner workspace dashboard. |\r\n| src/​app/​layout.tsx | Establishes application metadata, the shared layout, provider, and header. |\r\n| src/​app/​inbox/​page.tsx | Adds the starter persona-aware inbox and task summary view. |\r\n| src/​app/​globals.css | Adds Tailwind directives and global application styling. |\r\n| src/​app/​decisions/​page.tsx | Adds the starter decisions and rejection-history view. |\r\n| src/​app/​calendar/​page.tsx | Adds the starter shared calendar summary and seeded event view. |\r\n| src/​app/​api/​state/​route.ts | Exposes the current application database snapshot. |\r\n| src/​app/​api/​demo/​reset/​route.ts | Resets and returns the seeded demo database. |\r\n| README.md | Documents setup, demo personas, routes, architecture, and project structure. |\r\n| PULL_REQUEST_TEMPLATE.md | Removes the obsolete root-level pull request template. |\r\n| postcss.config.mjs | Configures Tailwind CSS and Autoprefixer processing. |\r\n| package.json | Defines project dependencies and development, test, typecheck, and build scripts. |\r\n| next.config.ts | Configures the Next.js application with strict React mode. |\r\n| .gitignore | Ignores dependencies, build output, local data, generated files, and environment secrets. |\r\n| .github/​pull_request_template.md | Adds the repository pull request template for implementation details, verification, decisions, and test evidence. |\r\n| .env.example | Documents optional LLM provider configuration without including credentials. |\n</details>\n\n<sub>Review effort: Lite</sub>",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/17#pullrequestreview-6016740366",
+          "commit": "df36e3701ec7a68d40b909f2c8e78e7c20dd09f4",
+          "submitted_at": "2026-11-23T04:55:14Z",
+          "inline_comments": [
+            {
+              "body": "`sync_failed` tasks are treated as actionable for every persona, so switching to an unrelated team member makes the inbox count and “Needs Your Action” list include someone else’s failed sync. This disagrees with the header’s assignee/proposer filtering and can expose/offer actions to the wrong user; restrict this branch to the task assignee or proposer as well.",
+              "url": "https://github.com/kellychen058/AI_in_the_loop/pull/17#discussion_r4661964392",
+              "path": "src/app/inbox/page.tsx"
+            },
+            {
+              "body": "This says persona selection is synced across tabs via `/api/state`, but the context only reads `localStorage` once on mount and `/api/state` returns the server database without any persona value. A change in one tab therefore does not update another tab's selected persona; either add a `storage` listener or correct this setup description.",
+              "url": "https://github.com/kellychen058/AI_in_the_loop/pull/17#discussion_r4661964419",
+              "path": "README.md"
+            }
+          ]
+        },
+        {
+          "id": 6016766237,
+          "author": "SimonLiu423",
+          "state": "COMMENTED",
+          "body": "",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/17#pullrequestreview-6016766237",
+          "commit": "2be0d21837ae27107102c130e2cb0fb852f19581",
+          "submitted_at": "2026-11-23T04:59:33Z",
+          "inline_comments": [
+            {
+              "body": "Fixed in 2be0d21 — restricted `sync_failed` inbox filtering in `src/app/inbox/page.tsx` to `assigneeId === currentUser.id || proposedBy === currentUser.id` to match `AppHeader.tsx`.",
+              "url": "https://github.com/kellychen058/AI_in_the_loop/pull/17#discussion_r4661984073",
+              "path": "src/app/inbox/page.tsx"
+            }
+          ]
+        },
+        {
+          "id": 6016766762,
+          "author": "SimonLiu423",
+          "state": "COMMENTED",
+          "body": "",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/17#pullrequestreview-6016766762",
+          "commit": "2be0d21837ae27107102c130e2cb0fb852f19581",
+          "submitted_at": "2026-11-23T04:59:39Z",
+          "inline_comments": [
+            {
+              "body": "Fixed in 2be0d21 — updated `README.md` to clarify that persona selection is persisted in `localStorage` on load (allowing two tabs to test different personas independently) while shared tasks, meetings, and calendar state stay in sync across tabs via `/api/state`.",
+              "url": "https://github.com/kellychen058/AI_in_the_loop/pull/17#discussion_r4661984551",
+              "path": "README.md"
+            }
+          ]
+        },
+        {
+          "id": 6016779009,
+          "author": "ejejej19",
+          "state": "APPROVED",
+          "body": "Ran it locally: npm ci, npm test (7/7), tsc --noEmit and npm run build all pass with zero env vars; /api/state, /api/demo/reset and all 4 routes work. Three things before merge:\n\n1. .github/pull_request_template.md is not the course template. It is missing Tool and model, Instruction given, What I changed afterwards, the \"I can explain every line without the AI\" checkbox, prompt before/after, and Risks and alternatives. Week 12 Lab Part 2 requires the course version, and #9 will change prompts. Suggest swapping in the course template (keeping our Decision / Test evidence sections), or doing it in a separate PR right after this one.\n\n2. The PR description does not say which AI tool or model was used, what instruction it was given, or what you changed by hand. Our AI-usage-guildline.md requires recording the prompts and models used and what we kept or changed. Also, \"Led by:\" should be a person's name. Suggest adding these to the description.\n\n3. Please explain two parts without the AI (Week 12 slide p.28): how store.ts keeps writes atomic and serializes concurrent updateDb calls, and how seed.ts makes Carol end up with about 6h free. This is a 2,200-line single commit that everyone builds on, so at least one more person needs to understand these two parts.",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/17#pullrequestreview-6016779009",
+          "commit": "2be0d21837ae27107102c130e2cb0fb852f19581",
+          "submitted_at": "2026-11-23T05:01:47Z",
+          "inline_comments": []
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "title": "Add initial interaction design decision",
+      "author": "SimonLiu423",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/6",
+      "state": "merged",
+      "draft": false,
+      "head": "046cf6c0e6ca089983c6270005054814c2c7ea30",
+      "merged_at": "2026-10-23T08:16:04Z",
+      "code_files": [],
+      "reviews": [
+        {
+          "id": 5625623377,
+          "author": "kellychen058",
+          "state": "APPROVED",
+          "body": "",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/6#pullrequestreview-5625623377",
+          "commit": "046cf6c0e6ca089983c6270005054814c2c7ea30",
+          "submitted_at": "2026-10-23T08:13:12Z",
+          "inline_comments": []
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "title": "Lab3",
+      "author": "ejejej19",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/5",
+      "state": "merged",
+      "draft": false,
+      "head": "46673ac8cb84719351794356256450ea9250046b",
+      "merged_at": "2026-09-24T06:46:03Z",
+      "code_files": [],
+      "reviews": [
+        {
+          "id": 5300743519,
+          "author": "kellychen058",
+          "state": "APPROVED",
+          "body": "",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/5#pullrequestreview-5300743519",
+          "commit": "46673ac8cb84719351794356256450ea9250046b",
+          "submitted_at": "2026-09-24T06:41:53Z",
+          "inline_comments": []
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "title": "ej-test",
+      "author": "ejejej19",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/4",
+      "state": "closed",
+      "draft": false,
+      "head": "69cd84881889d6d24c9a31bb85d9ba4bec98c28a",
+      "merged_at": null,
+      "code_files": [],
+      "reviews": []
+    },
+    {
+      "number": 3,
+      "title": "Add my name to CONTRIBUTORS.md",
+      "author": "SimonLiu423",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/3",
+      "state": "merged",
+      "draft": false,
+      "head": "054bb8f51a27009dc488b00d7c180c83982d3098",
+      "merged_at": "2026-09-21T03:49:46Z",
+      "code_files": [],
+      "reviews": [
+        {
+          "id": 5262898800,
+          "author": "kellychen058",
+          "state": "APPROVED",
+          "body": "",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/3#pullrequestreview-5262898800",
+          "commit": "054bb8f51a27009dc488b00d7c180c83982d3098",
+          "submitted_at": "2026-09-21T03:49:31Z",
+          "inline_comments": []
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Add my name to CONTRIBUTORS.md",
+      "author": "kellychen058",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/2",
+      "state": "closed",
+      "draft": false,
+      "head": "527071caff0b3eb57ca28a1e5da2400b9837d337",
+      "merged_at": null,
+      "code_files": [],
+      "reviews": []
+    },
+    {
+      "number": 1,
+      "title": "ej-test",
+      "author": "ejejej19",
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/1",
+      "state": "closed",
+      "draft": false,
+      "head": "c0874579c9d95355d85cffe44bbd5515b1ab3fd6",
+      "merged_at": null,
+      "code_files": [],
+      "reviews": []
+    }
+  ],
+  "contributors": [
+    {
+      "login": "SimonLiu423",
+      "contributions": 15,
+      "url": "https://github.com/SimonLiu423"
+    },
+    {
+      "login": "ejejej19",
+      "contributions": 12,
+      "url": "https://github.com/ejejej19"
+    },
+    {
+      "login": "kellychen058",
+      "contributions": 6,
+      "url": "https://github.com/kellychen058"
+    }
+  ]
+}
