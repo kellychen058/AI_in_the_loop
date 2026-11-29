@@ -80,3 +80,30 @@ describe('MiniCalendarStrip request lifetimes', () => {
     expect(container.textContent).toContain('Placed: 2.0h');
   });
 });
+
+describe('MiniCalendarStrip recovery controls', () => {
+  it.each([{ error: { message: 'outage' } }, { error: '' }, { message: [] }, null])('keeps Retry usable for malformed HTTP error %j', async (data) => {
+    await render(); await tick(); await respond(0);
+    await render({ estimatedHours: 3 }); await tick();
+    await respond(1, data, 503);
+    expect(container.textContent).toContain('HTTP 503');
+    expect(container.textContent).not.toContain('Placed:');
+    const button = container.querySelector('button')!;
+    expect(button.textContent).toBe('Retry calendar preview');
+    await act(async () => button.click());
+    expectPending();
+    await tick();
+    expect(requests).toHaveLength(3);
+    await respond(2, placement(3));
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(container.textContent).toContain('Placed: 3.0h');
+  });
+
+  it('rejects HTTP 200 hours without corresponding blocks', async () => {
+    await render(); await tick();
+    await respond(0, { blocks: [], scheduledHours: 2, unscheduledHours: 0 });
+    expect(container.textContent).toContain('invalid preview');
+    expect(container.textContent).not.toContain('Placed:');
+    expect(container.querySelector('button')?.textContent).toBe('Retry calendar preview');
+  });
+});
