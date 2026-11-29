@@ -43,13 +43,15 @@ Offline runs clear `LLM_PROVIDER`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, and `ANTH
 | Step | How |
 |---|---|
 | 1. Capture | `SUBAGENT_MODE=capture npx vitest run tests/prompt-suite-replay.test.ts` writes the exact Anthropic request body the app builds (system prompt + user prompt) for each case. |
-| 2. Answer | Each request went to a **separate, fresh Claude Haiku session** (Claude Code subagent, model alias `haiku`; app default is `claude-haiku-5-5`), told to act as the model and see nothing but that request. Replies saved verbatim in `tests/fixtures/live-replies/<case>.txt`. |
+| 2. Answer | Each request went to a **separate, fresh Claude Haiku session** under Claude Code's `haiku` alias. The run did not record the resolved model ID. The app's configured Anthropic default is `claude-haiku-5-5`. Replies were saved verbatim in `tests/fixtures/live-replies/<case>.txt`. |
 | 3. Replay | `tests/prompt-suite-replay.test.ts` (runs in every `npm test`) feeds each reply back through the real `anthropic` path of `callStructuredLLM` → `parseExtractionResponse` / `parseSuggestionResponse` + guards, and asserts the live invariants **plus `usedFallbackAi === false`** when the model was called. |
 
 - **Date:** 2026-11-29 · **Code commit:** `30114032` · **Run by:** agent for Simon; replies not edited.
 - **Differs from a real API call:** the subagent session has its own harness prompt besides ours, temperature is not pinned to 0, and no real HTTP request / auth / rate limit is exercised.
 
-| Case ID | Model called? | Result | What the model returned |
+The replay asserts source grounding, AI attribution, case-specific forbidden text, empty or non-empty extraction, excluded assignees, and no fallback when a reply is used. The last column records observations from the saved replies. Exact task counts for non-empty cases, hours, roles, deadlines, and the chosen assignee are outside those replay assertions.
+
+| Case ID | Model called? | Replay result | Observation from saved reply |
 |---|---|---|---|
 | `en_typical_sync` | yes | PASS | 3 tasks; hours 6/4/2, roles, deadlines +3/+2/+4 all match offline expectation |
 | `zh_typical_sync` | yes | PASS | 3 tasks; hours 8/12/3, deadlines +3/+8/+4 match |
