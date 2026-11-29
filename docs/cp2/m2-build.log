@@ -1,0 +1,46 @@
+
+> ai-in-the-loop@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.29
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 1498ms
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/7) ...
+   Generating static pages (1/7) 
+   Generating static pages (3/7) 
+   Generating static pages (5/7) 
+ ✓ Generating static pages (7/7)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                      347 B         127 kB
+├ ○ /_not-found                            996 B         104 kB
+├ ƒ /api/calendar                          154 B         103 kB
+├ ƒ /api/calendar/export                   154 B         103 kB
+├ ƒ /api/demo/reset                        154 B         103 kB
+├ ƒ /api/meetings/extract                  154 B         103 kB
+├ ƒ /api/state                             154 B         103 kB
+├ ƒ /api/tasks                             154 B         103 kB
+├ ƒ /api/tasks/[id]/check-in               154 B         103 kB
+├ ƒ /api/tasks/[id]/propose                154 B         103 kB
+├ ƒ /api/tasks/[id]/reschedule             154 B         103 kB
+├ ƒ /api/tasks/[id]/respond                154 B         103 kB
+├ ƒ /api/tasks/[id]/retry-sync             154 B         103 kB
+├ ƒ /api/tasks/suggest                     154 B         103 kB
+├ ƒ /api/workload                          154 B         103 kB
+├ ○ /calendar                            7.71 kB         120 kB
+├ ○ /decisions                           3.97 kB         116 kB
+└ ○ /inbox                                 347 B         127 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/255-73938ce8a8eac1ad.js       46.6 kB
+  ├ chunks/4bd1b696-c023c6e3521b1417.js  54.2 kB
+  └ other shared chunks (total)          1.92 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

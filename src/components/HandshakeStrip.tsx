@@ -21,7 +21,9 @@ export function HandshakeStrip({
   const isConfirmed = task.status === 'confirmed';
   const isSyncFailed = task.status === 'sync_failed';
   const isDraft = task.status === 'draft';
-  const isRejected = task.status === 'rejected';
+  // A local reassignment must not transfer the current proposal's rejection
+  // to someone who has not received or responded to the replacement yet.
+  const isRejected = task.status === 'rejected' && assigneeId === proposal.assigneeId;
 
   const assignerSigned =
     isConfirmed ||
