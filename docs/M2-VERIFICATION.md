@@ -49,3 +49,28 @@ E1 integration and the final merged commit still require final verification.
 
 Reviewer: Simon (`SimonLiu423`). Author: EM (`elvisdragonmao`). Author finalization
 of the AI-prepared PR description and independent human approval remain pending.
+
+## Review follow-up (2026-11-29)
+
+Integrated M1's distinct request IDs. Malformed error `message`/`error` fields
+(objects, arrays, null, blank strings) now produce a non-empty status-based string;
+React cannot receive an object as an alert child, and Retry stays available.
+Success payloads require scheduled hours to match the sum of block durations to
+the scheduler's two-decimal rounding, and total hours to match the current request.
+
+The capacity note is now short neutral information shown only with an available
+uncommitted placement. It is not an overload warning. It stays independent of E1's
+in-flight workload results rather than making this component consume stale budget
+data or duplicate capacity calculations. The authoritative workload budget stays above.
+
+Retry IS exercised: eight committed React DOM component tests now include four
+malformed-error cases that click Retry, assert a NEW fetch and pending state, and
+resolve success with the CURRENT 3h estimate. Alert and stale blocks must clear.
+The earlier browser runner already covered Retry; it now additionally covers
+nested-object/empty-string errors and hours-without-blocks success payloads.
+
+Current checks: full Vitest **162 passed / 12 live-only skipped**, typecheck and
+production build PASS. Chromium on port 3095: cross-tab refresh, held A → B → A,
+and seven failure modes (JSON HTTP, HTML HTTP, malformed success, network,
+object error, empty error, inconsistent block hours), each followed by Retry,
+all PASS. Executor: Codex; no manual-human or live-provider claim.
