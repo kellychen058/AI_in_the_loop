@@ -1,0 +1,270 @@
+{
+  "collected_at": "2026-11-29T17:41:00+08:00",
+  "note": "Current remote snapshot, taken before this documentation revision is committed. Original historical snapshot is retained unchanged.",
+  "main_sha": "d5054c04a3828502dba03783f751748c8a2e979a",
+  "pulls": [
+    {
+      "number": 31,
+      "author": "kellychen058",
+      "head": "554c2bd5dad4e39f672bf3dd8b7711d2583e27f0",
+      "base": "main",
+      "state": "closed",
+      "merged_at": "2026-11-29T09:16:48Z",
+      "draft": false,
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/31",
+      "reviews": [
+        {
+          "author": "elvisdragonmao",
+          "state": "COMMENTED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/31#pullrequestreview-6101271444",
+          "body": "EM 審查（Codex 協助執行；不是本人已親自操作的聲明）\n\n受測 commit：`554c2bd5dad4e39f672bf3dd8b7711d2583e27f0`。我在獨立 worktree 重跑 `npm test -- --run tests/handshake-strip.test.ts tests/workflow.test.ts`，2 個檔案、18 個測試通過。\n\n具體核對：拒絕狀態現在同時比對 `task.status` 和原提案 `assigneeId`，因此 Bob → David 的本地改選只改顯示為 Awaiting，不會改寫 Bob 的拒絕歷史。workflow 回歸也確認 David 接受前沒有呼叫 calendar adapter，接受後才呼叫一次；舊預約仍顯示在 calendar 上的案例已有涵蓋。這個修正範圍合理，未發現 K2 的阻擋性程式問題。\n\n建議與待確認：PR 描述已誠實區分自動化與真人操作，請作者在完成本人理解／核對後確認這份 AI 整理的描述；也建議保留「改回 Bob 仍顯示 Declined」作為最後雙人流程的操作項目。請回覆確認後，再由 EM 本人完成 approval。這則是有實質內容的審查 COMMENT，目前不計作 CP2 要求的 APPROVED，也不宣稱真人審查已完成。\n"
+        },
+        {
+          "author": "elvisdragonmao",
+          "state": "COMMENTED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/31#pullrequestreview-6101295274",
+          "body": "補上精確 K2 commit `554c2bd5dad4e39f672bf3dd8b7711d2583e27f0` 的瀏覽器驗證：獨立 worktree build/start 成功；Chromium、Asia/Taipei、本地資料。\n\nAPI 準備「Alice 提案、Bob 拒絕」後，透過 UI 驗證：Bob 為 Declined → 選 David 是 Awaiting／仍 LOCKED → 送出前改回 Bob 仍 Declined → 再選 David 送出，DB 尚無該任務 booking、Bob 拒絕仍在 → 第二分頁 David 按 Sign & Unlock Calendar，此後才寫入 David 的 booking、Bob 拒絕仍在。全部 PASS。\n\n這補足前則 review 的瀏覽器結果，執行者是 Codex；沒有把它寫成 EM 親自操作或兩位真人測試。未發現 K2 阻擋性問題，仍待作者確認描述與 EM 本人理解後 approval。本人可沿此流程重做，不必只憑測試數判斷。\n"
+        },
+        {
+          "author": "elvisdragonmao",
+          "state": "APPROVED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/31#pullrequestreview-6102221930",
+          "body": "補記（2026-11-29，原留言為 LGTM）：以下由 Codex 協助讀取 diff／文件並補充具體審查，不把本次檢查回填成原核准當時已做的測試，也不代認真人活動。\n\n核對版本 `554c2bd5dad4e39f672bf3dd8b7711d2583e27f0`。`HandshakeStrip` 現在同時檢查 rejected 狀態與原提案的 assigneeId，因此 Bob 拒絕後，本地改選 David 只顯示 Awaiting，不會把 Bob 的拒絕移到 David 身上，也不會提早解除行事曆鎖定。這個局部顯示修正合理，保留歷史拒絕與雙方確認流程。\n\n先前兩則實質 review 已包含 Codex 在獨立 worktree 跑的 18 個相關測試，以及瀏覽器「Bob 拒絕 → 選 David → 改回 Bob 仍 Declined → 再送 David → David 接受後才排程」的結果；本次沒有把這些再跑一遍。這筆 approval 應和那兩則 COMMENT 一起閱讀。\n\n具體建議：把「送出前改回 Bob 仍 Declined、David 接受前無新增 booking」保留在最後 main 的主流程驗收，因為只檢查 David 的文字不能證明拒絕歷史與排程時機都正確。#31 已合併，本補記不表示最終 main 的整合驗證已完成。"
+        }
+      ]
+    },
+    {
+      "number": 32,
+      "author": "ejejej19",
+      "head": "675956f92894f17676191e870b3317b718258cb8",
+      "base": "main",
+      "state": "open",
+      "merged_at": null,
+      "draft": false,
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/32",
+      "reviews": [
+        {
+          "author": "kellychen058",
+          "state": "CHANGES_REQUESTED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/32#pullrequestreview-6099567312",
+          "body": "這次先請補一個動態改工時的情境，補完再確認 approval。\n\n篩選邏輯有沿用 `getBlockingRejections`，同一份有效容量資料下，超載／仍受拒絕限制的人會排除，`ok` 也會排在 `near_capacity` 前面，這部分符合 E1 的方向。\n\n審查版本：`675956f92894f17676191e870b3317b718258cb8`。\n驗證由 Codex 在獨立 checkout 執行：`npm test` 132 passed、12 live LLM skipped；`npm run typecheck` 和 `npm run build` 通過。另以 jsdom 掛載真實 `TaskContract`、模擬 workload API 做 3 個互動案例：新回應成功 1 passed，等待／500 回應 2 failed。這是自動化元件檢查，不是本人手動瀏覽器測試。\n\n具體問題及重現步驟放在 inline comment。根因是原本就存在的舊 workloadData 沿用方式，不是把它算成這次新引入的退化；但它仍會讓 E1 的換人按鈕推薦接不下目前工時的人。建議在這個入口先擋掉無效／等待／失敗的容量結果，再補對應測試；不需要一起擴成 K1 的 AI 建議修正。"
+        },
+        {
+          "author": "elvisdragonmao",
+          "state": "APPROVED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/32#pullrequestreview-6102221895",
+          "body": "補記（2026-11-29，原留言為 LGTM）：以下由 Codex 協助讀取 diff／文件並補充具體審查，不把本次檢查回填成原核准當時已做的測試，也不代認真人活動。\n\n核對版本 `675956f92894f17676191e870b3317b718258cb8`。新的 `pickReassignmentAlternative` 先排除目前負責人、仍被 rejection guard 擋住的人與 conflict，再依 ok／near_capacity 及剩餘工時排序；沒有人符合時改提示調整工時或期限，這比只選剩餘工時最多的人合理。Codex 本次在獨立 worktree 重跑 `tests/reassignment.test.ts`，6 個案例通過。\n\n需修正的問題：這 6 個測試只驗證傳入的 capacity breakdown 已有效時的純函式；`TaskContract` 在改工時、等待新 workload 回應或回應失敗時仍可能沿用舊 breakdown。這和 Kelly 已提出的 Request changes 是同一個未解問題，本次未重新執行她的互動測試，也沒有證據顯示作者已修好。\n\n請 @ejejej19 補「原先能接 4h → 改成超過容量的工時 → 新請求等待／500 → 恢復成功」的元件案例；等待或失敗時不能繼續推薦僅符合舊工時的人。原本 LGTM 不代表已解除這個問題，請修正、回覆並交 Kelly 覆審後才合併。"
+        }
+      ]
+    },
+    {
+      "number": 33,
+      "author": "kellychen058",
+      "head": "8a50d08f3c7e79c9a9161de42156e5c85ffd5200",
+      "base": "main",
+      "state": "open",
+      "merged_at": null,
+      "draft": false,
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/33",
+      "reviews": [
+        {
+          "author": "SimonLiu423",
+          "state": "APPROVED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/33#pullrequestreview-6102133838",
+          "body": "核對完 `44ca9ff5` 的兩份文件（`CP2_時序與分工.md`、`Walking_skeleton_發現與分工草稿.md`）。這筆 PR 把 CP2 個人門檻、各人待辦／審查對應、以及新版 WS1（`sync_failed` 任務仍占工作容量，取代舊 retry 權限題目以符合團隊 AI 權限規則）的固定資料、分支接口與驗收案例整理成單一入口，也清楚區分 `main` `3011403` 程式起點與規劃文件。我的部分（D1 #38、M2 #36 覆核順序、`simon/ws1-workload-route-tests` `143821d`、WS1 主要 steward 分工）與 Ready 狀態更新核對都正確。\n\n兩個小建議（不阻擋合併，合併後或補活動紀錄時順手處理即可）：\n1. **第 7 節誠實記錄實際協作方式：** Worksheet 第 5 節預設四人通話共享畫面，但目前 16:00 這段主要是透過群組文字同步分工與各自推分支；填寫第 7 節「同地點／通話方式與共享畫面者」和各人參與時段時，建議直接照實際協作方式與 commit 時間填寫，不假設一定有語音／共享畫面。\n2. **合併後的入口連結與狀態快照：** `CP2_時序與分工.md` 開頭的文件入口連結指向 `docs/cp2-walking-skeleton-plan` 分支，合併進 `main` 後可順手改指 `main`，並在 WS1／merge day 後更新 PR #31–#40 的狀態快照，讓最後打包的 ZIP 與 repo 狀態一致。\n\n確認無阻擋性問題，Approve（ej 另行核對他的部分後即可依規劃合併）。"
+        },
+        {
+          "author": "elvisdragonmao",
+          "state": "APPROVED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/33#pullrequestreview-6102221650",
+          "body": "補記（2026-11-29，原留言為 LGTM）：以下由 Codex 協助讀取 diff／文件並補充具體審查，不把本次檢查回填成原核准當時已做的測試，也不代認真人活動。\n\n原 approval 對應 `44ca9ff5ea3b8d76379018124d0b8a3838b148f7`；本次也對照目前 `8a50d08f3c7e79c9a9161de42156e5c85ffd5200`。文件將個人 merged code PR／實質 approval／steward 門檻分開，並區分一般工作、WS1 與 merge day。WS1 的固定案例明列 30h 預算、8h 已承諾工作、sync_failed 仍應保留 8h，恢復後不得變成 16h，讓四人的邏輯／單元／整合／API 測試可以對齊。\n\n我負責的 M1 → M2 相依、fresh clone／ZIP 核對，以及 `tests/workload-sync-failure.test.ts` 整合測試均有列出。建議成果紀錄一定分開填「代理測試結果」與「真人實際參與時段／協作方式」；worksheet 或 branch 已存在不能視為共同活動已完成。\n\n目前版本在原 approval 後又更新評估報告、#39／#37 reviewer 與各 PR 狀態，請 ej 依最新分工再核對，不能直接把舊 approval 當成新版分工已全員確認。合併後也請更新文件入口和狀態快照，避免最後 ZIP 還指到待刪分支。本次是文件一致性核對，沒有新增程式測試。"
+        },
+        {
+          "author": "elvisdragonmao",
+          "state": "APPROVED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/33#pullrequestreview-6102221786",
+          "body": "補記（2026-11-29，原留言為 LGTM）：以下由 Codex 協助讀取 diff／文件並補充具體審查，不把本次檢查回填成原核准當時已做的測試，也不代認真人活動。\n\n原 approval 對應 `44ca9ff5ea3b8d76379018124d0b8a3838b148f7`；本次也對照目前 `8a50d08f3c7e79c9a9161de42156e5c85ffd5200`。文件將個人 merged code PR／實質 approval／steward 門檻分開，並區分一般工作、WS1 與 merge day。WS1 的固定案例明列 30h 預算、8h 已承諾工作、sync_failed 仍應保留 8h，恢復後不得變成 16h，讓四人的邏輯／單元／整合／API 測試可以對齊。\n\n我負責的 M1 → M2 相依、fresh clone／ZIP 核對，以及 `tests/workload-sync-failure.test.ts` 整合測試均有列出。建議成果紀錄一定分開填「代理測試結果」與「真人實際參與時段／協作方式」；worksheet 或 branch 已存在不能視為共同活動已完成。\n\n目前版本在原 approval 後又更新評估報告、#39／#37 reviewer 與各 PR 狀態，請 ej 依最新分工再核對，不能直接把舊 approval 當成新版分工已全員確認。合併後也請更新文件入口和狀態快照，避免最後 ZIP 還指到待刪分支。本次是文件一致性核對，沒有新增程式測試。\n\n此為同一 PR 的重複 approval；和 [另一筆 review](https://github.com/kellychen058/AI_in_the_loop/pull/33#pullrequestreview-6102221650) 是同一次審查，不當作第二個獨立 PR 或額外 steward 次數。"
+        }
+      ]
+    },
+    {
+      "number": 34,
+      "author": "ejejej19",
+      "head": "f68aa6f275788e051b99edc068b1a28c1a4dcde8",
+      "base": "main",
+      "state": "open",
+      "merged_at": null,
+      "draft": false,
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/34",
+      "reviews": [
+        {
+          "author": "kellychen058",
+          "state": "CHANGES_REQUESTED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/34#pullrequestreview-6099613767",
+          "body": "E1 → K1、M1 → M2 的相依順序，以及由非 steward 的 EM 做 fresh-clone 驗證，安排是合理的。活動結果先留白也正確。\n\n這次先請同步更新 WS1：我剛把 #33 的題目改成「同步失敗的已確認任務仍應占用工作容量」，所以這份計畫的題目、分支和檔案清單需要一起更新，不再做 retry 操作人驗證。詳細替換內容放在第 4 列的 inline comment，改完再覆審。\n\n另請一起核對幾個小地方：\n- #31 不只改 HandshakeStrip，也有 `tests/handshake-strip.test.ts`、`tests/workflow.test.ts` 和 `vitest.config.ts`，合併清單請列完整。\n- D1 如果會修改 prompt fixtures／測試，就不能整列標成「Docs only」；實際檔案開 PR 後再更新。\n- #34 的事前 merge plan 與活動後成果請分開標示，避免第 9 列讓人以為要等整合最後才準備計畫。事前先定稿，活動中更新實際順序，結束後補驗證；已先合併的 PR 標為已完成，不必重合併。\n- PR 描述的 `What I changed afterwards, and why` 還是空白，請依實際情況補上；未修改就明寫未修改。\n\n審查版本：`f68aa6f275788e051b99edc068b1a28c1a4dcde8`；對照 #33 的 `d404e24` 與現有 PR 檔案。這次由 Codex 協助做文件一致性檢查，沒有新增或執行程式測試。"
+        },
+        {
+          "author": "elvisdragonmao",
+          "state": "APPROVED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/34#pullrequestreview-6102221765",
+          "body": "補記（2026-11-29，原留言為 LGTM）：以下由 Codex 協助讀取 diff／文件並補充具體審查，不把本次檢查回填成原核准當時已做的測試，也不代認真人活動。\n\n核對版本 `f68aa6f275788e051b99edc068b1a28c1a4dcde8`。計畫列出 E1 → K1、M1 → M2 的相依與衝突負責人，並由非整合 steward 的 EM 做 fresh-clone check；把實際活動與結果先留白是正確的，不能預填成功。\n\n需更新：第 4 列仍是 retry actor validation，與目前 #33 的「sync_failed 仍占工作容量」WS1 不一致。請改成 workload／容量測試的實際檔案與分支，更新 #35、#36、#38、#41 編號，並把已合併 #31 標成完成。D1 #38 已新增 replay test 與 fixtures，不能再標為 Docs only。\n\n另請把事前 merge plan 和事後 session 結果分開交付，讓整合前就有可採用的計畫，而不是第 9 列才一起補。這些也是 Kelly 尚未解除的 Request changes；原 LGTM 不代表這些缺口已解決。請 @ejejej19 更新後回覆並交 Kelly 覆審。本次只核對文件與 PR 檔案清單，未執行 app 測試。"
+        }
+      ]
+    },
+    {
+      "number": 35,
+      "author": "elvisdragonmao",
+      "head": "db9b3b1a4a741158dffc1b0eb0ece4ded831ac38",
+      "base": "main",
+      "state": "open",
+      "merged_at": null,
+      "draft": false,
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/35",
+      "reviews": [
+        {
+          "author": "copilot-pull-request-reviewer[bot]",
+          "state": "COMMENTED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/35#pullrequestreview-6101387353",
+          "body": "<!-- ccr-overview-v2 -->\n\n### 🟡 Changes recommended\n\nThe calendar can reuse stale preview blocks after input switches or panel reopening, clearing loading while a replacement is pending and potentially showing invalid scheduling options.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Prevent stale preview results from resurfacing after input changes](https://github.com/kellychen058/AI_in_the_loop/pull/35#discussion_r4730008564) · New\n</details>\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nThis PR implements M1’s live calendar-preview refresh in the planner, so shared booking changes trigger recalculation for the selected member while submitted proposal blocks remain frozen.\n\n**Changes:**\n- Adds stable calendar-content comparison to refresh previews without refetching on identical polls.\n- Introduces debounced request cancellation, response guards, and request-keyed preview rendering.\n- Adds five regression tests, a two-tab browser verification script, and documented verification evidence.\n\n| File | Description |\r\n| ---- | ----------- |\r\n| `tests/​calendar-preview.test.ts` | Tests calendar invalidation, cancellation, and late response/error handling. |\r\n| `src/​lib/​calendar/​preview.ts` | Adds calendar revision comparison and cancellable preview scheduling. |\r\n| `src/​components/​MiniCalendarStrip.tsx` | Refreshes live previews on calendar changes and updates loading/unavailable display. |\r\n| `scripts/​verify-calendar-preview.cjs` | Checks cross-tab booking refresh and unchanged polling with Playwright. |\r\n| `docs/​M1-VERIFICATION.md` | Records reproduction steps, reported results, and M2 handoff boundaries. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
+        },
+        {
+          "author": "kellychen058",
+          "state": "COMMENTED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/35#pullrequestreview-6101396642",
+          "body": "M1 這邊已看完，這次由 Codex 協助核對 diff 和執行驗證，受測 commit 是 `dfefef0731b0fe790045982c398b0293b5197458`。\n\n這次修正是用「目前選定成員的事件內容」判斷要不要重算，不會因為每三秒輪詢拿到新的 array 就一直呼叫 API；換條件會先藏起舊預覽，取消的請求即使晚回來也不能寫回。送出提案的 frozen blocks 仍保留，不會偷偷改掉對方要確認的條款。\n\n獨立 worktree 重跑：131 passed、12 live tests skipped，typecheck 和 build 通過。雙分頁也重跑通過：Bob 接受另一份工作後，Alice 的預覽有重新計算、避開新增 booking；後面兩次相同輪詢沒有多送 preview request。這是代理操作，不是本人手動操作或兩位真人測試。\n\n有一個重現方式想請補：文件直接跑 browser script，但它依賴作者電腦的全域 Playwright。我這台照原指令會 MODULE_NOT_FOUND；改用暫存安裝的 Playwright 和本機 Chromium 才重跑成功，沒有修改產品程式。請在 M1-VERIFICATION 補安裝 Playwright／Chromium 的準備指令和受測版本，讓其他人照文件就能跑。\n\n目前沒有找到 M1 的阻擋性程式問題。錯誤提示、Retry 和容量文字仍由 M2 接續，不擴大這筆範圍。這則先留技術 review，請回覆重現文件的調整；COMMENT 不先計入已完成的 APPROVED。"
+        },
+        {
+          "author": "kellychen058",
+          "state": "CHANGES_REQUESTED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/35#pullrequestreview-6101552119",
+          "body": "補查輸入切回的情境後，有一個 M1 問題要先修正，再確認 approval。這次不是重貼 Copilot 的判斷，Codex 已在精確 commit `dfefef0731b0fe790045982c398b0293b5197458` 的獨立 worktree，用 Chromium 實際重現。\n\n操作：\n1. 草稿選 Bob、工時 2h，先等成功預覽。\n2. 改成 3h，攔住新的 calendar API 回應；畫面正確顯示 Recalculating placement。\n3. 在 3h 還沒回來前改回 2h，同樣攔住這次新回應。\n\n預期：這一輪 2h 請求尚未完成，仍顯示重算中，不顯示上一輪的成功摘要／New blocks。\n實際：立即重新出現 `Placed: 2.0h of 2.0h · fits cleanly` 和舊區塊，重算提示消失。之後讓最新請求回 503，才變成 Placement unavailable。\n\n原因是 `result.key` 只存條件值，A → B → A 會重新對上舊 A；沒有區分相同條件的不同請求輪次。請把每輪 live request／live mode 切換納入結果有效性，並補實際元件的 A → B → A 等待案例，確認舊成功不會復活、最新回應後才能顯示結果；也核對 frozen/live 切換仍保留提案區塊。\n\n這更新我前則「尚未發現阻擋性程式問題」的結論；先前一般雙分頁案例通過仍成立。這次只補查新情境，沒有重跑整套測試，沒有改你的產品程式；修正仍交 EM。測試為代理瀏覽器操作，非 Kelly 親自手動操作。"
+        }
+      ]
+    },
+    {
+      "number": 36,
+      "author": "elvisdragonmao",
+      "head": "08c3e161d91bf102f1a40f1a7d0bbc6790a0d65a",
+      "base": "em/cp2-m1-calendar-refresh",
+      "state": "open",
+      "merged_at": null,
+      "draft": false,
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/36",
+      "reviews": [
+        {
+          "author": "copilot-pull-request-reviewer[bot]",
+          "state": "COMMENTED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/36#pullrequestreview-6101385894",
+          "body": "<!-- ccr-overview-v2 -->\n\n### 🟡 Changes recommended\n\nActive issues allow malformed error responses to crash or hide recovery controls and inconsistent preview data to report scheduled hours without matching calendar slots.\n\n<details open>\n<summary><strong>2 open issues</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Normalize HTTP errors before storing them](https://github.com/kellychen058/AI_in_the_loop/pull/36#discussion_r4730007179) · New\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Validate scheduled hours against returned block durations](https://github.com/kellychen058/AI_in_the_loop/pull/36#discussion_r4730007195) · New\n</details>\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nThis M2 change builds on M1’s live calendar preview refresh to make failures recoverable and distinguish calendar slot availability from workload capacity, addressing part of #26.\n\n**Changes:**\n- Adds preview error alerts and retry controls while hiding stale results.\n- Validates success payloads and clarifies that free calendar slots do not guarantee workload capacity.\n- Adds validation tests, browser fault-injection checks, and verification documentation.\n\n| File | Description |\r\n| ---- | ----------- |\r\n| `tests/​calendar-preview.test.ts` | Adds preview payload validation cases. |\r\n| `src/​lib/​calendar/​preview.ts` | Adds runtime validation of preview responses. |\r\n| `src/​components/​MiniCalendarStrip.tsx` | Adds error recovery, input hints, and capacity wording. |\r\n| `scripts/​verify-calendar-preview.cjs` | Checks failure handling, retry recovery, and stale-result removal. |\r\n| `docs/​M2-VERIFICATION.md` | Records behavior, verification steps, and integration limits. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
+        },
+        {
+          "author": "SimonLiu423",
+          "state": "APPROVED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/36#pullrequestreview-6101398414",
+          "body": ""
+        },
+        {
+          "author": "SimonLiu423",
+          "state": "COMMENTED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/36#pullrequestreview-6101438693",
+          "body": "Read through the error/retry path in `MiniCalendarStrip.tsx`. Hiding the old blocks on failure and putting `retry` into `requestKey` makes sense, since stale previews can't sneak back in. Two things:\n\n1. **Capacity hint is always on.** The \"Free slots do not mean available work capacity\" note shows on every uncommitted preview, even when the workload budget is fine. Would it be clearer to show it only when the calendar has slots but the assignee is over or near budget? That's the case where the two signals actually disagree (the E1 capacity definition we agreed on). Otherwise people may learn to ignore it.\n2. **Retry has no test.** `isSchedulePreview` is well covered, but nothing checks that clicking Retry fetches again and clears the alert once it succeeds. Was that checked by hand (it's not in `M2-VERIFICATION.md`)? If yes, a line there would be enough.\n\nNeither blocks merging. Approving, as long as #35 merges first, since this PR is stacked on it."
+        }
+      ]
+    },
+    {
+      "number": 37,
+      "author": "elvisdragonmao",
+      "head": "fa04cd56b38b22bea9f5c0a1998d5d7ee5c5a8f1",
+      "base": "main",
+      "state": "open",
+      "merged_at": null,
+      "draft": false,
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/37",
+      "reviews": [
+        {
+          "author": "copilot-pull-request-reviewer[bot]",
+          "state": "COMMENTED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/37#pullrequestreview-6101387313",
+          "body": "<!-- ccr-overview-v2 -->\n\n### 🟡 Changes recommended\n\nThe ZIP checker can pass archives without evidence-directory contents and fails to reject the prohibited local demo database before extraction.\n\n<details open>\n<summary><strong>2 open issues</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Reject prototype database files before extracting ZIPs](https://github.com/kellychen058/AI_in_the_loop/pull/37#discussion_r4730008529) · New\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Marker files incorrectly satisfy evidence-folder checks](https://github.com/kellychen058/AI_in_the_loop/pull/37#discussion_r4730008548) · New\n</details>\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nThis PR prepares a draft CP2 handoff for the AI-in-the-Loop Planner, collecting contribution evidence and verification results for human review. It supports issues #27 and #28 without claiming completed approvals, team sessions, or final submission.\n\n**Changes:**\n- Documents four-member ownership, contribution evidence, and remaining requirements.\n- Records baseline and M1/M2/K2 verification evidence, distinguishing automation from human participation.\n- Adds a ZIP checker for structural validation and excluded-file checks.\n\n| File | Description |\r\n| ---- | ----------- |\r\n| `scripts/​check-cp2-zip.py` | Validates ZIP structure and extracts materials for inspection. |\r\n| `docs/​cp2/​README.md` | Indexes handoff materials and reproduction instructions. |\r\n| `docs/​cp2/​MAIN-VERIFICATION.md` | Records fresh-clone baseline checks and limitations. |\r\n| `docs/​cp2/​main-build.log` | Preserves baseline production-build output. |\r\n| `docs/​cp2/​m2-build.log` | Preserves M2 production-build output. |\r\n| `docs/​cp2/​m2-browser-result.json` | Records the shared-booking browser scenario on M2. |\r\n| `docs/​cp2/​m1-browser-result.json` | Records M1 preview-refresh browser results. |\r\n| `docs/​cp2/​k2-browser-result.json` | Records K2 reassignment and confirmation results. |\r\n| `docs/​cp2/​github-evidence.json` | Captures dated PR, review, and contributor evidence. |\r\n| `docs/​cp2/​EM-HANDOFF.md` | Documents handoff status, integration order, and outstanding work. |\r\n| `docs/​cp2/​CONTRIBUTIONS.md` | Summarizes contribution candidates and evidence gaps. |\r\n| `CONTRIBUTORS.md` | Lists four-member ownership and links supporting evidence. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
+        },
+        {
+          "author": "kellychen058",
+          "state": "COMMENTED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/37#pullrequestreview-6101396700",
+          "body": "這份交接的分類有對上目前紀錄：未合併程式 PR 沒有先算完成，空白 approval、COMMENT 和 Request changes 也沒有混算。main 的 fresh clone 明寫是基準版本，沒有當成 merge day 後的結果，這部分可以保留。\n\n這次由 Codex 協助核對文件、GitHub 狀態及 ZIP checker，受測 commit `fa04cd56b38b22bea9f5c0a1998d5d7ee5c5a8f1`。用合成 ZIP 重跑：完整結構通過、缺 evaluation-report 被擋、含測試用 .env.local 路徑被擋；沒有讀任何真實憑證，也還沒驗真正交件包。\n\n想請補三個地方：\n1. 原 JSON 保留當時快照即可，交接表另外更新現在狀態：M1／M2 已 Ready，Simon 的 D1 #38 已開，可以接著審。\n2. 我這邊找到本機保存的第 23 組 Week 12 worksheet，已放進 [PR #39](https://github.com/kellychen058/AI_in_the_loop/pull/39) 的 user-testing/sources，交給你一起核對。它明寫對方現場操作，但缺對方原始 Google Docs 連結、個別姓名與受測 SHA；請區分「已有本組紀錄」與「仍缺對方原件」。不要把缺項填成已知。\n3. checker 目前仍接受 prototype/data/db.json；我用合成 fixture 確認會 PASS。README 已說不打包本地 demo DB，建議也排除這個實際路徑，或明寫這項仍需人工檢查，避免只看 PASS 就把本機測試資料放進 ZIP。\n\n這次先留下實質 COMMENT，等你回覆與更新後再覆核；不把它計作已完成 approval。"
+        }
+      ]
+    },
+    {
+      "number": 38,
+      "author": "SimonLiu423",
+      "head": "2118c8844e26722818e7ab5727ebbde8dbdb8198",
+      "base": "main",
+      "state": "open",
+      "merged_at": null,
+      "draft": false,
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/38",
+      "reviews": [
+        {
+          "author": "elvisdragonmao",
+          "state": "APPROVED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/38#pullrequestreview-6102221706",
+          "body": "補記（2026-11-29，原留言為 LGTM）：以下由 Codex 協助讀取 diff／文件並補充具體審查，不把本次檢查回填成原核准當時已做的測試，也不代認真人活動。\n\n核對版本 `2118c8844e26722818e7ab5727ebbde8dbdb8198`。13 個典型／邊界／對抗案例已對應到 fixture 與結果表；PROMPT_CARD 現在把 injection filter 和日期推論修正明列為 deterministic code fixes，沒有將它們寫成 prompt 文字修改。這個區分合理。\n\n本次 Codex 在獨立 worktree 執行 `npm test -- --run tests/prompt-suite.test.ts tests/prompt-suite-replay.test.ts tests/ai-extract.test.ts`：3 個檔案通過、47 passed／12 live tests skipped。replay 用保存回覆替代 fetch，再走 Anthropic client／parser／guards；這證明固定回覆的處理路徑，不等於真實 provider HTTP 整合。原始回覆來自 Claude Haiku session 的過程是作者報告，本次沒有重新呼叫模型，也未獨立驗證模型精確版本。\n\n具體建議／請作者回覆：replay 目前對非空 extraction 主要斷言 tasks.length > 0、sourceQuote 與 injection guards，沒有逐項斷言結果表中的工時、角色、日期或精確 task count。請補這些關鍵斷言，或明列哪些表格數字只是對保存回覆的檢視結果；模型目前只記錄 haiku alias，也請補可取得的精確 model id，取得不到就明寫。保留「12 個 HTTP live tests 未執行」與「未建立 prompt-level 失敗修正循環」的限制，不能因 replay 通過而勾成 provider live 評估完成。"
+        },
+        {
+          "author": "elvisdragonmao",
+          "state": "APPROVED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/38#pullrequestreview-6102221739",
+          "body": "補記（2026-11-29，原留言為 LGTM）：以下由 Codex 協助讀取 diff／文件並補充具體審查，不把本次檢查回填成原核准當時已做的測試，也不代認真人活動。\n\n核對版本 `2118c8844e26722818e7ab5727ebbde8dbdb8198`。13 個典型／邊界／對抗案例已對應到 fixture 與結果表；PROMPT_CARD 現在把 injection filter 和日期推論修正明列為 deterministic code fixes，沒有將它們寫成 prompt 文字修改。這個區分合理。\n\n本次 Codex 在獨立 worktree 執行 `npm test -- --run tests/prompt-suite.test.ts tests/prompt-suite-replay.test.ts tests/ai-extract.test.ts`：3 個檔案通過、47 passed／12 live tests skipped。replay 用保存回覆替代 fetch，再走 Anthropic client／parser／guards；這證明固定回覆的處理路徑，不等於真實 provider HTTP 整合。原始回覆來自 Claude Haiku session 的過程是作者報告，本次沒有重新呼叫模型，也未獨立驗證模型精確版本。\n\n具體建議／請作者回覆：replay 目前對非空 extraction 主要斷言 tasks.length > 0、sourceQuote 與 injection guards，沒有逐項斷言結果表中的工時、角色、日期或精確 task count。請補這些關鍵斷言，或明列哪些表格數字只是對保存回覆的檢視結果；模型目前只記錄 haiku alias，也請補可取得的精確 model id，取得不到就明寫。保留「12 個 HTTP live tests 未執行」與「未建立 prompt-level 失敗修正循環」的限制，不能因 replay 通過而勾成 provider live 評估完成。\n\n此為同一 PR 的重複 approval；和 [另一筆 review](https://github.com/kellychen058/AI_in_the_loop/pull/38#pullrequestreview-6102221706) 是同一次審查，不當作第二個獨立 PR 或額外 steward 次數。"
+        }
+      ]
+    },
+    {
+      "number": 39,
+      "author": "kellychen058",
+      "head": "51e5d07ac96b5951838ca07c7c06725484c2a646",
+      "base": "main",
+      "state": "open",
+      "merged_at": null,
+      "draft": false,
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/39",
+      "reviews": []
+    },
+    {
+      "number": 40,
+      "author": "ejejej19",
+      "head": "cc491970c2d9f4ac44ccfca8ac1dd44b5ccad73b",
+      "base": "main",
+      "state": "open",
+      "merged_at": null,
+      "draft": false,
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/40",
+      "reviews": [
+        {
+          "author": "elvisdragonmao",
+          "state": "APPROVED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/40#pullrequestreview-6102221680",
+          "body": "補記（2026-11-29，原留言為 LGTM）：以下由 Codex 協助讀取 diff／文件並補充具體審查，不把本次檢查回填成原核准當時已做的測試，也不代認真人活動。\n\n核對版本 `cc491970c2d9f4ac44ccfca8ac1dd44b5ccad73b`。route 會拒絕 malformed JSON、null／array body，以及缺少／非字串／空白 actorId，確實能避免這些輸入被轉成 undefined 後由 service 代填。403 回應隱藏 task 的方向也合理。\n\n但此 commit 的 `retryTaskSync` 仍接受可選 actorId，沒有檢查成員存在或任務參與者，`RetrySyncResult` 也只有 404／409／503。因此 route 的 `(result.status as number) === 403` 分支目前無法證明授權已實作；任意非空字串仍會被傳入既有 service。這是讀取該 commit 的 route／adapter 所得，本次未執行越權請求或修改權限程式。\n\n請 @ejejej19 先確認這筆只作獨立的 request-shape validation，還是要等 service 與 route tests 一起完成；PR 說明「直接呼叫 service 也會被擋下」目前沒有程式依據，需修正或連結實際配套。#33 已將 WS1 改為同步失敗容量題目，這筆不能替代新版 WS1，也不能把尚未交付的舊題目測試算已通過。原 LGTM 不表示 actor 授權與 WS1 驗收已完成，請對齊範圍後再覆審。"
+        }
+      ]
+    },
+    {
+      "number": 41,
+      "author": "kellychen058",
+      "head": "42ec0f9305485b17f7d81451ca13c657e7c3d223",
+      "base": "fix/e1-recommendation-filter",
+      "state": "open",
+      "merged_at": null,
+      "draft": false,
+      "url": "https://github.com/kellychen058/AI_in_the_loop/pull/41",
+      "reviews": [
+        {
+          "author": "SimonLiu423",
+          "state": "APPROVED",
+          "url": "https://github.com/kellychen058/AI_in_the_loop/pull/41#pullrequestreview-6102182758",
+          "body": "已完成 PR #41（commit `42ec0f9305485b17f7d81451ca13c657e7c3d223`）的 diff 與 `TaskContract.tsx` 靜態程式碼審查，整體實作乾淨、測試覆蓋完整，**Approve**。\n\n### 核對項目\n1. **A → B → A 狀態與多輪倒序回應**\n   - 已完成建議在 `suggestionKey` 變更時透過 `useLayoutEffect` 立即清為 `null`，改回原值 A 不會復活舊建議。\n   - 多請求倒序（A1 → B1 → A2）同時比對 `suggestionRequestRef.current === request`、`suggestionKeyRef.current === request.key` 與 `!request.controller.signal.aborted`，即使底層 fetch 忽略 abort 也不會覆寫最新 A2 結果或表單欄位。\n2. **舊成功／舊錯誤較晚回來**\n   - 過期成功回應會被 `isCurrent()` 擋掉，不會呼叫 `pickMember` / `markDirty(setDeadlineInput)` 或寫入 `suggestionResult`。\n   - 過期網路錯誤在 `catch` 也受 `isCurrent()` 保護，且 `finally` 只在 `suggestionRequestRef.current === request` 時才解除 `busy`，不會誤清較新請求的 loading 狀態；當次請求失敗則會顯示可重試錯誤訊息並解除 `busy`。\n3. **遠端拒絕與輪詢**\n   - `suggestionContext` 以值序列化（`JSON.stringify`）包含 `serverTask` 與該任務的 `db.rejections`，相同內容的 `/api/state` 輪詢不會誤清有效建議，遠端狀態變成 `rejected` 或拒絕紀錄更新時則會立即清除既有建議並作廢進行中請求。\n4. **有效建議帶入後仍可見**\n   - `appliedKey` 先依 `nextAssigneeId` 與 `fromDateInput(nextDeadlineInput)` 算出套用後的新條件鍵，與下一次 render 的 `suggestionKey` 一致（且 `dirty` 不在鍵內），套用人選與期限後說明會保留，再手動修改欄位或人選才會清除。\n\n### 備註（非阻擋）\n- `askAi` 計算 `appliedKey` 時假設 `suggestedDeadline` 經 `toDateInput` 轉出有效日期字串（與 `activeDeadline` 的 `deadlineInput ? fromDateInput(deadlineInput) : ''` 一致）；在正常 ISO 日期下沒問題。\n- 本次審查為程式碼與測試 diff 檢視，未在本機重跑 `npm test` 或 Chromium。\n- 同意維持合併順序：待 E1 #32 整合後再更新 K1 base、處理與 K2 #31 重疊的 `vitest.config.ts` JSX 設定並重跑驗證後再合併至 `main`。\n"
+        }
+      ]
+    }
+  ]
+}

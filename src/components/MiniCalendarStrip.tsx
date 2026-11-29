@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { calendarPreviewRevision, isSchedulePreview, previewErrorMessage, scheduleCalendarPreview } from '@/lib/calendar/preview';
 import { getWorkweekMonday } from '@/lib/seed';
 import type { CalendarEvent, ProposedBlock, ScheduleBlocksResult, TeamMember } from '@/lib/types';
 import { apiFetch, formatDateTime, hoursText, memberName, Spinner } from './ui';
@@ -47,46 +48,49 @@ export function MiniCalendarStrip({
   excludeTaskId?: string;
   isCommitted?: boolean;
 }) {
-  const [preview, setPreview] = useState<ScheduleBlocksResult | null>(null);
-  const [loading, setLoading] = useState(false);
-  const seqRef = useRef(0);
+  const [result, setResult] = useState<{ requestId: number; preview: ScheduleBlocksResult | null; error?: string } | null>(null);
+  const [retry, setRetry] = useState(0);
+  const calendarRevision = calendarPreviewRevision(calendarEvents, assigneeId);
+  const requestKey = JSON.stringify([assigneeId, deadline, estimatedHours, excludeTaskId, calendarRevision, retry]);
 
   const shouldFetchLive =
     frozenBlocks === undefined &&
     Boolean(assigneeId) &&
-    Boolean(deadline) &&
+    Number.isFinite(Date.parse(deadline)) &&
     Number.isFinite(estimatedHours) &&
     estimatedHours > 0;
 
+  // Adjust before committing a render: returning to identical inputs is a NEW request,
+  // as is reopening live mode after displaying a frozen proposal.
+  const [request, setRequest] = useState({ key: requestKey, live: shouldFetchLive, id: 0 });
+  if (request.key !== requestKey || request.live !== shouldFetchLive) {
+    setRequest({ key: requestKey, live: shouldFetchLive, id: request.id + 1 });
+  }
+  const requestId = request.id;
+
   useEffect(() => {
-    if (!shouldFetchLive) {
-      setPreview(null);
-      setLoading(false);
-      return;
-    }
-    const seq = ++seqRef.current;
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      setLoading(true);
-      try {
-        const res = await apiFetch<ScheduleBlocksResult>('/api/calendar', {
+    if (!shouldFetchLive) return;
+    return scheduleCalendarPreview(
+      (signal) => apiFetch<ScheduleBlocksResult>('/api/calendar', {
           method: 'POST',
           body: { memberId: assigneeId, estimatedHours, deadline, excludeTaskId },
-          signal: controller.signal,
-        });
-        if (seq !== seqRef.current) return;
-        if (res.ok) setPreview(res.data);
-      } catch {
-        // Ignore aborted preview fetches
-      } finally {
-        if (seq === seqRef.current) setLoading(false);
-      }
-    }, 200);
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
-    };
-  }, [shouldFetchLive, assigneeId, deadline, estimatedHours, excludeTaskId]);
+          signal,
+        }),
+      (res) => {
+        if (!res.ok || !isSchedulePreview(res.data, estimatedHours)) {
+          setResult({ requestId, preview: null, error: res.ok ? 'The server returned an invalid preview.' : previewErrorMessage(res.data, res.status) });
+          return;
+        }
+        setResult({ requestId, preview: res.data });
+      },
+      () => setResult({ requestId, preview: null, error: 'Unable to reach the calendar preview service.' }),
+    );
+  }, [shouldFetchLive, assigneeId, deadline, estimatedHours, excludeTaskId, requestId]);
+
+  // Never draw a previous input's placement while its replacement is debouncing/loading.
+  const preview = shouldFetchLive && result?.requestId === requestId ? result.preview : null;
+  const loading = shouldFetchLive && result?.requestId !== requestId;
+  const previewError = shouldFetchLive && result?.requestId === requestId ? result.error : null;
 
   const blocks = frozenBlocks ?? preview?.blocks ?? [];
   const scheduledHours =
@@ -137,16 +141,36 @@ export function MiniCalendarStrip({
             </span>
           ) : null}
         </div>
-        <span
+        {frozenBlocks !== undefined || preview ? <span
           className={`font-mono font-semibold tabular-nums ${
             unscheduledHours > 0 ? 'text-[#BE123C]' : 'text-[#047857]'
           }`}
         >
           {isCommitted ? 'Booked' : 'Placed'}: {hoursText(scheduledHours)} of{' '}
           {hoursText(estimatedHours)}
-          {unscheduledHours > 0 ? ` · ${hoursText(unscheduledHours)} unplaced` : ' · fits cleanly'}
-        </span>
+          {unscheduledHours > 0 ? ` · ${hoursText(unscheduledHours)} unplaced` : isCommitted ? '' : ' · calendar slots found'}
+        </span> : <span role="status" className="text-[#78716C]">{loading ? 'Recalculating placement…' : 'Placement unavailable'}</span>}
       </div>
+
+      {previewError ? (
+        <div role="alert" className="mb-2 rounded-md border border-[#FECDD3] bg-[#FFF1F2] px-2.5 py-2 text-xs text-[#BE123C]">
+          <p className="font-semibold">Calendar preview unavailable</p>
+          <p>{previewError} Previous preview blocks are hidden.</p>
+          <button type="button" onClick={() => setRetry((value) => value + 1)} className="mt-1 font-semibold underline underline-offset-2">
+            Retry calendar preview
+          </button>
+        </div>
+      ) : null}
+
+      {!shouldFetchLive && frozenBlocks === undefined ? (
+        <p className="mb-2 text-xs text-[#78716C]">Enter a valid deadline and positive estimated hours to preview placement.</p>
+      ) : null}
+
+      {!isCommitted && (preview || frozenBlocks !== undefined) ? (
+        <p className="mb-2 text-[11px] text-[#57534E]">
+          Free slots do not mean available work capacity. Check the workload budget above.
+        </p>
+      ) : null}
 
       <div className="grid grid-cols-5 gap-1.5">
         {days.map((day) => {
