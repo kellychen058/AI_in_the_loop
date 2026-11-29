@@ -1,13 +1,13 @@
 // Reusable browser check using the globally installed Playwright; no project dependency.
 // Run against a disposable local demo: npm run start -- --port 3091
-const { chromium } = require(require('node:path').join(
+const { chromium } = require(process.env.PREVIEW_PLAYWRIGHT_MODULE || require('node:path').join(
   require('node:child_process').execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim(), 'playwright'));
 const assert = require('node:assert/strict');
 const base = process.env.PREVIEW_TEST_URL || 'http://localhost:3091';
 if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw new Error('Use a disposable local demo');
 
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.PREVIEW_CHROMIUM_EXECUTABLE });
   try {
     const context = await browser.newContext({ timezoneId: 'Asia/Taipei' });
     const alice = await context.newPage();
@@ -61,6 +61,36 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw new Erro
     assert.equal(previews.length, settledCount);
     assert.equal(await alice.getByRole('button', { name: /^Alice(?: \d+)?$/ }).getAttribute('aria-pressed'), 'true');
     assert.equal(await bob.getByRole('button', { name: /^Bob(?: \d+)?$/ }).getAttribute('aria-pressed'), 'true');
+    // Real component regression: hold both replacement responses in A -> B -> A.
+    const held = [];
+    await alice.route('**/api/calendar', async route => {
+      if (route.request().method() !== 'POST') return route.continue();
+      await new Promise(done => held.push({ route, done }));
+    });
+    const waitForHeld = async count => {
+      for (let attempt = 0; attempt < 100 && held.length < count; attempt++) await alice.waitForTimeout(25);
+      assert.equal(held.length, count, 'Expected a new preview request');
+    };
+    const estimate = alice.getByLabel('Estimated Hours', { exact: true });
+    await estimate.fill('3');
+    await waitForHeld(1);
+    await estimate.fill('2');
+    await waitForHeld(2);
+    assert.ok((await alice.locator('article').innerText()).includes('Recalculating placement'));
+    assert.equal(await alice.getByText(/^Placed:/).count(), 0, 'Old A must not return while new A is pending');
+    assert.equal(await alice.locator('[title^="Proposed slot:"]').count(), 0);
+    const current = await context.request.post(`${base}/api/calendar`, { data: {
+      memberId: 'bob', estimatedHours: 2, deadline: deadline.toISOString(), excludeTaskId: draft.id,
+    }});
+    assert.ok(current.ok());
+    const currentBody = await current.text();
+    await held[1].route.fulfill({ status: 200, contentType: 'application/json', body: currentBody });
+    held[1].done();
+    await alice.getByText('Placed: 2.0h of 2.0h', { exact: false }).waitFor();
+    await held[0].route.fulfill({ status: 200, contentType: 'application/json', body: currentBody }).catch(() => {});
+    held[0].done();
+    await alice.unroute('**/api/calendar');
+    console.error('PASS: A -> B -> A stays pending until the latest response');
     console.log(JSON.stringify({ result: 'PASS', scenario: 'Two tabs: Bob accepts a booking; Alice refetches and moves preview; identical polls stay quiet; personas remain independent', draftId: draft.id, bookingId: booking.id, proposalVersion: proposed.currentProposal.version, before: first, after: refreshed }, null, 2));
     if (process.env.PREVIEW_SCREENSHOT) await alice.screenshot({ path: process.env.PREVIEW_SCREENSHOT, fullPage: true });
   } finally {
