@@ -1,5 +1,14 @@
 # CP2 四人貢獻證據
 
+## 合併收尾更新（2026-11-29）
+
+- EM 的 #35、#36 現均已合併，兩個實質程式 merged PR 已有 GitHub 證據。#35 在 Kelly approve 後整合；#36 在 Simon approve、M1 已合併且 base 改 main 後整合。
+- #31、#38 兩個不同 PR 均有 EM 正式 approval 與實質內容；#41／#42 亦已覆審並合併。重複 approval 不再算一次。
+- 本 PR #37 已獲 Simon approve，保留 Kelly／EM 兩份 steward 紀錄並解決 main 更新造成的衝突；已審查的 ZIP guards 行為未改。
+- 合併後產品組合：194 passed／12 live-only skipped，typecheck/build、Chromium cross-tab、A→B→A、七類 Retry recovery 通過。
+- WS1 四人分支獨立組合已增為 38 passed；EM 測試已交付，shared PR／實際共同活動仍由團隊紀錄。
+- 下方狀態與 JSON 依各自時間保留歷史；本節及 PR merge 紀錄為後續依據。真正 Group11_CP2.zip 尚未收到，不把 EM 包當成最終提交。
+
 ## 最新交接狀態（2026-11-29 後續核對）
 
 原 `github-evidence.json` 與下方表格保留首次抓取時的歷史狀態，不能當成現在的未完成清單。另附 [後續遠端快照](github-current-2026-11-29.json)，有獨立抓取時間；本文件修正本身不可能出現在提交前的遠端快照中。

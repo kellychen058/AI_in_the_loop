@@ -1,5 +1,11 @@
 # EM 的 CP2 交接
 
+## 合併收尾（2026-11-29）
+
+M1 #35、M2 #36 已合併，個人兩個實質程式 PR 已完成。#31、#38 兩個不同 PR 的正式實質 approval 已具備，#41、#42 亦已覆審。實際 steward 紀錄及後續已寫入本 PR 的 DECISIONS.md。
+
+最新 main 的產品源碼組合已驗證：194 passed／12 live-only skipped、typecheck/build、代理瀏覽器通過。EJ 單元測試到件後，WS1 組合共 38 passed，EM 分支已交 Kelly。共同 WS1 PR、真人活動證據與最終 group ZIP 尚待團隊完成；以下較早段落的待辦保留歷史，不代表全都仍未做。
+
 ## 後續更新（2026-11-29）
 
 以下原交接表與候選條目保留初次交付狀態。最新狀態請先讀本節與 CONTRIBUTIONS.md 的最新交接區。
