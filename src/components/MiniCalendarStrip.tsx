@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { calendarPreviewRevision, scheduleCalendarPreview } from '@/lib/calendar/preview';
+import { calendarPreviewRevision, isSchedulePreview, scheduleCalendarPreview } from '@/lib/calendar/preview';
 import { getWorkweekMonday } from '@/lib/seed';
 import type { CalendarEvent, ProposedBlock, ScheduleBlocksResult, TeamMember } from '@/lib/types';
-import { apiFetch, formatDateTime, hoursText, memberName, Spinner } from './ui';
+import { apiFetch, errorText, formatDateTime, hoursText, memberName, Spinner } from './ui';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -48,18 +48,20 @@ export function MiniCalendarStrip({
   excludeTaskId?: string;
   isCommitted?: boolean;
 }) {
-  const [result, setResult] = useState<{ key: string; preview: ScheduleBlocksResult | null } | null>(null);
+  const [result, setResult] = useState<{ key: string; preview: ScheduleBlocksResult | null; error?: string } | null>(null);
+  const [retry, setRetry] = useState(0);
   const calendarRevision = calendarPreviewRevision(calendarEvents, assigneeId);
-  const requestKey = JSON.stringify([assigneeId, deadline, estimatedHours, excludeTaskId, calendarRevision]);
+  const requestKey = JSON.stringify([assigneeId, deadline, estimatedHours, excludeTaskId, calendarRevision, retry]);
 
   const shouldFetchLive =
     frozenBlocks === undefined &&
     Boolean(assigneeId) &&
-    Boolean(deadline) &&
+    Number.isFinite(Date.parse(deadline)) &&
     Number.isFinite(estimatedHours) &&
     estimatedHours > 0;
 
   useEffect(() => {
+    setResult(null);
     if (!shouldFetchLive) return;
     return scheduleCalendarPreview(
       (signal) => apiFetch<ScheduleBlocksResult>('/api/calendar', {
@@ -67,14 +69,21 @@ export function MiniCalendarStrip({
           body: { memberId: assigneeId, estimatedHours, deadline, excludeTaskId },
           signal,
         }),
-      (res) => setResult({ key: requestKey, preview: res.ok ? res.data : null }),
-      () => setResult({ key: requestKey, preview: null }),
+      (res) => {
+        if (!res.ok || !isSchedulePreview(res.data)) {
+          setResult({ key: requestKey, preview: null, error: res.ok ? 'The server returned an invalid preview.' : errorText(res) });
+          return;
+        }
+        setResult({ key: requestKey, preview: res.data });
+      },
+      () => setResult({ key: requestKey, preview: null, error: 'Unable to reach the calendar preview service.' }),
     );
   }, [shouldFetchLive, assigneeId, deadline, estimatedHours, excludeTaskId, requestKey]);
 
   // Never draw a previous input's placement while its replacement is debouncing/loading.
   const preview = shouldFetchLive && result?.key === requestKey ? result.preview : null;
   const loading = shouldFetchLive && result?.key !== requestKey;
+  const previewError = shouldFetchLive && result?.key === requestKey ? result.error : null;
 
   const blocks = frozenBlocks ?? preview?.blocks ?? [];
   const scheduledHours =
@@ -132,9 +141,30 @@ export function MiniCalendarStrip({
         >
           {isCommitted ? 'Booked' : 'Placed'}: {hoursText(scheduledHours)} of{' '}
           {hoursText(estimatedHours)}
-          {unscheduledHours > 0 ? ` · ${hoursText(unscheduledHours)} unplaced` : ' · fits cleanly'}
-        </span> : <span className="text-[#78716C]">{loading ? 'Recalculating placement…' : 'Placement unavailable'}</span>}
+          {unscheduledHours > 0 ? ` · ${hoursText(unscheduledHours)} unplaced` : isCommitted ? '' : ' · calendar slots found'}
+        </span> : <span role="status" className="text-[#78716C]">{loading ? 'Recalculating placement…' : 'Placement unavailable'}</span>}
       </div>
+
+      {previewError ? (
+        <div role="alert" className="mb-2 rounded-md border border-[#FECDD3] bg-[#FFF1F2] px-2.5 py-2 text-xs text-[#BE123C]">
+          <p className="font-semibold">Calendar preview unavailable</p>
+          <p>{previewError} Previous preview blocks are hidden.</p>
+          <button type="button" onClick={() => setRetry((value) => value + 1)} className="mt-1 font-semibold underline underline-offset-2">
+            Retry calendar preview
+          </button>
+        </div>
+      ) : null}
+
+      {!shouldFetchLive && frozenBlocks === undefined ? (
+        <p className="mb-2 text-xs text-[#78716C]">Enter a valid deadline and positive estimated hours to preview placement.</p>
+      ) : null}
+
+      {!isCommitted ? (
+        <p className="mb-2 text-[11px] text-[#57534E]">
+          Calendar placement shows free time slots only. Check the workload budget above:
+          prorated work hours minus meetings and committed task hours. Free slots do not mean available work capacity.
+        </p>
+      ) : null}
 
       <div className="grid grid-cols-5 gap-1.5">
         {days.map((day) => {

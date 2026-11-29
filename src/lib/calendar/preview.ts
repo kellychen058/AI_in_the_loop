@@ -1,4 +1,16 @@
-import type { CalendarEvent } from '@/lib/types';
+import type { CalendarEvent, ScheduleBlocksResult } from '@/lib/types';
+
+/** A successful HTTP response can still contain an unusable preview. */
+export function isSchedulePreview(value: unknown): value is ScheduleBlocksResult {
+  if (!value || typeof value !== 'object') return false;
+  const result = value as ScheduleBlocksResult;
+  return Number.isFinite(result.scheduledHours) && result.scheduledHours >= 0 &&
+    Number.isFinite(result.unscheduledHours) && result.unscheduledHours >= 0 &&
+    Array.isArray(result.blocks) && result.blocks.every((block) =>
+      block && typeof block.start === 'string' && typeof block.end === 'string' &&
+      Number.isFinite(Date.parse(block.start)) && Number.isFinite(Date.parse(block.end)) &&
+      Date.parse(block.end) > Date.parse(block.start));
+}
 
 /** Compare scheduling inputs, not array identity: /api/state polls return fresh arrays. */
 export function calendarPreviewRevision(events: CalendarEvent[], memberId: string): string {

@@ -1,9 +1,24 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { calendarPreviewRevision, scheduleCalendarPreview } from '@/lib/calendar/preview';
+import { calendarPreviewRevision, isSchedulePreview, scheduleCalendarPreview } from '@/lib/calendar/preview';
 import type { CalendarEvent } from '@/lib/types';
 
 const event: CalendarEvent = { id: 'meeting', memberId: 'bob', title: 'Meeting', kind: 'meeting', start: '2026-11-30T09:00:00+08:00', end: '2026-11-30T10:00:00+08:00' };
 afterEach(() => vi.useRealTimers());
+
+describe('preview response validation', () => {
+  it('accepts full, partial and zero placement', () => {
+    for (const [scheduledHours, unscheduledHours] of [[2, 0], [1, 1], [0, 2]]) {
+      expect(isSchedulePreview({ blocks: [], scheduledHours, unscheduledHours })).toBe(true);
+    }
+  });
+  it.each([null, {}, { blocks: [] }, { blocks: [], scheduledHours: -1, unscheduledHours: 2 },
+    { blocks: [], scheduledHours: NaN, unscheduledHours: 0 },
+    { blocks: [{ start: 'invalid', end: event.end }], scheduledHours: 2, unscheduledHours: 0 },
+    { blocks: [{ start: event.end, end: event.start }], scheduledHours: 2, unscheduledHours: 0 },
+  ])('rejects malformed success payload %j', (value) => {
+    expect(isSchedulePreview(value)).toBe(false);
+  });
+});
 
 describe('calendar preview invalidation', () => {
   it('detects bookings added, removed, moved, or reassigned by another tab', () => {
