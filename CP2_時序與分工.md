@@ -1,5 +1,7 @@
 # Group 11 CP2 分工與交件清單
 
+**PR 狀態與文件版本：** #33 目前為 Draft（尚未正式送審），本分支仍是現行規劃。題目與步驟已備妥；活動結果留白不阻擋文件送審，實際活動後再補紀錄。
+
 **文件入口：以 [PR #33 分支上的本文件](https://github.com/kellychen058/AI_in_the_loop/blob/docs/cp2-walking-skeleton-plan/CP2_時序與分工.md) 和同分支 WS1 worksheet 為準；舊聊天截圖／舊題目稿不作為現行分工。**
 
 **截止：11/29（日）當天結束前，交一份 `Group11_CP2.zip` 到 E3。** 建議 22:30 前上傳，預留漏件與上傳失敗的處理時間。報告可以用 Markdown，老師沒有規定一定要 PDF。
@@ -28,7 +30,7 @@
 | Kelly | K2 #31 已回覆、待 EM approval；K1 等 E1；文件 #33／#39 待審；#32／#34／#35 待作者修正後覆審，#37 待回覆 | `kelly/ws1-sync-capacity` 已推 `c173fa0`，只改 workload 狀態與說明；既有 126 passed／12 skipped，typecheck／build 通過；四人測試與共同整合未完成 |
 | ejejej19 | E1 #32、merge plan #34 仍未更新；尚未看到 evaluation-report 的遠端交付 | #40 做的是舊 retry 權限題目；尚未看到新版 `ejejej19/ws1-workload-tests`，需先確認題目再接續 |
 | EM | M1 #35 待修；M2 #36 等 M1 及問題處理；貢獻文件 #37 待更新；K2 待 approval，D1 #38／設計資料 #39 待審 | 交接文件已明列新版 sync_failed 題目；尚未看到 `em/ws1-sync-capacity-tests` 推送 |
-| Simon | D1 #38 已送審；M2 #36 已 approve 並補實質留言，待作者回覆；K1 尚未到件 | 尚未看到 `simon/ws1-workload-route-tests` 推送，無法確認本地進度 |
+| Simon | D1 #38 已送審；M2 #36 已 approve 並補實質留言，待作者回覆；K1 尚未到件 | 已推 `simon/ws1-workload-route-tests`，commit `143821d`，新增 `tests/workload-route.test.ts`，對上新版分工；待 EM 核對及共同整合驗證 |
 
 沒有遠端提交只代表尚未交付，不代表本人尚未做。#31–#40 目前都未合併；四人活動、最終 main 驗證與 ZIP 仍需另核對。
 
@@ -40,7 +42,7 @@
 | --- | --- | --- | --- | --- |
 | K2 #31 | Kelly | EM | EM 已留兩則 COMMENT；Kelly 已回覆；尚無 approval | EM 完成本人核對與最後審查 |
 | E1 #32 | ejejej19 | Kelly | Kelly Request changes；未見作者回覆／新 commit | ej 修正、回覆，再交 Kelly 覆審 |
-| CP2 文件 #33 | Kelly | ejejej19 | Draft，無 review／留言；目前 GitHub 亦無待處理 review request | ej 核對新版題目、分工和步驟；Kelly 回應，再完成 Ready／approval／merge |
+| CP2 文件 #33 | Kelly | ejejej19 | Draft，無 review／留言；目前 GitHub 亦無待處理 review request | Kelly 將準備好的文件轉 Ready，ej 核對題目、分工和步驟；Kelly 回應後再完成 approval／merge |
 | merge plan #34 | ejejej19 | Kelly | Kelly Request changes；作者既有說明不等於已回覆新問題，head 未更新 | ej 更新舊 WS1 題目與清單，再交 Kelly |
 | M1 #35 | EM | Kelly | Kelly Request changes；未見作者回覆／新 commit | EM 修正輸入切回的舊預覽、補驗證，再交 Kelly |
 | M2 #36 | EM | Simon | Simon 已 approve 並補實質 COMMENT；未見 EM 回覆。另有 Copilot 疑慮待核對 | EM 處理／回答，Simon 覆核；#35 合併後調整 base 再驗證 |
@@ -51,7 +53,7 @@
 
 **其他待辦仍按原負責人：** evaluation-report 由 ej 整理（尚未看到遠端交付）；最終 fresh clone、ZIP 檢查由 EM；打包與上傳由 Kelly；merge day 由 ej 主持、四人參與；WS1 由 Simon 主持審查、EM 核對 Simon 的測試。#40 是舊題目，不新增為本輪必審任務，先對齊範圍。
 
-**核對結果：** 已發生的審查配對符合分工，目前主要缺口是作者未回覆／修正、#33／#38／#39 尚未審，以及新版 WS1 三份測試未交付，不需要為此重分原本的工作。
+**核對結果：** 已發生的審查配對符合分工，目前主要缺口是作者未回覆／修正、#33／#38／#39 尚未審，以及新版 WS1 的 ej 單元測試、EM 流程測試尚未交付；Simon API 測試已推，待整合，不需要為此重分原本的工作。
 
 ## 2 每個人的待辦
 
@@ -73,7 +75,7 @@
 - [ ] **和 EM 約定容量提示。**「日曆有空檔」不等於「這個人還有工作容量」，兩種訊息不能互相矛盾。
 - [ ] **寫 `evaluation-report.md`（評估報告）。** 整理大家實際測了什麼、結果、修正前後差異，以及未完成／未測部分；不必聲稱原本的效率與準確度目標已達成。
 - [ ] **事前寫 merge plan。** 已開 [PR #34](https://github.com/kellychen058/AI_in_the_loop/pull/34)，Kelly 已提交 Request changes；先依 review 更新 WS1 題目、分支與檔案，再交 Kelly 覆審。活動前更新剩餘 PR、順序、衝突與負責人，並確保計畫已寫入團隊採用的 DECISIONS。擔任最後 merge day 的整合負責人；活動後另補實際結果。
-- [ ] **核對文件 PR #33。** ejejej19 核對目前分工與活動步驟，其他成員確認自己的部分；有問題在 PR 留言。完成實質審查後，由 Kelly 將 Draft 改為 Ready，再依團隊規則合併；現在可以先讀分支上的文件開始工作。
+- [ ] **核對文件 PR #33。** ejejej19 核對目前分工與活動步驟，其他成員確認自己的部分；有問題在 PR 留言。文件準備好後由 Kelly 將 Draft 改為 Ready，再由 ejejej19 實質審查、作者回覆，確認後 approval／merge。Ready 只表示可審查，不表示活動已完成；現在可以先讀分支上的文件開始工作。
 - [ ] 整理既有 #17、#23、#24 的實質審查連結，補上實際 steward 工作紀錄。
 
 ### Simon（SimonLiu423）
