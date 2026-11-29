@@ -1,0 +1,33 @@
+# Kelly：設計與 steward 交接
+
+整理日期：2026-11-29，Codex 協助整理。這份是可核對的事實與候選紀錄；不是代替本人確認，也不是已完成四人活動。
+
+## 本次可交付
+
+- [設計理由](../../design-rationale.md)：既有互動選擇、來源、取捨及實際回饋對照。
+- [兩場外部來源](../../user-testing/README.md)：補入原本只在 Kelly 本機的第 23 組 worksheet；第 07 組以對方 issue 為依據。缺項已保留。
+- K2 #31：EM 已留言驗證，仍待 approval／merge；不重複實作。
+- K1：等 E1 #32 修正並整合後接續；不接手 ej 已負責的容量過期修正。
+- WS1：按 #33 現行 worksheet 留在共同時段；不把事前閱讀或這次文件整理當成活動完成。
+
+## 可併入 DECISIONS 的審查事實
+
+| 工作 | 實際發現／處理 | 交接與完成限制 |
+| --- | --- | --- |
+| E1 #32，Kelly 審查，Codex 執行測試 | 同一份容量資料的候選篩選合理；改工時後等待／失敗會沿用舊容量推薦。[Request changes](https://github.com/kellychen058/AI_in_the_loop/pull/32#pullrequestreview-6099567312) | ej 修正→Kelly 覆審；尚非 approval |
+| merge plan #34，Kelly 審查 | WS1 舊權限題目、K2／D1 檔案清單及事前／事後紀錄需更新。[Request changes](https://github.com/kellychen058/AI_in_the_loop/pull/34#pullrequestreview-6099613767) | ej 更新→Kelly 覆審；尚非 approval |
+| K2 #31，EM 審查 | EM 提供 18 測試和代理瀏覽器流程，未發現阻擋問題；Bob 歷史保留，新人接受前不排程 | Kelly 回覆→EM 完成本人審查與 approval；不得把代理操作寫成 EM 親自操作 |
+
+- M1 #35：[實質 COMMENT](https://github.com/kellychen058/AI_in_the_loop/pull/35#pullrequestreview-6101396642)。獨立 worktree 的 131 passed／12 skipped、typecheck、build、雙分頁驗證通過。未發現阻擋性程式問題；請 EM 補全域 Playwright／Chromium 安裝與受測版本，原腳本在 Kelly 環境缺套件而無法直接執行。驗證由 Codex 執行，非本人手動操作。
+- 貢獻文件 #37：[實質 COMMENT](https://github.com/kellychen058/AI_in_the_loop/pull/37#pullrequestreview-6101396700)。核對程式 PR／approval 分類、基準 main 與最終驗證區別，重跑三個 ZIP 結構案例。請 EM 更新 D1 #38 已到件、參照本 PR 的第 23 組來源，並補 demo DB 排除或人工核對說明。
+- K2 #31：[作者回覆](https://github.com/kellychen058/AI_in_the_loop/pull/31#issuecomment-7250662590)，保留 Bob→David→Bob 和確認前不排程的操作項目，請 EM 完成審查後 approval。
+
+每筆最後需附實際作者回覆、最終 review 狀態、merge commit 和交接；Request changes／Comment 不計作 APPROVED。
+
+## 歷史重大決策的資料入口
+
+[issue #16](https://github.com/kellychen058/AI_in_the_loop/issues/16) 已記錄 Next.js／JSON store、內建行事曆及 `.ics`、persona 與輪詢、多 provider 與 fallback、確定性容量公式、確認後寫入及 retry、重排版本、拒絕記憶等方案與理由。
+
+整理進 DECISIONS 時，保留原始證據日期並標本次補記日期；請實際參與者補 Led by、確認採用理由與替代方案。不能僅由 Simon 開多數 PR 推定每項決策均由 Simon 主導，也不能把 #16 的計畫當成所有協作步驟已完成。
+
+ej 的 #34 正在改 DECISIONS；本 PR 先交付這份資料，待 #34 整合後再將確認過的條目併入，避免兩邊同時修改。原本 Kelly 工作目錄的未提交 DECISIONS 草稿未納入此 PR。
