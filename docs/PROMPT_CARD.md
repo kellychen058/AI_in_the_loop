@@ -13,7 +13,8 @@ both the assigner and assignee confirm the same version.
 ## 2. Models and providers
 
 `src/lib/ai/client.ts` calls OpenAI (`gpt-4o-mini`), Gemini (`gemini-2.5-flash`) or Anthropic
-(`claude-haiku-5-5`) via `LLM_PROVIDER` + a human-supplied key, at `temperature: 0`, 15s timeout.
+(`claude-haiku-5-5`) via `LLM_PROVIDER` + a human-supplied key, 15s timeout. OpenAI and Gemini run at
+`temperature: 0`; Anthropic omits it (`claude-haiku-5-5` rejects the parameter).
 With no key (`LLM_PROVIDER=mock`, the default) a deterministic heuristic runs instead and the UI
 shows a "deterministic fallback mode" banner.
 
