@@ -1,6 +1,6 @@
 # Group 11 CP2 分工與交件清單
 
-**PR 狀態與文件版本：** #33 目前為 Draft（尚未正式送審），本分支仍是現行規劃。題目與步驟已備妥；活動結果留白不阻擋文件送審，實際活動後再補紀錄。
+**PR 狀態與文件版本：** #33 已轉 Ready for review（等待審查），本分支仍是現行規劃。題目與步驟已備妥；活動結果留白不阻擋文件送審，實際活動後再補紀錄。
 
 **文件入口：以 [PR #33 分支上的本文件](https://github.com/kellychen058/AI_in_the_loop/blob/docs/cp2-walking-skeleton-plan/CP2_時序與分工.md) 和同分支 WS1 worksheet 為準；舊聊天截圖／舊題目稿不作為現行分工。**
 
@@ -42,7 +42,7 @@
 | --- | --- | --- | --- | --- |
 | K2 #31 | Kelly | EM | EM 已留兩則 COMMENT；Kelly 已回覆；尚無 approval | EM 完成本人核對與最後審查 |
 | E1 #32 | ejejej19 | Kelly | Kelly Request changes；未見作者回覆／新 commit | ej 修正、回覆，再交 Kelly 覆審 |
-| CP2 文件 #33 | Kelly | ejejej19 | Draft，無 review／留言；目前 GitHub 亦無待處理 review request | Kelly 將準備好的文件轉 Ready，ej 核對題目、分工和步驟；Kelly 回應後再完成 approval／merge |
+| CP2 文件 #33 | Kelly | ejejej19 | 已轉 Ready，交 ejejej19 審查；尚無 review／留言 | ej 核對題目、分工和步驟；Kelly 回應後再完成 approval／merge |
 | merge plan #34 | ejejej19 | Kelly | Kelly Request changes；作者既有說明不等於已回覆新問題，head 未更新 | ej 更新舊 WS1 題目與清單，再交 Kelly |
 | M1 #35 | EM | Kelly | Kelly Request changes；未見作者回覆／新 commit | EM 修正輸入切回的舊預覽、補驗證，再交 Kelly |
 | M2 #36 | EM | Simon | Simon 已 approve 並補實質 COMMENT；未見 EM 回覆。另有 Copilot 疑慮待核對 | EM 處理／回答，Simon 覆核；#35 合併後調整 base 再驗證 |
@@ -75,7 +75,7 @@
 - [ ] **和 EM 約定容量提示。**「日曆有空檔」不等於「這個人還有工作容量」，兩種訊息不能互相矛盾。
 - [ ] **寫 `evaluation-report.md`（評估報告）。** 整理大家實際測了什麼、結果、修正前後差異，以及未完成／未測部分；不必聲稱原本的效率與準確度目標已達成。
 - [ ] **事前寫 merge plan。** 已開 [PR #34](https://github.com/kellychen058/AI_in_the_loop/pull/34)，Kelly 已提交 Request changes；先依 review 更新 WS1 題目、分支與檔案，再交 Kelly 覆審。活動前更新剩餘 PR、順序、衝突與負責人，並確保計畫已寫入團隊採用的 DECISIONS。擔任最後 merge day 的整合負責人；活動後另補實際結果。
-- [ ] **核對文件 PR #33。** ejejej19 核對目前分工與活動步驟，其他成員確認自己的部分；有問題在 PR 留言。文件準備好後由 Kelly 將 Draft 改為 Ready，再由 ejejej19 實質審查、作者回覆，確認後 approval／merge。Ready 只表示可審查，不表示活動已完成；現在可以先讀分支上的文件開始工作。
+- [ ] **核對文件 PR #33。** ejejej19 核對目前分工與活動步驟，其他成員確認自己的部分；有問題在 PR 留言。#33 已由 Kelly 轉為 Ready，接著由 ejejej19 實質審查、作者回覆，確認後 approval／merge。Ready 只表示可審查，不表示活動已完成；現在可以先讀分支上的文件開始工作。
 - [ ] 整理既有 #17、#23、#24 的實質審查連結，補上實際 steward 工作紀錄。
 
 ### Simon（SimonLiu423）
