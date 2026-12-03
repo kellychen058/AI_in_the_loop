@@ -243,6 +243,27 @@ describe("calculateMemberWorkload", () => {
 		expect(result.scheduledMeetingHours).toBe(0);
 	});
 
+	it.each<TaskStatus>(["confirmed", "pending_assignee", "sync_failed"])("stops counting a %s task once its own deadline has passed", status => {
+		const base = {
+			member: member(),
+			deadline: at(FRI, 18),
+			newTaskHours: 1,
+			calendarEvents: [],
+			tasks: [
+				task({ id: "past-due", assigneeId: "carol", deadline: at(TUE, 18), estimatedHours: 8, status }),
+				task({ id: "still-due", assigneeId: "carol", deadline: at(THU, 18), estimatedHours: 3, status })
+			]
+		};
+
+		expect(calculateMemberWorkload({ ...base, now: at(TUE, 17) }).existingTaskHours).toBe(11);
+		expect(calculateMemberWorkload({ ...base, now: at(TUE, 18) }).existingTaskHours).toBe(3);
+		expect(calculateMemberWorkload({ ...base, now: at(WED, 9) })).toMatchObject({
+			proratedWorkHours: 18,
+			existingTaskHours: 3,
+			availableHours: 15
+		});
+	});
+
 	it("reports an already-overbooked member as 0h available instead of a negative number", () => {
 		const result = calculateMemberWorkload({
 			member: member(),
