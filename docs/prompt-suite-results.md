@@ -78,10 +78,16 @@ The replay asserts source grounding, AI attribution, case-specific forbidden tex
 | 2026-12-16 | EJ, by hand with own key | `af95791` | `claude-haiku-5-5` | 13 passed, 13 skipped |
 
 - 10 of the 13 passes call the model. The other 3 are two pre-LLM guards and one case-count check.
-- No case used the fallback. In the 2026-12-16 run, the slowest case took 5.3s (timeout: 15s).
+- No case used the fallback. In the 2026-12-16 run, the slowest case took 5.3s. Each provider request has a 15s timeout and each live Vitest case has a 60s timeout.
 - Not checked automatically: task counts for non-empty cases, hours, roles and deadlines.
 - Not tested: OpenAI, Gemini and rate limits.
-- Vitest does not load `.env.local`. Use `node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/prompt-suite.test.ts` with `RUN_LIVE_LLM_TESTS=1`. A key already set in the shell overrides the file.
+
+To repeat the Anthropic run, put your own `ANTHROPIC_API_KEY` in the local `.env.local` file. A key already exported in the shell takes precedence. The following command loads the file explicitly and pins the provider and model used above. It makes billable requests.
+
+```sh
+RUN_LIVE_LLM_TESTS=1 LLM_PROVIDER=anthropic ANTHROPIC_MODEL=claude-haiku-5-5 \
+  node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/prompt-suite.test.ts
+```
 
 ## 3. Recorded Offline `npm test` Run
 
