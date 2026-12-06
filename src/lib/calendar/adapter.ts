@@ -25,6 +25,10 @@ export interface CalendarAdapter {
  * Provider errors (e.g. 503) propagate as thrown errors, exactly like the simulated outage below.
  */
 
+function canRetry(current: Task, original: Task): boolean {
+	return current.status === "sync_failed" && current.currentProposal.version === original.currentProposal.version;
+}
+
 export class LocalCalendarAdapter implements CalendarAdapter {
 	private readonly dbPath?: string;
 
@@ -42,6 +46,11 @@ export class LocalCalendarAdapter implements CalendarAdapter {
 	async syncTaskBlocks({ task, blocks }: { task: Task; blocks: ProposedBlock[] }): Promise<{ eventIds: string[] }> {
 		let eventIds: string[] = [];
 		await updateDb(db => {
+			// A retry may have waited in the store queue behind a reschedule.
+			if (task.status === "sync_failed") {
+				const current = db.tasks.find(candidate => candidate.id === task.id);
+				if (!current || !canRetry(current, task)) throw new Error("The original sync request is no longer current.");
+			}
 			// Throwing inside the updater aborts before the write, so an outage never leaves partial events.
 			if (db.settings.simulateCalendarFailure) {
 				throw new Error(SIMULATED_OUTAGE_MESSAGE);
@@ -98,56 +107,45 @@ export async function retryTaskSync(params: { taskId: string; actorId?: string; 
 	const actorId = params.actorId ?? task.currentProposal.assigneeId;
 	const blocks = task.currentProposal.proposedBlocks;
 
-	let eventIds: string[];
+	let outcome: { eventIds: string[] } | { error: string };
 	try {
-		({ eventIds } = await adapter.syncTaskBlocks({ task, blocks }));
+		outcome = await adapter.syncTaskBlocks({ task, blocks });
 	} catch (error) {
-		const message = error instanceof Error ? error.message : "Calendar sync failed.";
-		const updated = await updateDb(current => {
-			const target = current.tasks.find(candidate => candidate.id === taskId);
-			if (!target) return;
-			const timestamp = new Date().toISOString();
-			target.syncError = message;
-			target.updatedAt = timestamp;
-			current.auditLog.push({
-				id: `aud-${randomUUID()}`,
-				timestamp,
-				actorId,
-				action: "calendar_sync_failed",
-				taskId,
-				summary: `Retry sync failed for "${target.title}": ${message}`
-			});
-		}, dbPath);
-		return {
-			ok: false,
-			status: 503,
-			error: message,
-			task: updated.tasks.find(candidate => candidate.id === taskId)
-		};
+		outcome = { error: error instanceof Error ? error.message : "Calendar sync failed." };
 	}
 
-	const updated = await updateDb(current => {
+	// The provider call runs outside the store queue. Both outcomes belong only to the original version.
+	let result: RetrySyncResult;
+	await updateDb(current => {
 		const target = current.tasks.find(candidate => candidate.id === taskId);
-		if (!target) return;
+		if (!target) {
+			result = { ok: false, status: 404, error: `Task "${taskId}" not found.` };
+			return;
+		}
+		if (!canRetry(target, task)) {
+			result = { ok: false, status: 409, error: "Task changed during calendar retry. Refresh to see its current status.", task: target };
+			return;
+		}
 		const timestamp = new Date().toISOString();
+		target.updatedAt = timestamp;
+		const audit = { id: `aud-${randomUUID()}`, timestamp, actorId, taskId };
+		if ("error" in outcome) {
+			target.syncError = outcome.error;
+			current.auditLog.push({ ...audit, action: "calendar_sync_failed", summary: `Retry sync failed for "${target.title}": ${outcome.error}` });
+			result = { ok: false, status: 503, error: outcome.error, task: target };
+			return;
+		}
+		const { eventIds } = outcome;
 		target.status = "confirmed";
 		target.calendarEventIds = eventIds;
 		delete target.syncError;
-		target.updatedAt = timestamp;
 		current.auditLog.push({
-			id: `aud-${randomUUID()}`,
-			timestamp,
-			actorId,
+			...audit,
 			action: "calendar_synced",
-			taskId,
 			summary: `Synced ${eventIds.length} work block${eventIds.length === 1 ? "" : "s"} for "${target.title}" after retry.`,
 			metadata: { eventIds }
 		});
+		result = { ok: true, task: target };
 	}, dbPath);
-
-	const synced = updated.tasks.find(candidate => candidate.id === taskId);
-	if (!synced) {
-		return { ok: false, status: 404, error: `Task "${taskId}" not found.` };
-	}
-	return { ok: true, task: synced };
+	return result!;
 }
