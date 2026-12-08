@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSeedDatabase } from '@/lib/seed';
-import type { CalendarEvent, Task, TaskStatus, TeamMember } from '@/lib/types';
+import type { AppDatabase, CalendarEvent, Task, TaskStatus, TeamMember } from '@/lib/types';
 import {
   calculateMemberWorkload,
   checkAllMembersWorkload,
@@ -39,6 +39,16 @@ function meeting(memberId: string, start: string, end: string, id = `m-${start}`
   return { id, memberId, title: 'Meeting', start, end, kind: 'meeting' };
 }
 
+function workBlock(
+  memberId: string,
+  taskId: string,
+  start: string,
+  end: string,
+  id = `wb-${taskId}-${start}`,
+): CalendarEvent {
+  return { id, memberId, title: `Work: ${taskId}`, start, end, kind: 'work_block', taskId };
+}
+
 function task(params: {
   id: string;
   assigneeId: string;
@@ -47,6 +57,9 @@ function task(params: {
   status?: TaskStatus;
   dependsOnTaskIds?: string[];
   title?: string;
+  calendarEventIds?: string[];
+  syncError?: string;
+  updatedAt?: string;
 }): Task {
   const proposal = {
     version: 1,
@@ -68,9 +81,10 @@ function task(params: {
     status: params.status ?? 'confirmed',
     currentProposal: proposal,
     proposalHistory: [proposal],
-    calendarEventIds: [],
+    calendarEventIds: params.calendarEventIds ?? [],
+    ...(params.syncError !== undefined ? { syncError: params.syncError } : {}),
     createdAt: at(MON, 8),
-    updatedAt: at(MON, 8),
+    updatedAt: params.updatedAt ?? at(MON, 8),
   };
 }
 
@@ -339,4 +353,337 @@ describe('parseWorkloadRequest', () => {
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.message.length).toBeGreaterThan(0);
   });
+});
+
+describe('WS1 sync_failed capacity retention', () => {
+  // Fixed local window from the WS1 contract: Mon 2026-11-30 09:00 to Fri 2026-12-04 18:00 (5 workdays).
+  const WS1_NOW = new Date(2026, 10, 30, 9).toISOString();
+  const WS1_DEADLINE = new Date(2026, 11, 4, 18).toISOString();
+  const WS1_TASK_DEADLINE = new Date(2026, 11, 2, 18).toISOString();
+  const WS1_AFTER_DEADLINE = new Date(2026, 11, 7, 18).toISOString();
+
+  function ws1Member(overrides: Partial<TeamMember> = {}): TeamMember {
+    return member({
+      id: 'carol',
+      name: 'Carol',
+      weeklyHours: 30,
+      workdayStartHour: 9,
+      workdayEndHour: 18,
+      ...overrides,
+    });
+  }
+
+  it('counts an 8h confirmed task as baseline and flags a new 24h task as conflict', () => {
+    const confirmedTask = task({
+      id: 't-ws1',
+      assigneeId: 'carol',
+      deadline: WS1_TASK_DEADLINE,
+      estimatedHours: 8,
+      status: 'confirmed',
+    });
+
+    const result = calculateMemberWorkload({
+      member: ws1Member(),
+      now: WS1_NOW,
+      deadline: WS1_DEADLINE,
+      newTaskHours: 24,
+      calendarEvents: [],
+      tasks: [confirmedTask],
+    });
+
+    expect(result).toMatchObject({
+      workdaysInWindow: 5,
+      proratedWorkHours: 30,
+      scheduledMeetingHours: 0,
+      existingTaskHours: 8,
+      availableHours: 22,
+      newTaskHours: 24,
+      remainingAfterTask: -2,
+      status: 'conflict',
+    });
+  });
+
+  it('retains 8h committed capacity when the task status is sync_failed (single and all-members check)', () => {
+    const syncFailedTask = task({
+      id: 't-ws1',
+      assigneeId: 'carol',
+      deadline: WS1_TASK_DEADLINE,
+      estimatedHours: 8,
+      status: 'sync_failed',
+      syncError: 'Simulated calendar provider outage (503).',
+    });
+
+    const singleResult = calculateMemberWorkload({
+      member: ws1Member(),
+      now: WS1_NOW,
+      deadline: WS1_DEADLINE,
+      newTaskHours: 24,
+      calendarEvents: [],
+      tasks: [syncFailedTask],
+    });
+
+    expect(singleResult).toMatchObject({
+      workdaysInWindow: 5,
+      proratedWorkHours: 30,
+      scheduledMeetingHours: 0,
+      existingTaskHours: 8,
+      availableHours: 22,
+      newTaskHours: 24,
+      remainingAfterTask: -2,
+      status: 'conflict',
+    });
+
+    const db: AppDatabase = {
+      members: [
+        ws1Member({ id: 'carol', name: 'Carol' }),
+        ws1Member({ id: 'david', name: 'David' }),
+      ],
+      meetings: [],
+      tasks: [syncFailedTask],
+      calendarEvents: [],
+      rejections: [],
+      auditLog: [],
+      settings: { simulateCalendarFailure: true },
+    };
+
+    const allResults = checkAllMembersWorkload({
+      db,
+      now: WS1_NOW,
+      deadline: WS1_DEADLINE,
+      newTaskHours: 24,
+    });
+
+    const carol = allResults.find((r) => r.memberId === 'carol')!;
+    const david = allResults.find((r) => r.memberId === 'david')!;
+
+    expect(carol).toMatchObject({
+      existingTaskHours: 8,
+      availableHours: 22,
+      remainingAfterTask: -2,
+      status: 'conflict',
+    });
+    expect(david).toMatchObject({
+      existingTaskHours: 0,
+      availableHours: 30,
+      remainingAfterTask: 6,
+      status: 'ok',
+    });
+  });
+
+  it('does not double-count capacity after recovery to confirmed with synced work_block events', () => {
+    const recoveredTask = task({
+      id: 't-ws1',
+      assigneeId: 'carol',
+      deadline: WS1_TASK_DEADLINE,
+      estimatedHours: 8,
+      status: 'confirmed',
+      calendarEventIds: ['wb-1', 'wb-2'],
+    });
+    const syncedBlocks = [
+      workBlock(
+        'carol',
+        't-ws1',
+        new Date(2026, 10, 30, 9).toISOString(),
+        new Date(2026, 10, 30, 13).toISOString(),
+        'wb-1',
+      ),
+      workBlock(
+        'carol',
+        't-ws1',
+        new Date(2026, 11, 1, 9).toISOString(),
+        new Date(2026, 11, 1, 13).toISOString(),
+        'wb-2',
+      ),
+    ];
+
+    const recovered = calculateMemberWorkload({
+      member: ws1Member(),
+      now: WS1_NOW,
+      deadline: WS1_DEADLINE,
+      newTaskHours: 24,
+      calendarEvents: syncedBlocks,
+      tasks: [recoveredTask],
+    });
+
+    expect(recovered).toMatchObject({
+      scheduledMeetingHours: 0,
+      existingTaskHours: 8,
+      availableHours: 22,
+      remainingAfterTask: -2,
+      status: 'conflict',
+    });
+
+    // Adding an actual meeting alongside work_block events only deducts the meeting hours.
+    const withMeeting = calculateMemberWorkload({
+      member: ws1Member(),
+      now: WS1_NOW,
+      deadline: WS1_DEADLINE,
+      newTaskHours: 24,
+      calendarEvents: [
+        ...syncedBlocks,
+        meeting(
+          'carol',
+          new Date(2026, 11, 2, 10).toISOString(),
+          new Date(2026, 11, 2, 12).toISOString(),
+          'm-ws1',
+        ),
+      ],
+      tasks: [recoveredTask],
+    });
+
+    expect(withMeeting).toMatchObject({
+      scheduledMeetingHours: 2,
+      existingTaskHours: 8,
+      availableHours: 20,
+      remainingAfterTask: -4,
+      status: 'conflict',
+    });
+  });
+
+  it('keeps committed capacity at 8h across repeated sync failures without dropping or accumulating', () => {
+    const firstFailure = task({
+      id: 't-ws1',
+      assigneeId: 'carol',
+      deadline: WS1_TASK_DEADLINE,
+      estimatedHours: 8,
+      status: 'sync_failed',
+      syncError: 'Simulated calendar provider outage (503) — attempt 1.',
+      updatedAt: new Date(2026, 10, 30, 9, 5).toISOString(),
+    });
+    const repeatedFailure = task({
+      id: 't-ws1',
+      assigneeId: 'carol',
+      deadline: WS1_TASK_DEADLINE,
+      estimatedHours: 8,
+      status: 'sync_failed',
+      syncError: 'Simulated calendar provider outage (503) — retry attempt 2.',
+      updatedAt: new Date(2026, 10, 30, 9, 15).toISOString(),
+    });
+
+    for (const failedTask of [firstFailure, repeatedFailure]) {
+      const result = calculateMemberWorkload({
+        member: ws1Member(),
+        now: WS1_NOW,
+        deadline: WS1_DEADLINE,
+        newTaskHours: 24,
+        calendarEvents: [],
+        tasks: [failedTask],
+      });
+
+      expect(result).toMatchObject({
+        existingTaskHours: 8,
+        availableHours: 22,
+        remainingAfterTask: -2,
+        status: 'conflict',
+      });
+    }
+  });
+
+  it('excludes a sync_failed task from its own workload query when excludeTaskId matches', () => {
+    const syncFailedTask = task({
+      id: 't-ws1',
+      assigneeId: 'carol',
+      deadline: WS1_TASK_DEADLINE,
+      estimatedHours: 8,
+      status: 'sync_failed',
+    });
+    const base = {
+      member: ws1Member(),
+      now: WS1_NOW,
+      deadline: WS1_DEADLINE,
+      newTaskHours: 24,
+      calendarEvents: [],
+      tasks: [syncFailedTask],
+    };
+
+    expect(calculateMemberWorkload(base)).toMatchObject({
+      existingTaskHours: 8,
+      availableHours: 22,
+      remainingAfterTask: -2,
+      status: 'conflict',
+    });
+
+    expect(calculateMemberWorkload({ ...base, excludeTaskId: 't-ws1' })).toMatchObject({
+      existingTaskHours: 0,
+      availableHours: 30,
+      remainingAfterTask: 6,
+      status: 'ok',
+    });
+  });
+
+  it('ignores sync_failed tasks belonging to another member or due after the query deadline', () => {
+    const otherMemberTask = task({
+      id: 't-other-member',
+      assigneeId: 'david',
+      deadline: WS1_TASK_DEADLINE,
+      estimatedHours: 8,
+      status: 'sync_failed',
+    });
+    const afterDeadlineTask = task({
+      id: 't-after-deadline',
+      assigneeId: 'carol',
+      deadline: WS1_AFTER_DEADLINE,
+      estimatedHours: 8,
+      status: 'sync_failed',
+    });
+
+    const otherMemberResult = calculateMemberWorkload({
+      member: ws1Member(),
+      now: WS1_NOW,
+      deadline: WS1_DEADLINE,
+      newTaskHours: 24,
+      calendarEvents: [],
+      tasks: [otherMemberTask],
+    });
+    expect(otherMemberResult).toMatchObject({
+      existingTaskHours: 0,
+      availableHours: 30,
+      remainingAfterTask: 6,
+      status: 'ok',
+    });
+
+    const afterDeadlineResult = calculateMemberWorkload({
+      member: ws1Member(),
+      now: WS1_NOW,
+      deadline: WS1_DEADLINE,
+      newTaskHours: 24,
+      calendarEvents: [],
+      tasks: [afterDeadlineTask],
+    });
+    expect(afterDeadlineResult).toMatchObject({
+      existingTaskHours: 0,
+      availableHours: 30,
+      remainingAfterTask: 6,
+      status: 'ok',
+    });
+  });
+
+  it.each<TaskStatus>(['draft', 'rejected', 'counter_proposed'])(
+    'does not count non-committed %s tasks against capacity',
+    (nonCommittedStatus) => {
+      const result = calculateMemberWorkload({
+        member: ws1Member(),
+        now: WS1_NOW,
+        deadline: WS1_DEADLINE,
+        newTaskHours: 24,
+        calendarEvents: [],
+        tasks: [
+          task({
+            id: `t-${nonCommittedStatus}`,
+            assigneeId: 'carol',
+            deadline: WS1_TASK_DEADLINE,
+            estimatedHours: 8,
+            status: nonCommittedStatus,
+          }),
+        ],
+      });
+
+      expect(result).toMatchObject({
+        existingTaskHours: 0,
+        availableHours: 30,
+        remainingAfterTask: 6,
+        status: 'ok',
+      });
+    },
+  );
 });

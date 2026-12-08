@@ -1,0 +1,7 @@
+{
+  "result": "PASS",
+  "commit": "554c2bd5dad4e39f672bf3dd8b7711d2583e27f0",
+  "taskId": "task-bf03ada3-52f9-4181-b4aa-0de8fdaf4911",
+  "scenario": "Bob declined -> David awaiting/locked -> Bob still declined -> submit David with no booking -> David accepts -> booking only then, Bob history retained",
+  "executor": "Codex Chromium automation, not human"
+}

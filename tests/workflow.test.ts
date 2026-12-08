@@ -353,6 +353,49 @@ describe('two-party confirmation state machine', () => {
 });
 
 describe('rejection memory & re-proposal guard', () => {
+  it('retains Bob\'s rejection when reassigned to David and syncs only after David accepts', async () => {
+    const calendar = fakeCalendar();
+    const draft = await createDraftTask({
+      actorId: 'alice', title: 'Review onboarding copy', estimatedHours: 2, now: NOW, dbPath,
+    });
+    const { task: first } = await proposeTask({
+      taskId: draft.id, actorId: 'alice', assigneeId: 'bob',
+      deadline: FRIDAY, estimatedHours: 2, now: NOW, dbPath,
+    });
+    await respondToProposal({
+      taskId: draft.id, actorId: 'bob', expectedVersion: first.currentProposal.version,
+      action: 'decline', reason: 'Please ask another teammate', now: NOW,
+      calendar: calendar.adapter, dbPath,
+    });
+    const rejectedDb = await readDb(dbPath);
+    const rejection = rejectedDb.rejections.find((r) => r.taskId === draft.id)!;
+    expect(rejection).toMatchObject({ rejectedAssigneeId: 'bob' });
+
+    const { task: replacement } = await proposeTask({
+      taskId: draft.id, actorId: 'alice', assigneeId: 'david',
+      deadline: FRIDAY, estimatedHours: 2, now: NOW, dbPath,
+    });
+    expect(replacement.status).toBe('pending_assignee');
+    expect(replacement.currentProposal.version).toBeGreaterThan(first.currentProposal.version);
+    expect(replacement.confirmedVersion).toBeUndefined();
+    expect(replacement.calendarEventIds).toEqual([]);
+    expect(calendar.calls).toHaveLength(0);
+    const pendingDb = await readDb(dbPath);
+    expect(pendingDb.rejections.find((r) => r.id === rejection.id)).toEqual(rejection);
+    expect(pendingDb.calendarEvents).toEqual(rejectedDb.calendarEvents);
+
+    await respondToProposal({
+      taskId: draft.id, actorId: 'david', expectedVersion: replacement.currentProposal.version,
+      action: 'accept', now: NOW, calendar: calendar.adapter, dbPath,
+    });
+    expect(calendar.calls).toHaveLength(1);
+    expect(await getTask(draft.id)).toMatchObject({
+      status: 'confirmed', confirmedVersion: replacement.currentProposal.version,
+      currentProposal: { assigneeId: 'david' },
+    });
+    expect((await readDb(dbPath)).rejections.find((r) => r.id === rejection.id)).toEqual(rejection);
+  });
+
   it('declining requires a reason and records a RejectionRecord with a workload snapshot', async () => {
     const calendar = fakeCalendar();
     const proposed = await proposedTask();

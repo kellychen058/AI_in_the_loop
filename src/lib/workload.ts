@@ -14,7 +14,7 @@ import type {
  *
  * available = (weeklyHours / 5) * workdaysInWindow
  *             - meeting hours inside the window
- *             - hours of existing confirmed / pending tasks due by the deadline
+ *             - hours of existing confirmed / pending / sync-failed tasks due by the deadline
  *
  * conflict      : newTaskHours > available
  * near_capacity : less than 20% of available remains after the new task
@@ -28,10 +28,11 @@ import type {
 const HOUR_MS = 60 * 60 * 1000;
 const NEAR_CAPACITY_RATIO = 0.2;
 
-/** Task statuses whose hours already count against a member's capacity. */
+/** Committed work still consumes capacity when its calendar sync fails. */
 const COMMITTED_STATUSES: ReadonlySet<TaskStatus> = new Set<TaskStatus>([
   'confirmed',
   'pending_assignee',
+  'sync_failed',
 ]);
 
 function round1(value: number): number {
