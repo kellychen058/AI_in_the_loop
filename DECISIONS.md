@@ -97,3 +97,75 @@ for the actual participants/integration steward to record.
 These are dated factual handoffs and agent-executed verification. They do not
 replace actual four-person session records, human explanations, final group ZIP
 inspection or E3 submission evidence. The original entries are retained as history.
+
+## 2026-11-29 — Merge Day plan and actual integration record (steward: ejejej19)
+**Status:** Pre-session draft written 2026-11-29 ~01:50 (updated 02:10, 02:30, and after #31 merged). Actual merge-day outcomes recorded below on 2026-11-29 ~19:55 Asia/Taipei after all CP2 code, WS1, and evidence PRs merged to `main` (`e4f0fe2`).
+
+(updated 02:10) Filled in #31 (K2), #32 (E1), #33 (schedule + worksheet), #34 (this plan); added the walking skeleton result PR from #33. K1, M1, M2, D1 not opened yet.
+
+(updated 02:30) At that point WS1 was scoped to retry-sync actor validation and planned independently of E1.
+
+(updated 2026-11-29 after #31 merged) The [current worksheet in #33](https://github.com/kellychen058/AI_in_the_loop/pull/33) supersedes the actor-validation scope. WS1 now keeps an already confirmed task in workload calculations when its calendar sync fails. The table reflects the open PRs and the known dependency order at this update.
+
+**Planned participants:** Kelly (`kellychen058`), EJ (`ejejej19`), Simon (`SimonLiu423`), and EM (`elvisdragonmao`).
+
+**Goal:** Integrate verified CP2 changes into a clean `main` that supports the two-person flow end to end.
+
+**Planning snapshot:** K2 [#31](https://github.com/kellychen058/AI_in_the_loop/pull/31) was already on `main` at `d5054c0` when this plan was updated. It changed `src/components/HandshakeStrip.tsx`, `tests/handshake-strip.test.ts`, `tests/workflow.test.ts`, and `vitest.config.ts`.
+
+| PR or deliverable | Author → reviewer | Scope and dependency |
+| --- | --- | --- |
+| WS1 walking skeleton ([#43](https://github.com/kellychen058/AI_in_the_loop/pull/43)) | Kelly integrates (with EJ, EM, Simon commits) → Simon stewards, EM cross-checked EJ & Simon tests | `src/lib/workload.ts`, `tests/workload.test.ts`, `tests/workload-route.test.ts`, `tests/workload-sync-failure.test.ts`. Integrated on `kelly/ws1-sync-capacity` via `--no-ff` preserving all four teammates' commits. |
+| #33 schedule and WS1 worksheet | Kelly → Simon, EM | Two root Markdown files (`CP2_時序與分工.md`, `Walking_skeleton_發現與分工草稿.md`). Linked merged WS1 result PR #43. |
+| #32 E1 reassignment filter | EJ → Kelly | `TaskContract.tsx`, `reassignment.ts`, and focused tests. Kelly rechecked the stale-workload fix (`c6777a1`) and approved. |
+| #41 K1 stale AI suggestion | Kelly → Simon, EM | `TaskContract.tsx`, suggestion tests, and verification notes. Merged after #32 with base retargeted to `main`. |
+| #35 M1 live calendar preview | EM → Kelly | `MiniCalendarStrip.tsx`, preview helper, tests, and verification. Kelly rechecked 2h → 3h → 2h (`db9b3b1`) and approved. |
+| #36 M2 preview recovery | EM → Simon | Preview failure/retry and capacity messaging, tests, and verification. Merged after #35 with base retargeted to `main`. |
+| #38 D1 AI evidence | Simon → EM | `CLAUDE.md`, `docs/PROMPT_CARD.md`, `docs/prompt-suite-results.md`, `tests/prompt-suite-replay.test.ts`, and saved replies in `tests/fixtures/live-replies/`. Clarified replay assertions vs. saved-reply inspection in `f30b7d0`. |
+| #42 Evaluation report | Simon → EM | `evaluation-report.md`. Updated D1 citation to `f30b7d0`, narrowed completion claim to Group 07 (`63288df`), and kept 80%/25% targets honestly marked Unmeasured. |
+| #39 design evidence and #37 collaboration evidence | Kelly → EJ, EM → Simon | External session records, evidence snapshots, ZIP checker (`scripts/check-cp2-zip.py`), `CONTRIBUTORS.md`, and steward entries in `DECISIONS.md`. |
+| #34 final merge record | EJ → Kelly | Final merge order, conflicts resolved, verification results, and preserved steward entries in `DECISIONS.md`. |
+
+**Other open PRs / branches:**
+- [#40](https://github.com/kellychen058/AI_in_the_loop/pull/40) (`ej/ws1-retry-route`, commit `cc49197`): **closed without merging** on 2026-11-29 (branch kept as historical record). It targeted the earlier retry-sync actor-authorization topic superseded by #33/#43; retry authorization remains deferred follow-up work rather than shipping partial 403 handling without companion service checks or route tests.
+
+**Actual integration record (2026-11-29, Asia/Taipei):**
+- **Time, format, and participants:** 2026-11-29 ~17:16–19:55 Asia/Taipei, asynchronous team coordination across GitHub PRs and shared chat with all four members participating (`kellychen058`, `ejejej19`, `SimonLiu423`, `elvisdragonmao`) — not an in-person synchronous room session.
+- **Actual merge order on `main` (respecting `#32 → #41` and `#35 → #36`):**
+  1. `#31` (Kelly, K2) → `d5054c0` (17:16, merged by `kellychen058`)
+  2. `#39` (Kelly, design & user-testing evidence) → `af6ded9` (18:53, merged by `ejejej19`)
+  3. `#38` (Simon, D1 AI evidence) → `6b3e3f9` (19:02, merged by `SimonLiu423`)
+  4. `#32` (EJ, E1 reassignment filter) → `5cfbaa1` (19:22, merged by `SimonLiu423`)
+  5. `#41` (Kelly, K1 stale AI suggestions) → `25afe1c` (19:25, merged by `SimonLiu423`)
+  6. `#35` (EM, M1 live calendar preview) → `a1d5b97` (19:31, merged by `elvisdragonmao`)
+  7. `#36` (EM, M2 preview recovery) → `f53ee0b` (19:32, merged by `SimonLiu423`)
+  8. `#42` (Simon, evaluation report) → `7103c55` (19:32, merged by `SimonLiu423`)
+  9. `#37` (EM, 4-member evidence & ZIP checker) → `a9ba780` (19:34, merged by `elvisdragonmao`)
+  10. `#43` (WS1 4-member integrated sync-failed capacity fix) → `643ea68` (19:50, merged by `SimonLiu423`)
+  11. `#33` (Kelly, CP2 schedule & WS1 worksheet, linked to `#43`) → `e4f0fe2` (19:52, merged by `SimonLiu423`)
+  12. `#34` (this final merge record) → merged last.
+- **Conflicts hit and how each was resolved:**
+  1. **#41 stacked on #32 (`src/components/TaskContract.tsx`):** Resolved on `kelly/cp2-k1-stale-suggestions` (`725b885`) by combining E1's stale-workload guard with K1's suggestion-invalidation logic; verified 146 passed / 12 skipped, typecheck, and build before #32 and #41 merged.
+  2. **#35 vs. `main` after #32/#41 (`package.json`, `package-lock.json`):** Both sides added `jsdom` (`"^26.1.0"` on #35 vs. exact `"26.1.0"` on `main`). Resolved in `3e54550` by keeping `main`'s exact `"26.1.0"` pin and syncing `package-lock.json` (`npm install --package-lock-only` + `npm ci`); verified 172 passed / 12 skipped, typecheck, and build before merge.
+  3. **#37 vs. `main` after #39 (`DECISIONS.md`):** Resolved in `a9ba780` by preserving both Kelly's #39 steward record and EM's #37 steward record + follow-up.
+  4. **#34 vs. `main` after #39 and #37 (`DECISIONS.md`):** Resolved in this commit by keeping Kelly's #39 and EM's #37 records intact alongside EJ's merge plan/outcomes and Simon's steward handoff.
+- **What we learned:** Stacking dependent UI PRs (#32 → #41, #35 → #36) and coordinating multiple docs PRs touching `DECISIONS.md` (#39, #37, #34) works reliably when merge order is explicit, conflicts are verified with full test/build runs before merging, and reviews are submitted as formal `APPROVE` states rather than `COMMENT` only.
+
+**Post-integration verification check (`main` at `e4f0fe2`, identical code tree to #34 merge):**
+- `npm test`: **18/18 test files passed** — **211 passed / 12 skipped (opt-in live LLM) / 0 failed**
+- `npm run typecheck`: **passed** (`tsc --noEmit`)
+- `npm run build`: **passed** (`next build`, 7/7 static pages generated)
+- **Browser / two-person flow:** EM independently verified Chromium cross-tab, A→B→A, and seven calendar recovery modes on `7103c55` (recorded in EM's follow-up above; `e4f0fe2` adds the `#37` docs/ZIP checker, `#43` workload fix + 38 deterministic WS1 tests, and `#33` worksheet docs without changing UI components). Live LLM provider HTTP tests (12 skipped) and external Google/Outlook calendar sync remain unverified without API keys.
+- **Deferred follow-up:** Retry-sync actor/participant authorization (#40 closed without merging; left as future work).
+
+## 2026-11-29 — Simon’s steward handoff and walking-skeleton reflection
+
+Review records below are tied to the exact commits reviewed by Simon (`SimonLiu423`):
+
+- [#33](https://github.com/kellychen058/AI_in_the_loop/pull/33), `44ca9ff`: Simon approved the updated WS1 worksheet and asked for the actual collaboration format and final repository links to be recorded; later linked merged WS1 PR #43 before #33 merged (`e4f0fe2`).
+- [#41](https://github.com/kellychen058/AI_in_the_loop/pull/41), `42ec0f9`: Simon reviewed and approved invalidating stale AI suggestions and blocking out-of-order responses; after E1's follow-up was merged in (`725b885`), EM independently verified and approved the combined head (146 passed / 12 skipped, typecheck, build) before merge (`25afe1c`).
+- [#36](https://github.com/kellychen058/AI_in_the_loop/pull/36), `08c3e16`: Simon initially raised when to show the capacity hint and asked for Retry recovery verification on `ed9c6c5`, then re-reviewed and approved `08c3e16` ([review](https://github.com/kellychen058/AI_in_the_loop/pull/36#pullrequestreview-6102464055), 30/30 calendar tests and typecheck passed) before merge (`f53ee0b`).
+- [#37](https://github.com/kellychen058/AI_in_the_loop/pull/37), `5dd82e6`: Simon reviewed and approved the updated ZIP checker (evidence directory child checks, `data/db.json` rejection), separated snapshots, `CONTRIBUTORS.md`, and `DECISIONS.md` ([review](https://github.com/kellychen058/AI_in_the_loop/pull/37#pullrequestreview-6102464776), 5/5 `test-cp2-zip.py` passed).
+- [#43](https://github.com/kellychen058/AI_in_the_loop/pull/43), `dd4d9d1`: Simon reviewed and approved the integrated four-member WS1 PR combining Kelly's `src/lib/workload.ts` fix (`c173fa0`), EJ's unit tests (`0b72063`), EM's temp-DB lifecycle tests (`16a2148`), and Simon's route tests (`143821d`) (211 passed / 12 skipped, typecheck, build) and merged it (`643ea68`).
+
+**Walking-skeleton reflection:** The original [walking-skeleton PR #17](https://github.com/kellychen058/AI_in_the_loop/pull/17) was authored and merged by Simon (with EJ reviewing and exercising starter routes), which created an overly single-author baseline on `main`. To correct that in CP2, the team split the WS1 follow-up (`sync_failed` capacity retention) across all four members on separate branches (`kelly/ws1-sync-capacity`, `ejejej19/ws1-workload-tests`, `em/ws1-sync-capacity-tests`, `simon/ws1-workload-route-tests`), preserved every member's commit via `--no-ff` in [#43](https://github.com/kellychen058/AI_in_the_loop/pull/43), and distributed individual code PRs and cross-reviews so all four teammates reached two merged code PRs and two substantive approvals each.
