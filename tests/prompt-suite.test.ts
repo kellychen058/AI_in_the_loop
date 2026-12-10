@@ -176,7 +176,8 @@ describe.skipIf(LIVE)("CP2 prompt suite (deterministic, no API keys)", () => {
 	});
 });
 
-// Opt-in: a human runs `RUN_LIVE_LLM_TESTS=1 npm test` with their own key in .env.local / shell.
+// Opt-in: a human sets RUN_LIVE_LLM_TESTS=1 and supplies their own key. Vitest does not load
+// .env.local, so pass it with `node --env-file`; see docs/prompt-suite-results.md §2(c).
 describe.runIf(LIVE)("CP2 prompt suite (live LLM)", () => {
 	const liveCases = CASES.filter(c => !c.input.mockLlmReply);
 
