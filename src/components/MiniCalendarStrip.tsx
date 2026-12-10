@@ -27,6 +27,7 @@ export function MiniCalendarStrip({
 	deadline,
 	estimatedHours,
 	calendarEvents,
+	reservedEvents = [],
 	frozenBlocks,
 	excludeTaskId,
 	isCommitted = false
@@ -36,6 +37,8 @@ export function MiniCalendarStrip({
 	deadline: string;
 	estimatedHours: number;
 	calendarEvents: CalendarEvent[];
+	/** Slots of the assignee's other unbooked tasks; a change here also refreshes the preview. */
+	reservedEvents?: CalendarEvent[];
 	/** When set (e.g. reviewing a submitted proposal), displays these exact frozen blocks instead of calling preview API. */
 	frozenBlocks?: ProposedBlock[];
 	excludeTaskId?: string;
@@ -43,7 +46,7 @@ export function MiniCalendarStrip({
 }) {
 	const [result, setResult] = useState<{ requestId: number; preview: ScheduleBlocksResult | null; error?: string } | null>(null);
 	const [retry, setRetry] = useState(0);
-	const calendarRevision = calendarPreviewRevision(calendarEvents, assigneeId);
+	const calendarRevision = calendarPreviewRevision([...calendarEvents, ...reservedEvents], assigneeId);
 	const requestKey = JSON.stringify([assigneeId, deadline, estimatedHours, excludeTaskId, calendarRevision, retry]);
 
 	const shouldFetchLive = frozenBlocks === undefined && Boolean(assigneeId) && Number.isFinite(Date.parse(deadline)) && Number.isFinite(estimatedHours) && estimatedHours > 0;

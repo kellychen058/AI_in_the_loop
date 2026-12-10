@@ -1,4 +1,4 @@
-import type { CalendarEvent, ProposedBlock, ScheduleBlocksResult, TeamMember } from "@/lib/types";
+import type { AppDatabase, CalendarEvent, ProposedBlock, ScheduleBlocksResult, Task, TeamMember } from "@/lib/types";
 
 const HOUR_MS = 60 * 60 * 1000;
 const SLOT_MS = 30 * 60 * 1000;
@@ -29,6 +29,54 @@ function freeGaps(window: Interval, busy: Interval[]): Interval[] {
 	}
 	if (cursor < window.end) gaps.push({ start: cursor, end: window.end });
 	return gaps;
+}
+
+/** Signed by both parties, but not on the calendar yet (sync failed or still running). */
+export function isSignedButUnbooked(task: Task): boolean {
+	return task.status === "sync_failed" || ((task.status === "pending_assignee" || task.status === "counter_proposed") && task.confirmedVersion === task.currentProposal.version);
+}
+
+function isOpenProposal(task: Task): boolean {
+	return task.status === "pending_assignee" || task.status === "counter_proposed";
+}
+
+/** A member's proposed blocks that are not on the calendar yet, shaped as calendar events. */
+function toReservedEvents(tasks: Task[], memberId: string, excludeTaskId?: string): CalendarEvent[] {
+	return tasks
+		.filter(task => task.id !== excludeTaskId && task.currentProposal.assigneeId === memberId)
+		.flatMap(task =>
+			task.currentProposal.proposedBlocks.map((block, index) => ({
+				id: `reserved-${task.id}-v${task.currentProposal.version}-${index + 1}`,
+				memberId,
+				title: `Reserved: ${task.title}`,
+				start: block.start,
+				end: block.end,
+				kind: "work_block" as const,
+				taskId: task.id
+			}))
+		);
+}
+
+/** Slots of a member's other tasks that are proposed or signed but not booked yet. */
+export function getReservedEvents(tasks: Task[], memberId: string, excludeTaskId?: string): CalendarEvent[] {
+	return toReservedEvents(
+		tasks.filter(task => isOpenProposal(task) || isSignedButUnbooked(task)),
+		memberId,
+		excludeTaskId
+	);
+}
+
+/** Everything that really occupies the member: calendar events plus signed, unbooked work. */
+export function getBookedEvents(db: Pick<AppDatabase, "calendarEvents" | "tasks">, memberId: string, excludeTaskId?: string): CalendarEvent[] {
+	return [
+		...db.calendarEvents.filter(event => event.memberId === memberId && !(excludeTaskId && event.taskId === excludeTaskId)),
+		...toReservedEvents(db.tasks.filter(isSignedButUnbooked), memberId, excludeTaskId)
+	];
+}
+
+/** Returns the first event that overlaps any of the blocks. Touching edges do not overlap. */
+export function findOverlappingEvent(blocks: ProposedBlock[], events: CalendarEvent[]): CalendarEvent | undefined {
+	return events.find(event => blocks.some(block => Date.parse(block.start) < Date.parse(event.end) && Date.parse(event.start) < Date.parse(block.end)));
 }
 
 /**
@@ -100,4 +148,24 @@ export function findWorkBlocks(params: { member: TeamMember; estimatedHours: num
 		scheduledHours: toHours(totalMs - remainingMs),
 		unscheduledHours: toHours(remainingMs)
 	};
+}
+
+/**
+ * Places a task around everything on the member's plate. Slots of other open (unsigned) proposals
+ * are avoided when the work still fits; otherwise they may be shared, because an unsigned proposal
+ * must not block other work. Whoever signs first gets the slot: accepting re-checks for clashes.
+ */
+export function planWorkBlocks(params: {
+	db: Pick<AppDatabase, "calendarEvents" | "tasks">;
+	member: TeamMember;
+	estimatedHours: number;
+	deadline: string;
+	now?: string;
+	excludeTaskId?: string;
+}): ScheduleBlocksResult {
+	const { db, ...request } = params;
+	const booked = getBookedEvents(db, request.member.id, request.excludeTaskId);
+	const reserved = getReservedEvents(db.tasks, request.member.id, request.excludeTaskId);
+	const separate = findWorkBlocks({ ...request, existingEvents: [...booked, ...reserved] });
+	return separate.unscheduledHours === 0 ? separate : findWorkBlocks({ ...request, existingEvents: booked });
 }

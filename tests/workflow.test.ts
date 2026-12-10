@@ -294,6 +294,7 @@ describe("two-party confirmation state machine", () => {
 				actorId: "david",
 				expectedVersion: 1,
 				action: "accept",
+				now: NOW,
 				calendar: calendar.adapter,
 				dbPath
 			});
@@ -312,6 +313,7 @@ describe("two-party confirmation state machine", () => {
 			actorId: "david",
 			expectedVersion: 1,
 			action: "accept",
+			now: NOW,
 			calendar: fakeCalendar({ fail: true }).adapter,
 			dbPath
 		});
@@ -565,6 +567,7 @@ describe("reschedule flow", () => {
 			actorId: "carol",
 			expectedVersion: 2,
 			action: "accept",
+			now: NOW,
 			calendar: calendar.adapter,
 			dbPath
 		});
