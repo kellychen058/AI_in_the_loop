@@ -12,7 +12,7 @@ This is a local course prototype for PMs, designers, and engineers. It includes 
 - **pnpm 12.29.0**, pinned in `package.json`. This repository uses `pnpm-lock.yaml`; use pnpm for project commands.
 - A modern browser, a writable project directory, and an available local port (3000 by default).
 
-The fresh-clone checks below were run on macOS / Apple Silicon. GitHub Actions also checks installation, formatting, lint and types on Ubuntu / Node.js 24. Windows has not been verified; WSL is the closest match to the shell commands here. The application needs a persistent Node.js server and writable disk; it is not a static-site deployment.
+The fresh-clone checks below were run on Ubuntu 24.04 (x86-64), and an earlier revision was checked on macOS / Apple Silicon. GitHub Actions also checks installation, formatting, lint and types on Ubuntu / Node.js 24. The full setup has not been verified on Windows; WSL is the closest match to the shell commands here. The application needs a persistent Node.js server and writable disk; it is not a static-site deployment.
 
 ## Run from a fresh clone
 
@@ -105,7 +105,7 @@ pnpm test
 pnpm build
 ```
 
-The verified application revision below has **18 passing test files, 211 passing tests and 12 skipped opt-in live-model cases**. A skip here is expected and does not demonstrate live-provider compatibility. The recorded-reply suite replays saved model output; it is distinct from a live HTTP call. Tests use isolated temporary data or mocks and do not require the demo database.
+The verified application revision below has **19 passing test files, 231 passing tests and 12 skipped opt-in live-model cases**. A skip here is expected and does not demonstrate live-provider compatibility. The recorded-reply suite replays saved model output; it is distinct from a live HTTP call. Tests use isolated temporary data or mocks and do not require the demo database.
 
 GitHub Actions runs installation, format, lint and type checks on PRs and pushes to `main`. It does not run the test suite or production build; run both locally before merging. `pnpm format` applies the project's formatting rules and `pnpm lint:fix` applies available lint fixes.
 
@@ -117,7 +117,17 @@ Vitest does **not** automatically load `.env.local` in this repository. A human 
 RUN_LIVE_LLM_TESTS=1 node --env-file=.env.local ./node_modules/vitest/vitest.mjs run tests/prompt-suite.test.ts
 ```
 
-The file must select a live provider and contain the matching credential. This command contacts the provider and may incur charges. Record the tested Git SHA, date, provider/model and actual results if using it as evaluation evidence. Live calls were not part of the fresh-clone verification below.
+In Windows PowerShell, set the variable on its own line and remove it afterwards:
+
+```powershell
+$env:RUN_LIVE_LLM_TESTS="1"
+node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/prompt-suite.test.ts
+Remove-Item Env:RUN_LIVE_LLM_TESTS
+```
+
+A variable already set in the shell overrides the one in `.env.local`. If a new key is rejected with HTTP 401, check for an old key in the shell first.
+
+The file must select a live provider and contain the matching credential. This command contacts the provider and may incur charges. Record the tested Git SHA, date, provider/model and actual results if using it as evaluation evidence. Live calls were not part of the fresh-clone verification below; earlier live Anthropic runs are recorded in the [prompt results](docs/prompt-suite-results.md), section 2(c).
 
 ## Data, reset and time
 
@@ -138,6 +148,8 @@ Seed dates follow the server's current workweek. Existing data does not automati
 | Both tabs show the same person | Click Alice in the first tab and Bob in the second. New tabs can inherit the last persona, but each tab retains its own explicit choice. |
 | Calendar is empty or dates look old | Check the week selector and task deadline. Reset old demo data through Demo Lab to reseed the current workweek. |
 | A proposal cannot be submitted | Review required fields, assignee, deadline, dependencies and the displayed rejection guard. A guard may require changed terms or an explicit override reason. |
+| "… has no free time for this before the deadline" or "This proposal has no time left to book" | No work block fits before the deadline, or the deadline has passed. Choose a later deadline. |
+| "These work blocks now overlap another booking" | Another task took those slots first. Send a counter-proposal to get new slots; the same hours and deadline are fine if enough time is left. |
 | Calendar stays locked | The other party must sign the current proposal version. A counterproposal needs the original assigner to respond. |
 | Agreement succeeded but sync failed | Turn off Demo Lab's outage simulation and retry calendar sync on the task. |
 | A configured provider still produces heuristic drafts | Check `LLM_PROVIDER`, its matching key variable and the UI warning. Restart after changing `.env.local`; a supplied key does not guarantee provider/model access. |
@@ -176,7 +188,7 @@ The app uses Next.js App Router, React, TypeScript and Tailwind. There is no sep
 
 ## Verified demo revision and handoff evidence
 
-Application baseline: **[`483d904a4cede590cd9bce9c5bebd4383c3c6eb6`](https://github.com/kellychen058/AI_in_the_loop/commit/483d904a4cede590cd9bce9c5bebd4383c3c6eb6)** (repository cleanup and quality checks, PR #49). This handoff changes documentation only. It is a reproducible demo baseline, not a claim that the team's final CP3 submission has been approved. There is no final demo release tag yet. Record the final merged `main` SHA before submission.
+Application baseline: **[`ead303892b5f064020a6ca340cf7d5f87be545ca`](https://github.com/kellychen058/AI_in_the_loop/commit/ead303892b5f064020a6ca340cf7d5f87be545ca)** (`main` after the capacity and scheduling fixes in PRs #50 and #51). It is a reproducible demo baseline, not a claim that the team's final CP3 submission has been approved. There is no final demo release tag yet. Record the final merged `main` SHA before submission.
 
 To record the version you are running:
 
@@ -187,26 +199,26 @@ git rev-parse HEAD
 To replay the application baseline in a separate clean clone, after cloning and before installing dependencies:
 
 ```bash
-git fetch origin 483d904a4cede590cd9bce9c5bebd4383c3c6eb6
-git switch --detach 483d904a4cede590cd9bce9c5bebd4383c3c6eb6
+git fetch origin ead303892b5f064020a6ca340cf7d5f87be545ca
+git switch --detach ead303892b5f064020a6ca340cf7d5f87be545ca
 pnpm install --frozen-lockfile
 ```
 
-Fresh-clone verification on **2026-12-16**: macOS 26.6.2 / arm64, Node.js 26.8.2, npm 11.19.1, pnpm 12.29.0, Asia/Taipei, no copied `.env.local`, database, `node_modules` or `.next`. All checks and the browser walkthrough were agent-executed, not an external user session.
+Fresh-clone verification on **2026-12-16**: Ubuntu 24.04.5 / x86-64, Node.js 22.23.5, npm 10.9.9, pnpm 12.29.0, Asia/Taipei, no copied `.env.local`, database, `node_modules` or `.next`. All checks and the browser walkthrough were agent-executed, not an external user session.
 
 | Fresh-clone check | Result |
 | --- | --- |
 | Frozen-lockfile install, format, lint, typecheck | Passed. |
-| Offline tests | 18 files passed; 211 passed / 12 live-model cases skipped. |
+| Offline tests | 19 files passed; 231 passed / 12 live-model cases skipped. |
 | Development server | Started successfully; first browser visit seeded a new database. |
 | Production build and server | `pnpm build` and `pnpm start` passed; `/`, `/inbox`, `/calendar`, `/decisions` and `/api/state` returned HTTP 200. |
 | Two-tab workflow | Alice proposed 2h, Bob countered with 3h, Alice received v3 while retaining her own persona; calendar stayed locked until she signed. |
-| Sync recovery and history | Simulated failure retained the agreement; retry after disabling the outage created 2 distinct blocks totaling 3h. Week showed the task and Ledger showed proposed → counter-proposed → confirmed → failed sync → successful sync. |
+| Sync recovery and history | Simulated failure retained the agreement; retry after disabling the outage created one 3h block without duplicates. Week showed the task and Ledger showed proposed → counter-proposed → confirmed → failed sync → successful sync. |
 | Reset | Demo Lab reset removed the walkthrough task and restored seed data. |
 
-The then-current remote `main`, [`af95791`](https://github.com/kellychen058/AI_in_the_loop/commit/af9579166b5f508fd08f96f3b5129777f2465a33), was also cloned separately and its existing offline tests passed (211 passed / 12 skipped). It still used npm at that revision; the pnpm instructions require the repository cleanup PR #49 to be merged. Node.js 24 / Ubuntu installation and static checks for the application baseline passed in [CI](https://github.com/kellychen058/AI_in_the_loop/actions/runs/49751621391).
+The same walkthrough was also agent-run earlier at [`483d904`](https://github.com/kellychen058/AI_in_the_loop/commit/483d904a4cede590cd9bce9c5bebd4383c3c6eb6) on macOS 26.6.2 / arm64 with Node.js 26.8.2. That revision predates the fixes in #50 and #51, so do not use it for the demo. Node.js 24 / Ubuntu installation and static checks for the application baseline passed in [CI](https://github.com/kellychen058/AI_in_the_loop/actions/runs/49804730486).
 
-A missing `favicon.ico` returns 404 in the development browser; it did not block the walkthrough. No live-provider request, external calendar connection, Windows run or cross-timezone run was verified.
+A missing `favicon.ico` returns 404 in the development browser; it did not block the walkthrough. This walkthrough did not include a live-provider request, external calendar connection, full Windows setup or cross-timezone run.
 
 ## Project decisions and evaluation
 
