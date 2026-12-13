@@ -68,7 +68,7 @@ The replay asserts source grounding, AI attribution, case-specific forbidden tex
 
 **Result: 12/12 pass the invariants, 0 fallbacks, no prompt-level failure found**, so no prompt-text revision was needed. The two differences from the stricter offline expectations (`implicit_estimates` hours, `reschedule_wording` count) follow the prompt rules and are not counted as failures.
 
-`TODO(Simon): if a key becomes available, run RUN_LIVE_LLM_TESTS=1 npm test once and add the provider, model, commit and result here.`
+**CP2 status (recorded replay vs. live provider HTTP):** For CP2, the 12 recorded-replay checks in `tests/prompt-suite-replay.test.ts` continue to pass in every offline `npm test` run (on merged `main` at `c102171`: 18/18 test files, 211 passed / 12 skipped). Direct live provider HTTP execution (`RUN_LIVE_LLM_TESTS=1 npm test`) remains opt-in and **unrun** because no provider API key is configured in the team environment; running it requires a human-supplied key in `.env.local` and is deferred to post-CP2 work.
 
 ## 3. Recorded Offline `npm test` Run
 
