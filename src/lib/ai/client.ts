@@ -135,7 +135,7 @@ function buildRequest(
         body: {
           model: config.model,
           max_tokens: 4096,
-          temperature: 0,
+          // claude-haiku-5-5 rejects `temperature` with HTTP 400 ("deprecated for this model").
           system: systemPrompt,
           messages: [{ role: 'user', content: userPrompt }],
         },
