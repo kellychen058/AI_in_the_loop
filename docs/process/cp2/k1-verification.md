@@ -1,5 +1,7 @@
 # K1：過期 AI 建議與晚回應驗證
 
+> CP2 歷史紀錄（2026-11-29）。以下分支順序、指令與結果屬當時版本；目前開發方式請見根目錄 README。一次性輸出已濃縮至 evaluation-report，原檔可由 Git 歷史查閱。
+
 日期：2026-11-29，Asia/Taipei。執行者：Codex。這是代理執行的元件與瀏覽器檢查，不是 Kelly 本人手動測試或外部使用者測試。
 
 ## 範圍與相依關係
@@ -26,13 +28,13 @@ npm run typecheck
 npm run build
 ```
 
-| 驗證 | 結果 |
-| --- | --- |
-| 修改前最初 12 個新元件案例 | 11 failed／1 passed，另有 2 個未捕捉的網路 rejection；不把這份輸出當成乾淨測試通過 |
-| 修改後元件案例 | 13 passed，包含後加的 A→B→A 多請求倒序回傳案例 |
-| 最終全部測試 | 11 files passed；145 passed／12 opt-in live-model skipped |
-| Typecheck／build／diff check | PASS |
-| 代理 Chromium，Asia/Taipei | 下列操作 PASS；無 page errors |
+| 驗證                         | 結果                                                                               |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| 修改前最初 12 個新元件案例   | 11 failed／1 passed，另有 2 個未捕捉的網路 rejection；不把這份輸出當成乾淨測試通過 |
+| 修改後元件案例               | 13 passed，包含後加的 A→B→A 多請求倒序回傳案例                                     |
+| 最終全部測試                 | 11 files passed；145 passed／12 opt-in live-model skipped                          |
+| Typecheck／build／diff check | PASS                                                                               |
+| 代理 Chromium，Asia/Taipei   | 下列操作 PASS；無 page errors                                                      |
 
 元件測試掛載真實 `TaskContract`、模擬 fetch；只替換 MiniCalendarStrip，以隔離它自己的請求。延遲的 mock 刻意忽略 AbortSignal，驗證防護不僅依賴取消網路。它不驗證真實模型建議品質。
 
