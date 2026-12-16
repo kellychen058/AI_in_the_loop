@@ -1,5 +1,7 @@
 # Group 11 Walking skeleton：WS1 活動操作稿（容量漏算修正）
 
+> CP2 歷史紀錄（2026-11-29）。以下分支順序、指令與結果屬當時版本；目前開發方式請見根目錄 README。一次性輸出已濃縮至 evaluation-report，原檔可由 Git 歷史查閱。
+
 更新：2026-11-29（整合收尾更新）。依 CP2 guidance 第 9–12 頁整理，非老師原版 worksheet。第 1–5 節保留事前契約與執行操作稿；實際執行方式、commit、驗證結果與流程反思已依可核對之 Git／PR 紀錄補記於第 6–7 節。
 
 **題目已更新：同步失敗的已確認任務，仍應占用工作容量。** 取代前版的 retry 操作人權限驗證。本次不修改登入、操作權限或 actor 驗證；仍沿用 WS1 代號，對應原改善清單的 E2，不重複開另一項 E2。
@@ -8,12 +10,12 @@
 
 **查事前分工看 [第 4 節](#roles)，驗收結果看 [第 6 節](#checks)，實際紀錄與反思看 [第 7 節](#record)。**
 
-| 現場角色 | 負責人 | 要做什麼 |
-| --- | --- | --- |
-| 主持／計時／主要 steward | Simon | 帶大家走步驟，確認非作者說明，主持實質 review |
-| 共享畫面／整合 | Kelly | 展示 app，接入各人的 branch，執行整合檢查 |
-| 共同紀錄 | EM | 記時間、版本、結果；四人提供自己的句子與反思 |
-| 接口與案例核對 | ejejej19 | 確認容量數字、測試資料及預期，協助操作 |
+| 現場角色                 | 負責人   | 要做什麼                                      |
+| ------------------------ | -------- | --------------------------------------------- |
+| 主持／計時／主要 steward | Simon    | 帶大家走步驟，確認非作者說明，主持實質 review |
+| 共享畫面／整合           | Kelly    | 展示 app，接入各人的 branch，執行整合檢查     |
+| 共同紀錄                 | EM       | 記時間、版本、結果；四人提供自己的句子與反思  |
+| 接口與案例核對           | ejejej19 | 確認容量數字、測試資料及預期，協助操作        |
 
 這些現場角色不取代各人的實作。實作段各自工作，EM 可先簡記後補；共同紀錄由 EM 整併，避免同時修改同一檔。
 
@@ -33,12 +35,12 @@
 
 **這次追蹤的四格：任務已確認 → 同步成功／失敗 → 重新計算剩餘容量 → 為下一個任務檢查是否超載。**
 
-| 已知發現 | 依據 | 要改善什麼 |
-| --- | --- | --- |
-| 容量只計入 confirmed 和 pending_assignee | `src/lib/workload.ts` 的 `COMMITTED_STATUSES` | 納入仍有已承諾工作的 sync_failed |
-| 同步失敗可能讓已確認工時從容量中消失 | 先前固定資料盤點已重現 8h 變 0h；活動時重新驗證當次版本 | 同樣的任務、負責人、工時與期限，只改同步結果，不應釋放容量 |
-| 重試恢復後要避免重複計算 | calculateMemberWorkload 依 tasks 計工時，而日曆中還有 work_block | 恢復 confirmed 後仍只計一次任務工時 |
-| 計算有期限、負責人和排除自身的條件 | workload filter 使用 deadline、member、excludeTaskId | 修正狀態時保留這些既有規則 |
+| 已知發現                                 | 依據                                                             | 要改善什麼                                                 |
+| ---------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------- |
+| 容量只計入 confirmed 和 pending_assignee | `src/lib/workload.ts` 的 `COMMITTED_STATUSES`                    | 納入仍有已承諾工作的 sync_failed                           |
+| 同步失敗可能讓已確認工時從容量中消失     | 先前固定資料盤點已重現 8h 變 0h；活動時重新驗證當次版本          | 同樣的任務、負責人、工時與期限，只改同步結果，不應釋放容量 |
+| 重試恢復後要避免重複計算                 | calculateMemberWorkload 依 tasks 計工時，而日曆中還有 work_block | 恢復 confirmed 後仍只計一次任務工時                        |
+| 計算有期限、負責人和排除自身的條件       | workload filter 使用 deadline、member、excludeTaskId             | 修正狀態時保留這些既有規則                                 |
 
 這是活動前的程式檢查與既有測試觀察；當次結果仍填第 7 節。不是「取消同步就取消工作」：人已同意的工作仍須保留容量。
 
@@ -46,14 +48,14 @@
 
 ## 3 動手前先同意的規則與測試資料
 
-| 情況 | 預期 |
-| --- | --- |
-| 一筆 8h 任務，狀態 confirmed | 計入 8h existingTaskHours |
-| 同一筆任務，其他條件不變，狀態 sync_failed | 仍計入 8h，不變成 0h |
-| 合法重試成功，回到 confirmed | 仍計入 8h，不變成 16h |
-| 同步再次失敗 | 仍計入 8h，不逐次增加或減少 |
-| 查詢帶 excludeTaskId 指向這筆任務 | 排除自身，維持既有行為 |
-| 不同負責人、期限在查詢範圍外 | 維持既有排除條件 |
+| 情況                                         | 預期                                         |
+| -------------------------------------------- | -------------------------------------------- |
+| 一筆 8h 任務，狀態 confirmed                 | 計入 8h existingTaskHours                    |
+| 同一筆任務，其他條件不變，狀態 sync_failed   | 仍計入 8h，不變成 0h                         |
+| 合法重試成功，回到 confirmed                 | 仍計入 8h，不變成 16h                        |
+| 同步再次失敗                                 | 仍計入 8h，不逐次增加或減少                  |
+| 查詢帶 excludeTaskId 指向這筆任務            | 排除自身，維持既有行為                       |
+| 不同負責人、期限在查詢範圍外                 | 維持既有排除條件                             |
 | draft／rejected／counter_proposed 等其他狀態 | 本次不重新定義；沿用原行為並記下其他已知限制 |
 
 **固定數字案例：** 明確設定一位週工時 30h、工作日 09:00–18:00 的成員；查詢完整週一 09:00 至週五 18:00，無會議，只有一筆屬於該成員且期限不晚於查詢期限的 8h 任務。existingTaskHours 應為 8、availableHours 應為 22；若新任務需 24h，remainingAfterTask 應為 -2、status 應為 conflict。同步成功／失敗都不應讓 24h 任務變成可承接。
@@ -126,12 +128,12 @@ Simon 請四人各自寫一句「產品替誰解決什麼問題」，Kelly → e
 
 每人只執行自己的開分支指令：
 
-| 成員 | 指令 |
-| --- | --- |
-| Kelly | `git switch -c kelly/ws1-sync-capacity` |
-| ejejej19 | `git switch -c ejejej19/ws1-workload-tests` |
-| EM | `git switch -c em/ws1-sync-capacity-tests` |
-| Simon | `git switch -c simon/ws1-workload-route-tests` |
+| 成員     | 指令                                           |
+| -------- | ---------------------------------------------- |
+| Kelly    | `git switch -c kelly/ws1-sync-capacity`        |
+| ejejej19 | `git switch -c ejejej19/ws1-workload-tests`    |
+| EM       | `git switch -c em/ws1-sync-capacity-tests`     |
+| Simon    | `git switch -c simon/ws1-workload-route-tests` |
 
 分支若已存在，先確認是不是自己的本次工作，不刪除重建。照第 4 節各自實作；AI 可協助容量邏輯與測試，每人須理解採用的內容，記錄工具、修改與檢查。卡住約 5 分鐘就說明輸入／輸出問題，當場討論；假資料或暫時替代實作要記清楚。
 
@@ -181,7 +183,7 @@ Simon 確認剩餘事項與負責人，再回到 CP2 清單安排 merge day。�
 | 案例 | 操作／資料 | 預期 | 實際結果、執行者、證據 |
 | --- | --- | --- | --- |
 | A 同步失敗仍占容量 | 固定 30h 成員、8h sync_failed 任務、無會議 | existingTaskHours 8、availableHours 22 | **PASS**（代理執行單元／整合／API 測試）：`tests/workload.test.ts`（`0b72063`）、`tests/workload-sync-failure.test.ts`（`16a2148`）、`tests/workload-route.test.ts`（`143821d`）均驗證 `existingTaskHours: 8`、`availableHours: 22` |
-| B 下一個任務仍可能超載 | 沿用 A，檢查新任務 24h | remainingAfterTask -2、status conflict | **PASS**（代理執行測試）：上述三檔測試均驗證 `remainingAfterTask: -2`、`status: 'conflict'`；修正前 `d5054c0` 錯誤回傳 `6 / 'ok'`（見 [ws1-before.log](docs/cp2/ws1-before.log)） |
+| B 下一個任務仍可能超載 | 沿用 A，檢查新任務 24h | remainingAfterTask -2、status conflict | **PASS**（代理執行測試）：上述三檔測試均驗證 `remainingAfterTask: -2`、`status: 'conflict'`；修正前 `d5054c0` 錯誤回傳 `6 / 'ok'`（見 [WS1 測試摘要](../../../evaluation-report.md#technical-checks)） |
 | C 真實狀態轉移 | 臨時 DB 正常提案、接受，讓本地日曆模擬失敗 | pending 與 sync_failed 均占原任務工時；不能用手改 status 代替這個整合案例 | **PASS**（代理執行測試）：`tests/workload-sync-failure.test.ts`（`16a2148`）以臨時 DB 跑 `createDraftTask → proposeTask → respondToProposal`（開 `simulateCalendarFailure`），驗證 `pending_assignee` 與 `sync_failed` 均計 8h、0 筆日曆事件 |
 | D 失敗後恢復 | 關閉故障、用既有合法角色重試，回 confirmed | 工時仍只計 8h；正常排程恢復，沒有多算成 16h | **PASS**（代理執行測試）：`tests/workload-sync-failure.test.ts`（`16a2148`）重試恢復 `confirmed` 後寫入 2 筆 work_block（共 8h），容量仍計 8h，且再次重試回 409 不重複寫入；`tests/workload.test.ts`（`0b72063`）另驗帶 `work_block` 不重複計工時 |
 | E 重試仍失敗 | 保持模擬故障再次重試 | 保留 sync_failed，工時不消失也不累加 | **PASS**（代理執行測試）：`tests/workload-sync-failure.test.ts`（`16a2148`）故障下重試回 `ok: false`、仍維持 8h／0 事件；`tests/workload.test.ts`（`0b72063`）覆蓋多次失敗不掉工時也不累加 |
@@ -204,7 +206,7 @@ npm run build
 | --- | --- |
 | 受測 branch／commit | 整合分支 `kelly/ws1-sync-capacity`（`dd4d9d1`）→ PR [#43](https://github.com/kellychen058/AI_in_the_loop/pull/43) 合併至 `main` `643ea68`（19:50 +0800）；整合後整體 `main` 於 `e4f0fe2`／`c102171` 維持相同程式碼樹 |
 | 指令、pass／fail／skip 與執行者 | 代理執行：`npx vitest run tests/workload.test.ts tests/workload-sync-failure.test.ts tests/workload-route.test.ts` → **3 files / 38 passed**（30 + 3 + 5）；`npm test` → **18/18 test files passed（211 passed / 12 skipped opt-in live LLM / 0 failed）**；`npm run typecheck`（`tsc --noEmit`）→ **PASS**；`npm run build`（`next build`，7/7 static pages）→ **PASS** |
-| 修正前失敗、修正後通過證據 | 修正前（`main` `d5054c0`）：`tests/workload-sync-failure.test.ts` **3/3 failed**（[docs/cp2/ws1-before.log](docs/cp2/ws1-before.log)，8h `sync_failed` 任務被算成 `existingTaskHours: 0, availableHours: 30, remainingAfterTask: 6, status: 'ok'`）。合入 Kelly `c173fa0` 後三檔初測 **29/29 passed**（[docs/cp2/ws1-after.log](docs/cp2/ws1-after.log)）；合入 EJ `0b72063` 後 **38/38 passed** |
+| 修正前失敗、修正後通過證據 | 修正前（`main` `d5054c0`）：`tests/workload-sync-failure.test.ts` **3/3 failed**（[WS1 測試摘要](../../../evaluation-report.md#technical-checks)，8h `sync_failed` 任務被算成 `existingTaskHours: 0, availableHours: 30, remainingAfterTask: 6, status: 'ok'`）。合入 Kelly `c173fa0` 後三檔初測 **29/29 passed**（[WS1 測試摘要](../../../evaluation-report.md#technical-checks)）；合入 EJ `0b72063` 後 **38/38 passed** |
 | 瀏覽器實際操作與結果 | N/A（未單獨執行 WS1 瀏覽器案例 I；未更動 UI 元件，既有雙分頁與預覽恢復代理驗證記於 `DECISIONS.md`） |
 | 假資料／mock／暫時替代的位置 | `tests/workload-route.test.ts` 僅 mock `@/lib/store` 的 `readDb` 並用 `vi.useFakeTimers()` 固定系統時間，核心計算執行真實 `calculateMemberWorkload`；`tests/workload-sync-failure.test.ts` 用獨立臨時 DB 與 `simulateCalendarFailure` 開關並在 `afterEach` 清除 |
 | 未測與未完成部分 | 未舉辦四人現場同步會議／共享畫面；未另執行案例 I 瀏覽器手動操作；12 項 `RUN_LIVE_LLM_TESTS=1` 因無 API key 維持 skipped；舊題目 retry 操作人權限驗證（PR #40）未合併關閉，留待 Phase 3 |
@@ -224,7 +226,7 @@ npm run build
 | 同地點／通話方式與共享畫面者 | N/A（未舉辦同室或同步通話共享畫面；透過 GitHub PR 與共享文字溝通協調） |
 | 開始時實際 branch／commit | 共同起點 `main` `3011403`（Kelly `c173fa0`、Simon `143821d`）；Kelly 於整合時先自 `origin/main`（`a9ba780`）merge（`23a4ac5`），再依序 `--no-ff` 併入 `0b72063`、`16a2148`、`143821d` 至 `dd4d9d1` |
 | 本次最後選定的改善（若與草稿不同） | 與新版草稿一致：修正 `src/lib/workload.ts` 的 `COMMITTED_STATUSES` 納入 `sync_failed` 並補齊單元／真實流程／API 測試（舊權限題目 PR #40 未合併關閉） |
-| 現場重現的問題與結果 | 無現場同步重現；於修正前 `main` `d5054c0` 以 `tests/workload-sync-failure.test.ts` 重現 3/3 失敗（8h 變 0h，見 [ws1-before.log](docs/cp2/ws1-before.log)），合入 `c173fa0` 後轉綠（38/38 passed） |
+| 現場重現的問題與結果 | 無現場同步重現；於修正前 `main` `d5054c0` 以 `tests/workload-sync-failure.test.ts` 重現 3/3 失敗（8h 變 0h，見 [WS1 測試摘要](../../../evaluation-report.md#technical-checks)），合入 `c173fa0` 後轉綠（38/38 passed） |
 
 ### 個人實際交付與跨成員核對
 
@@ -233,9 +235,9 @@ npm run build
 | Kelly（kellychen058） | N/A（未舉辦現場同步活動） | `kelly/ws1-sync-capacity`：`c173fa0`（`src/lib/workload.ts` 加入 `sync_failed`）；並以 `--no-ff` 執行 `23a4ac5` → `ce00d5b` → `aad9efe` → `dd4d9d1` 整合四人分支並開 PR [#43](https://github.com/kellychen058/AI_in_the_loop/pull/43) | 核對整合後四檔 diff 無衝突、確認保留四人 commit 歷史 | Codex／代理協助程式碼編輯、整合指令與測試驗證 |
 | ejejej19 | N/A（未舉辦現場同步活動） | `ejejej19/ws1-workload-tests`：`0b72063`（`tests/workload.test.ts` 新增 9 項 WS1 單元測試，+350/-3 行，涵蓋 baseline、`sync_failed`、`work_block` 恢復、重複失敗、`excludeTaskId`、邊界與非承諾狀態） | 依共同 30h／8h／24h 契約撰寫單元斷言，核對 Kelly `COMMITTED_STATUSES` 邊界 | 代理協助撰寫與執行 Vitest 單元測試 |
 | Simon（SimonLiu423） | N/A（未舉辦現場同步活動） | `simon/ws1-workload-route-tests`：`143821d`（`tests/workload-route.test.ts` 新增 5 項 `POST /api/workload` 測試，+256 行） | 擔任 PR [#43](https://github.com/kellychen058/AI_in_the_loop/pull/43) 主要 reviewer／steward，審查 `dd4d9d1` 全部四份改動並 approve 合併（`643ea68`，詳見 `DECISIONS.md`） | 代理協助撰寫 route 測試與執行整合 suite（211 passed / 12 skipped、typecheck、build） |
-| EM（elvisdragonmao） | N/A（未舉辦現場同步活動） | `em/ws1-sync-capacity-tests`：`16a2148`（`tests/workload-sync-failure.test.ts` 新增 3 項臨時 DB 真實接受／失敗／重試整合測試，+97 行） | 於獨立 checkout 交叉閱讀並驗證 Simon `143821d`（確認只 mock `readDb` 而跑真實計算）與 EJ `0b72063`（38/38 passed），並保存 [ws1-before.log](docs/cp2/ws1-before.log)／[ws1-after.log](docs/cp2/ws1-after.log)（詳見 `DECISIONS.md`） | Codex 協助撰寫臨時 DB 測試與獨立 checkout 交叉驗證 |
+| EM（elvisdragonmao） | N/A（未舉辦現場同步活動） | `em/ws1-sync-capacity-tests`：`16a2148`（`tests/workload-sync-failure.test.ts` 新增 3 項臨時 DB 真實接受／失敗／重試整合測試，+97 行） | 於獨立 checkout 交叉閱讀並驗證 Simon `143821d`（確認只 mock `readDb` 而跑真實計算）與 EJ `0b72063`（38/38 passed），並保存 [WS1 測試摘要](../../../evaluation-report.md#technical-checks)／[WS1 測試摘要](../../../evaluation-report.md#technical-checks)（詳見 `DECISIONS.md`） | Codex 協助撰寫臨時 DB 測試與獨立 checkout 交叉驗證 |
 
-**共同同意的產品描述：** 未舉辦現場同步一句話練習；團隊沿用 [DECISIONS.md](DECISIONS.md) 2026-10-23 定義之產品核心範圍（會議紀錄 → 可編輯任務草稿 → 容量檢查與指派 → 雙方確認 → 行事曆同步與決策紀錄）。
+**共同同意的產品描述：** 未舉辦現場同步一句話練習；團隊沿用 [DECISIONS.md](../../../DECISIONS.md) 2026-10-23 定義之產品核心範圍（會議紀錄 → 可編輯任務草稿 → 容量檢查與指派 → 雙方確認 → 行事曆同步與決策紀錄）。
 
 **實際交接／串接卡在哪裡，誰如何處理：** 早期舊題目分支 `ej/ws1-retry-route`（PR [#40](https://github.com/kellychen058/AI_in_the_loop/pull/40)，`cc49197`）針對已取代的 retry 操作人權限驗證且缺少 service 層檢查，EM 審查指出問題後，團隊決議將 `#40` 未合併關閉而不混入 WS1。改採新版 `sync_failed` 容量契約後，四人各自只編輯互不重疊的四個檔案（`src/lib/workload.ts`、`tests/workload.test.ts`、`tests/workload-sync-failure.test.ts`、`tests/workload-route.test.ts`），Kelly 執行四次 `--no-ff` 合併（`dd4d9d1`）全程零衝突。
 
@@ -256,14 +258,15 @@ npm run build
 
 > 因未舉辦四人現場同步反思會議，下方個人現場填寫格如實標記 N/A，不補造口頭發言；改於緊接其後記錄可追溯之團隊流程反思。
 
-| 成員 | 哪件事順利 | 哪裡卡住或不好合作 | 覺得誰較少有機會參與／如何改善 |
-| --- | --- | --- | --- |
-| Kelly | N/A（未舉辦現場同步反思，見下方團隊流程反思） | N/A | N/A |
-| ejejej19 | N/A（未舉辦現場同步反思，見下方團隊流程反思） | N/A | N/A |
-| Simon | N/A（未舉辦現場同步反思，見下方團隊流程反思） | N/A | N/A |
-| EM | N/A（未舉辦現場同步反思，見下方團隊流程反思） | N/A | N/A |
+| 成員     | 哪件事順利                                    | 哪裡卡住或不好合作 | 覺得誰較少有機會參與／如何改善 |
+| -------- | --------------------------------------------- | ------------------ | ------------------------------ |
+| Kelly    | N/A（未舉辦現場同步反思，見下方團隊流程反思） | N/A                | N/A                            |
+| ejejej19 | N/A（未舉辦現場同步反思，見下方團隊流程反思） | N/A                | N/A                            |
+| Simon    | N/A（未舉辦現場同步反思，見下方團隊流程反思） | N/A                | N/A                            |
+| EM       | N/A（未舉辦現場同步反思，見下方團隊流程反思） | N/A                | N/A                            |
 
 **團隊流程反思（對照 `#17` 與 `#43`）：**
+
 - **做得好的地方：**
   1. **共同契約先於實作：** 先約定固定數值案例（30h／8h／24h）與本地時間視窗，讓 EM 得以在修正前 `d5054c0` 明確重現 3/3 紅燈失敗（`sync_failed` 漏算 8h），並在合入 Kelly 的 `c173fa0` 後轉為 38/38 綠燈通過。
   2. **`--no-ff` 保留四人歷史且零衝突：** 將邏輯、單元測試、臨時 DB 流程測試與 API route 測試分配到四個獨立檔案，透過 `--no-ff` 合併保留全部四位成員的原始 commit（`c173fa0`、`0b72063`、`16a2148`、`143821d`）於單一共同 PR `#43`。
@@ -286,7 +289,7 @@ npm run build
 
 - PR [#43](https://github.com/kellychen058/AI_in_the_loop/pull/43)（WS1 成果，`643ea68`）、[#33](https://github.com/kellychen058/AI_in_the_loop/pull/33)（本操作稿與時序，`e4f0fe2`）與 [#34](https://github.com/kellychen058/AI_in_the_loop/pull/34)（merge day 紀錄，`c102171`）均已合併至 `main`。
 - 本次 WS1 已承接原改善清單 E2；舊權限驗證題目 [#40](https://github.com/kellychen058/AI_in_the_loop/pull/40) 已未合併關閉並留作 Phase 3 未認領後續工作。
-- 四人個人程式 PR、實質 approval 與 steward 紀錄已彙整於 [DECISIONS.md](DECISIONS.md) 與 [docs/cp2/CONTRIBUTIONS.md](docs/cp2/CONTRIBUTIONS.md)；共同 PR `#43` 不重複拆計為四人各自獨立 PR。
+- 四人個人程式 PR、實質 approval 與 steward 紀錄已彙整於 [DECISIONS.md](../../../DECISIONS.md) 與 [貢獻紀錄](../contributions.md)；共同 PR `#43` 不重複拆計為四人各自獨立 PR。
 - 交件時將本文件與相關紀錄納入 `Group11_CP2.zip`（由 `scripts/check-cp2-zip.py` 執行結構檢查）。
 
-參考：[CP2 時序與分工](CP2_時序與分工.md)、[DECISIONS.md](DECISIONS.md)。
+參考：[DECISIONS.md](../../../DECISIONS.md)。
