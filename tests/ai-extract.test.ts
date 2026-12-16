@@ -246,6 +246,7 @@ describe('live LLM providers', () => {
       expect((init?.headers as Record<string, string>)[header[0]]).toBe(header[1]);
       const body = JSON.parse(String(init?.body));
       if (model) expect(body.model).toBe(model);
+      if (provider === 'anthropic') expect(body).not.toHaveProperty('temperature');
       expect(JSON.stringify(body)).toContain('<meeting_notes>');
 
       expect(result).toMatchObject({ usedFallbackAi: false, provider });
