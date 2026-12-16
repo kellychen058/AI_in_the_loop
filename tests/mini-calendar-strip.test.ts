@@ -73,6 +73,19 @@ describe('MiniCalendarStrip request lifetimes', () => {
     expect(container.textContent).toContain('Placed: 2.0h');
   });
 
+  it('refreshes when another open proposal reserves a slot for the same person', async () => {
+    const reserved = {
+      id: 'reserved-t2-v1-1', memberId: 'bob', title: 'Reserved', kind: 'work_block', taskId: 't2',
+      start: '2026-11-30T01:00:00Z', end: '2026-11-30T03:00:00Z',
+    };
+    await render(); await tick(); await respond(0);
+    await render({ reservedEvents: [reserved] }); await tick();
+    expectPending();
+    expect(requests).toHaveLength(2);
+    await render({ reservedEvents: [{ ...reserved }] }); await tick();
+    expect(requests).toHaveLength(2);
+  });
+
   it('does not refetch on an identical calendar poll', async () => {
     await render(); await tick(); await respond(0);
     await render({ calendarEvents: [] }); await tick();

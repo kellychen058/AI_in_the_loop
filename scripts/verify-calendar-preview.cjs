@@ -24,7 +24,6 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw new Erro
     const { task: draft } = await create('CP2 M1 preview under review');
     const bookingTitle = `CP2 M1 booking ${Date.now()}`;
     const { task: booking } = await create(bookingTitle);
-    const { task: proposed } = await post(`/api/tasks/${booking.id}/propose`, { actorId: 'alice', assigneeId: 'bob', estimatedHours: 2, deadline: deadline.toISOString() });
     let previews = [];
     alice.on('response', async (response) => {
       if (response.url().endsWith('/api/calendar') && response.request().method() === 'POST' && response.ok()) {
@@ -41,6 +40,12 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw new Erro
     await alice.waitForFunction(() => document.body.innerText.includes('Placed: 2.0h of 2.0h'));
     await waitForPreviews(1);
     const first = previews.at(-1);
+    // The preview moves as soon as the other task is proposed, and stays clear of it once booked.
+    const { task: proposed } = await post(`/api/tasks/${booking.id}/propose`, { actorId: 'alice', assigneeId: 'bob', estimatedHours: 2, deadline: deadline.toISOString() });
+    await waitForPreviews(2);
+    const moved = previews.at(-1);
+    assert.notEqual(first.blocks[0].start, moved.blocks[0].start, 'Preview must move away from the proposed slots');
+    await alice.waitForFunction(() => document.body.innerText.includes('Placed: 2.0h of 2.0h'));
     const count = previews.length;
     console.error('Opening Bob proposal');
     await bob.goto(`${base}/?task=${booking.id}`);
@@ -53,7 +58,7 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw new Erro
     await waitForPreviews(count + 1);
     console.error('Alice refreshed');
     const refreshed = previews.at(-1);
-    assert.notEqual(first.blocks[0].start, refreshed.blocks[0].start, 'Preview must move away from new booking');
+    assert.notEqual(first.blocks[0].start, refreshed.blocks[0].start, 'Preview must stay away from new booking');
     const db = await (await context.request.get(`${base}/api/state`)).json();
     for (const block of refreshed.blocks) {
       for (const event of db.calendarEvents.filter(e => e.memberId === 'bob')) {
