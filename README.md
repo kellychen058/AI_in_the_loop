@@ -55,7 +55,7 @@ The header shows **Alice**, **Bob**, **Carol**, and **David** buttons. Clicking 
    ```
 
 3. Click **Extract Drafts**. With no provider configured, the task is labeled **Heuristic fallback draft**; the extraction response also carries an offline-mode warning. Extraction creates a draft, not a confirmed assignment. You can also use **Load Sample Meeting Notes (ZH/EN)** to explore a larger example.
-4. Select the new draft. Review its title, description, verbatim source quote, hours and deadline. Set the assignee to **Bob**, keep the estimate at **2 hours**, and choose a future weekday deadline with enough capacity. On a narrow screen, selecting a queue item opens its detail view.
+4. Select the new draft. Review its title, description, verbatim source quote, hours and deadline. Click the **Bob Lin** card under **Assignee Capacity & Rejection Memory**, keep the estimate at **2 hours**, and choose a future weekday deadline with enough capacity. On a narrow screen, selecting a queue item opens its detail view.
 5. Inspect the workload budget and calendar preview. An open calendar slot does not by itself mean the person has enough workload capacity. Click **Submit Proposal to Bob**. The proposal is now waiting for Bob; the handshake shows the calendar is locked. Pending ghost blocks in Week are previews, not confirmed bookings.
 6. In Bob's tab, select the proposal under **Needs You**. Click **Sign & Unlock Calendar (v…)** to accept. Alternatively, use **Counter Terms** to change the hours or deadline and send a counterproposal; Alice must then sign that new version. **Decline** records a reason and returns the task to Alice for revision or reassignment.
 7. After acceptance, both signature slots should be signed and the task should show **Booked**, unless calendar outage simulation is enabled. Open **Week**, select the week containing the placed work blocks if needed, and inspect the confirmed work blocks. Open **Ledger** to see the proposal, response and sync events. A successful booking can still be partial if the agreed terms do not fit enough slots; inspect the placed/unplaced hours.
@@ -187,6 +187,7 @@ git rev-parse HEAD
 To replay the application baseline in a separate clean clone, after cloning and before installing dependencies:
 
 ```bash
+git fetch origin 483d904a4cede590cd9bce9c5bebd4383c3c6eb6
 git switch --detach 483d904a4cede590cd9bce9c5bebd4383c3c6eb6
 pnpm install --frozen-lockfile
 ```
