@@ -4,25 +4,9 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 		<title>Group11_poster</title>
+		<link rel="stylesheet" href="https://font.emtech.cc/css/IBMPlexSansTC" />
+		<link rel="stylesheet" href="https://font.emtech.cc/css/JetBrainsMono" />
 		<style>
-			@font-face {
-				font-family: Lato;
-				src: url("assets/Regular.woff");
-			}
-			@font-face {
-				font-family: Lato;
-				src: url("assets/Bold.woff");
-				font-weight: 700;
-			}
-			@font-face {
-				font-family: Lato;
-				src: url("assets/Heavy.woff");
-				font-weight: 800;
-			}
-			@font-face {
-				font-family: Names;
-				src: url("assets/Names.woff");
-			}
 			@page {
 				size: 420mm 594mm;
 				margin: 0;
@@ -34,7 +18,7 @@
 			}
 			body {
 				font:
-					24pt/29pt Lato,
+					23pt/29pt IBMPlexSansTC,
 					sans-serif;
 				color: #101417;
 			}
@@ -66,11 +50,11 @@
 			}
 			h1 {
 				font-size: 77pt;
-				font-weight: 800;
+				font-weight: 700;
 				line-height: 88pt;
 			}
 			.subtitle {
-				font-size: 36pt;
+				font-size: 33pt;
 				line-height: 44pt;
 				font-weight: 700;
 			}
@@ -80,11 +64,11 @@
 			}
 			.team strong {
 				font-size: 30pt;
-				font-weight: 800;
+				font-weight: 700;
 			}
 			.members {
 				font:
-					26pt/35pt Names,
+					26pt/35pt IBMPlexSansTC,
 					sans-serif;
 				word-spacing: 14pt;
 				margin-left: 34pt;
@@ -93,6 +77,10 @@
 			.section-title small {
 				color: #323d49;
 				font-weight: 700;
+			}
+			.course,
+			h3 strong {
+				font-family: JetBrainsMono, monospace;
 			}
 			.course {
 				font-size: 22pt;
@@ -112,7 +100,7 @@
 			h2 {
 				font-size: 38pt;
 				line-height: 46pt;
-				font-weight: 800;
+				font-weight: 700;
 			}
 			.intro p {
 				margin-top: 5pt;
@@ -144,7 +132,7 @@
 				min-height: 81pt;
 			}
 			li b {
-				font-weight: 800;
+				font-weight: 700;
 				font-size: 25pt;
 			}
 			li:nth-child(3) {
@@ -182,7 +170,7 @@
 			}
 			figcaption b {
 				font-size: 25pt;
-				font-weight: 800;
+				font-weight: 700;
 				color: #123d89;
 			}
 			figure img {
@@ -203,7 +191,7 @@
 			}
 			h3 strong {
 				font-size: 46pt;
-				font-weight: 800;
+				font-weight: 700;
 				color: #006049;
 			}
 			nav {
@@ -219,7 +207,7 @@
 					gap: 14px;
 					align-items: center;
 					font:
-						16px Lato,
+						16px IBMPlexSansTC,
 						sans-serif;
 					padding: 12px;
 				}
@@ -242,7 +230,7 @@
 	<body>
 		<nav lang="zh-Hant">
 			<span>A2 直式 · 420 × 594 mm</span>
-			<button type="button" onclick="window.print()">列印 / 存成 PDF</button>
+			<button type="button" onclick="document.fonts.ready.then(() => window.print())">列印 / 存成 PDF</button>
 		</nav>
 		<main>
 			<header>

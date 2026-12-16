@@ -2,7 +2,7 @@
 
 [Preview the poster](preview.png) · [Workload cases](evidence/capacity.csv) · [Calendar snapshots](evidence/negotiation.csv)
 
-Open [Group11_poster.html](Group11_poster.html) locally in Chrome or Edge with the adjacent `assets` directory. No server, account or network connection is needed. Edit the text inside `<main>`. The screen preview scales to the viewport.
+Open [Group11_poster.html](Group11_poster.html) locally in Chrome or Edge with the adjacent `assets` directory. Connect to the internet to load the web fonts before printing. For offline use, save the PDF while connected. Edit the text inside `<main>`. The screen preview scales to the viewport.
 
 Use the print button to save **Group11_poster.pdf**. Choose A2 portrait (420 × 594 mm), 100% scale, no margins or headers and footers, and enable background graphics. Check for one page and inspect the four names and cropped demo images at 100%.
 
@@ -16,4 +16,4 @@ The October survey is from Group 11’s CP1. The workload numbers use the [20 sy
 
 ## Credits
 
-The team supplied the NYCU logo in the reference poster. The screenshots show the local demo with rule-based extraction. The bundled fonts are subsets of [Lato](assets/Lato-license.txt) and [Noto Sans TC](assets/Noto-license.txt). Codex assisted with layout, copy, screenshot capture and print verification.
+The team supplied the NYCU logo in the reference poster. The screenshots show the local demo with rule-based extraction. The poster loads [IBM Plex Sans TC](https://font.emtech.cc/css/IBMPlexSansTC) and [JetBrains Mono](https://font.emtech.cc/css/JetBrainsMono) from font.emtech.cc. Codex assisted with layout, copy, screenshot capture and print verification.
