@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Group11_poster</title>
+		<link rel="stylesheet" href="https://font.emtech.cc/css/IBMPlexSansTC" />
+		<link rel="stylesheet" href="https://font.emtech.cc/css/JetBrainsMono" />
+		<style>
+			@page {
+				size: 420mm 594mm;
+				margin: 0;
+			}
+			* {
+				box-sizing: border-box;
+				margin: 0;
+				padding: 0;
+			}
+			body {
+				font:
+					23pt/29pt IBMPlexSansTC,
+					sans-serif;
+				color: #101417;
+			}
+			main {
+				--edge: 34pt;
+				width: 420mm;
+				min-height: 594mm;
+				background: white;
+				print-color-adjust: exact;
+				-webkit-print-color-adjust: exact;
+			}
+			header {
+				background: #e2eeff;
+				padding: 16pt var(--edge) 17pt;
+			}
+			.brand,
+			.team,
+			.section-title {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+			}
+			.brand img {
+				width: 259pt;
+			}
+			.brand div {
+				text-align: center;
+				width: calc(100% - 276pt);
+			}
+			h1 {
+				font-size: 77pt;
+				font-weight: 700;
+				line-height: 88pt;
+			}
+			.subtitle {
+				font-size: 33pt;
+				line-height: 44pt;
+				font-weight: 700;
+			}
+			.team {
+				margin-top: 15pt;
+				line-height: 35pt;
+			}
+			.team strong {
+				font-size: 30pt;
+				font-weight: 700;
+			}
+			.members {
+				font:
+					26pt/35pt IBMPlexSansTC,
+					sans-serif;
+				word-spacing: 14pt;
+				margin-left: 34pt;
+			}
+			.course,
+			.section-title small {
+				color: #323d49;
+				font-weight: 700;
+			}
+			.course,
+			h3 strong {
+				font-family: JetBrainsMono, monospace;
+			}
+			.course {
+				font-size: 22pt;
+			}
+			section,
+			ol {
+				margin-inline: var(--edge);
+			}
+			.columns {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 34pt;
+			}
+			.intro {
+				margin-top: 17pt;
+			}
+			h2 {
+				font-size: 38pt;
+				line-height: 46pt;
+				font-weight: 700;
+			}
+			.intro p {
+				margin-top: 5pt;
+			}
+			.intro p + p {
+				margin-top: 8pt;
+			}
+			ol {
+				list-style: none;
+				display: grid;
+				grid-template-columns: repeat(4, 1fr);
+				gap: 30pt;
+				padding: 12pt;
+				background: #f6f7f8;
+				border-radius: 15pt;
+				margin-top: 15pt;
+			}
+			li {
+				position: relative;
+				display: grid;
+				align-content: center;
+				text-align: center;
+				font-size: 21pt;
+				line-height: 31pt;
+				color: #123d89;
+				background: #e2eeff;
+				border: 2pt solid;
+				border-radius: 11pt;
+				min-height: 81pt;
+			}
+			li b {
+				font-weight: 700;
+				font-size: 25pt;
+			}
+			li:nth-child(3) {
+				color: #58388c;
+				background: #eee9fe;
+			}
+			li:nth-child(4) {
+				color: #006049;
+				background: #e2f3e8;
+			}
+			li + li:before {
+				content: "→";
+				position: absolute;
+				top: 50%;
+				transform: translateY(-50%);
+				left: -34pt;
+				width: 34pt;
+				color: #323d49;
+				font-size: 28pt;
+			}
+			.section-title {
+				margin: 12pt 0 7pt;
+				align-items: baseline;
+			}
+			.section-title small {
+				font-size: 19pt;
+			}
+			figure {
+				margin-bottom: 12pt;
+			}
+			figcaption {
+				display: grid;
+				grid-template-columns: 283pt 1fr;
+				line-height: 28pt;
+			}
+			figcaption b {
+				font-size: 25pt;
+				font-weight: 700;
+				color: #123d89;
+			}
+			figure img {
+				display: block;
+				width: calc(100% - 20pt);
+				margin: 5pt auto 0;
+			}
+			.results {
+				border-top: 2pt solid #9ebbe0;
+				padding-top: 7pt;
+			}
+			h3 {
+				display: flex;
+				align-items: baseline;
+				gap: 16pt;
+				font-size: 25pt;
+				line-height: 1.15;
+			}
+			h3 strong {
+				font-size: 46pt;
+				font-weight: 700;
+				color: #006049;
+			}
+			nav {
+				display: none;
+			}
+			@media screen {
+				body {
+					background: #e4e8ef;
+				}
+				nav {
+					display: flex;
+					justify-content: center;
+					gap: 14px;
+					align-items: center;
+					font:
+						16px IBMPlexSansTC,
+						sans-serif;
+					padding: 12px;
+				}
+				button {
+					background: #123d89;
+					color: white;
+					cursor: pointer;
+					border: 0;
+					border-radius: 6px;
+					padding: 9px 14px;
+					font: inherit;
+				}
+				main {
+					margin: auto;
+					box-shadow: 0 4px 24px #142c5022;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<nav lang="zh-Hant">
+			<span>A2 直式 · 420 × 594 mm</span>
+			<button type="button" onclick="document.fonts.ready.then(() => window.print())">列印 / 存成 PDF</button>
+		</nav>
+		<main>
+			<header>
+				<div class="brand">
+					<img src="assets/logo.png" alt="National Yang Ming Chiao Tung University" />
+					<div>
+						<h1>Living Handshake</h1>
+						<p class="subtitle">AI-Assisted Task Negotiation and Scheduling</p>
+					</div>
+				</div>
+				<div class="team">
+					<div>
+						<strong>Group 11</strong>
+						<span lang="zh-Hant" class="members">陳奕潔 陳宥臻 劉力瑋 毛宥鈞</span>
+					</div>
+					<span class="course">CSIC30216&ensp; /&ensp; NYCU&ensp; /&ensp; Fall 2026</span>
+				</div>
+			</header>
+			<section class="columns intro">
+				<div>
+					<h2>Motivation</h2>
+					<p>In small product teams, a deadline agreed in chat may never reach everyone’s calendar.</p>
+					<p>In our survey of six people, a project manager described spending days on LINE to reschedule. An engineer reported missed meetings and conflicting calendars.</p>
+				</div>
+				<div>
+					<h2>Our Approach</h2>
+					<p><b>Living Handshake uses AI to draft tasks from meeting notes and books time only when both people agree on the same version.</b></p>
+					<p>Managers check drafts against the notes. Teammates can accept, revise or decline. A shared log records decisions and reasons.</p>
+				</div>
+			</section>
+			<ol aria-label="Workflow">
+				<li>
+					<b>Meeting notes</b>
+					AI drafts tasks
+				</li>
+				<li>
+					<b>Workload check</b>
+					Manager proposes
+				</li>
+				<li>
+					<b>Negotiation</b>
+					Both sides agree
+				</li>
+				<li>
+					<b>Calendar</b>
+					System books time
+				</li>
+			</ol>
+			<section>
+				<div class="section-title">
+					<h2>From Meeting Notes to the Calendar</h2>
+					<small>Local demo &nbsp;•&nbsp; Rule-based drafts</small>
+				</div>
+				<figure>
+					<figcaption>
+						<b>1&ensp;Check availability</b>
+						<span>The meeting notes allow two hours to review the signup email. Alice compares the team’s workloads and asks Bob to take it on.</span>
+					</figcaption>
+					<img src="assets/candidates.png" alt="Bob has 12 hours available, Carol has 3 and David has 4." />
+				</figure>
+				<figure>
+					<figcaption>
+						<b>2&ensp;Negotiate terms</b>
+						<span>Bob asks to change the estimate from two hours to three so he can check the links. The calendar stays locked until Alice agrees.</span>
+					</figcaption>
+					<img src="assets/negotiation.png" alt="Bob has signed version 3. Alice’s approval is pending and the calendar is locked." />
+				</figure>
+				<figure>
+					<figcaption>
+						<b>3&ensp;Confirm and book</b>
+						<span>Alice accepts the new estimate. The planner books three hours on Thursday and records who agreed to the change.</span>
+					</figcaption>
+					<img src="assets/calendar.png" alt="Bob’s weekly calendar shows three hours booked on Thursday." />
+				</figure>
+			</section>
+			<section class="results">
+				<h2>Evaluation Results</h2>
+				<div class="columns">
+					<div>
+						<h3>
+							<strong>20/20</strong>
+							correct workload checks
+						</h3>
+						<p>We tested 10 synthetic schedules. All 10 tasks fit at the limit. Adding 30 minutes to each task triggered all 10 warnings.</p>
+					</div>
+					<div>
+						<h3>
+							<strong>0</strong>
+							premature bookings
+						</h3>
+						<p>Across 18 scripted negotiations, the calendar stayed empty at all 51 checks before approval. All six bookings matched the agreed hours.</p>
+					</div>
+				</div>
+			</section>
+		</main>
+		<script>
+			const poster = document.querySelector("main");
+			const screenMode = window.matchMedia("screen");
+			function fitPoster() {
+				poster.style.zoom = screenMode.matches ? Math.min(1, document.documentElement.clientWidth / poster.offsetWidth) : 1;
+			}
+			screenMode.addEventListener("change", fitPoster);
+			window.addEventListener("resize", fitPoster);
+			window.addEventListener("beforeprint", () => {
+				poster.style.zoom = 1;
+			});
+			window.addEventListener("afterprint", fitPoster);
+			fitPoster();
+		</script>
+	</body>
+</html>
