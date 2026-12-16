@@ -1,5 +1,5 @@
 import { getCheckInStatus } from "./checkIn";
-import { getAssignerId, getResponderId, isPm } from "./taskRoles";
+import { canPropose, getAssignerId, getResponderId } from "./taskRoles";
 import type { Task, TeamMember } from "./types";
 
 export type DeskBucket = "action" | "waiting" | "scheduled";
@@ -11,13 +11,13 @@ export interface DeskClassification {
 	badgeTone: "crimson" | "amber" | "iris" | "emerald" | "neutral";
 }
 
-export function classifyTaskForDesk(task: Task, user: Pick<TeamMember, "id" | "role">, now?: string): DeskClassification | null {
+export function classifyTaskForDesk(task: Task, user: Pick<TeamMember, "id" | "role" | "githubLogin" | "removed">, now?: string): DeskClassification | null {
 	const isAssignee = task.currentProposal.assigneeId === user.id;
 	const isAssigner = getAssignerId(task) === user.id;
-	const userIsPm = isPm(user);
+	const canCreate = canPropose(user);
 
 	if (task.status === "draft") {
-		if (!userIsPm) return null;
+		if (!canCreate || !isAssigner) return null;
 		return {
 			bucket: "action",
 			priority: 60,
@@ -117,7 +117,7 @@ export function classifyTaskForDesk(task: Task, user: Pick<TeamMember, "id" | "r
 	return null;
 }
 
-export function groupDeskTasks(tasks: Task[], user: Pick<TeamMember, "id" | "role"> | null, now?: string): Record<DeskBucket, { task: Task; meta: DeskClassification }[]> {
+export function groupDeskTasks(tasks: Task[], user: Pick<TeamMember, "id" | "role" | "githubLogin" | "removed"> | null, now?: string): Record<DeskBucket, { task: Task; meta: DeskClassification }[]> {
 	const grouped: Record<DeskBucket, { task: Task; meta: DeskClassification }[]> = {
 		action: [],
 		waiting: [],
@@ -136,7 +136,7 @@ export function groupDeskTasks(tasks: Task[], user: Pick<TeamMember, "id" | "rol
 	return grouped;
 }
 
-export function countDeskActionItems(tasks: Task[], user: Pick<TeamMember, "id" | "role">, now?: string): number {
+export function countDeskActionItems(tasks: Task[], user: Pick<TeamMember, "id" | "role" | "githubLogin" | "removed">, now?: string): number {
 	let count = 0;
 	for (const task of tasks) {
 		const meta = classifyTaskForDesk(task, user, now);

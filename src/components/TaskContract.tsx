@@ -4,7 +4,7 @@ import { getReservedEvents } from "@/lib/calendar/scheduler";
 import { CHECK_IN_DAY_OPTIONS, checkInDaysLabel } from "@/lib/checkIn";
 import { pickReassignmentAlternative, type ReassignmentCandidate } from "@/lib/reassignment";
 import { computeUnlockLevers } from "@/lib/rejectionGuard";
-import { getAssignerId, getResponderId, isPm } from "@/lib/taskRoles";
+import { canPropose, getAssignerId, getResponderId } from "@/lib/taskRoles";
 import type { AppDatabase, AssignmentSuggestion, CheckInDaysBefore, Task, WorkloadBreakdown } from "@/lib/types";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CheckInPanel } from "./CheckInPanel";
@@ -39,15 +39,15 @@ export function TaskContract({
 }) {
 	const members = db.members;
 	const currentUser = members.find(m => m.id === currentUserId);
-	const userIsPm = isPm(currentUser);
+	const canCreate = canPropose(currentUser);
 	const assignerId = getAssignerId(task);
-	const isAssigningPm = assignerId === currentUserId && userIsPm;
+	const isAssigner = assignerId === currentUserId && canCreate;
 	const canRespond = getResponderId(task) === currentUserId;
 	const isDraft = task.status === "draft";
 	const isRejected = task.status === "rejected";
 	const isConfirmed = task.status === "confirmed";
 	const isSyncFailed = task.status === "sync_failed";
-	const isEditableDraft = (isDraft || (isRejected && isAssigningPm)) && userIsPm;
+	const isEditableDraft = (isDraft || isRejected) && isAssigner;
 
 	const meeting = db.meetings.find(m => m.id === task.meetingId);
 	const usedFallbackAi = meeting?.usedFallbackAi ?? false;
@@ -180,7 +180,7 @@ export function TaskContract({
 		return map;
 	}, [workloadData]);
 
-	const eligibleMembers = useMemo(() => members.filter(m => m.id !== currentUserId), [members, currentUserId]);
+	const eligibleMembers = useMemo(() => members.filter(m => !m.removed && m.id !== currentUserId), [members, currentUserId]);
 
 	const selectedBreakdown = activeAssigneeId ? breakdownByMember.get(activeAssigneeId) : undefined;
 
@@ -621,7 +621,7 @@ export function TaskContract({
 				{/* Sync Failed Alert */}
 				{isSyncFailed ? (
 					<Banner tone="error" title="Mutual agreement recorded — calendar write failed">
-						{task.syncError ?? "Calendar provider returned an error."} Turn off Outage Simulation in Demo Lab, then click Retry Calendar Sync below.
+						{task.syncError ?? "Calendar provider returned an error."} Retry calendar sync when the calendar is available.
 					</Banner>
 				) : null}
 
@@ -1054,7 +1054,7 @@ export function TaskContract({
 							</button>
 						) : null}
 
-						{isConfirmed && isAssigningPm && inlinePanel === null ? (
+						{isConfirmed && isAssigner && inlinePanel === null ? (
 							<button type="button" className={buttonClass.secondary} onClick={() => setInlinePanel("reschedule")}>
 								Reschedule
 							</button>
@@ -1093,7 +1093,7 @@ export function TaskContract({
 							</>
 						) : null}
 
-						{isSyncFailed ? (
+						{isSyncFailed && (isAssigner || proposal.assigneeId === currentUserId) ? (
 							<button type="button" className={buttonClass.primary} onClick={() => void retrySync()} disabled={busy !== null}>
 								{busy === "retry" ? <Spinner /> : <RefreshIcon className="h-3.5 w-3.5" />}
 								Retry Calendar Sync
@@ -1103,7 +1103,7 @@ export function TaskContract({
 				</div>
 
 				{/* Progress Check-in Panel (on confirmed tasks) */}
-				{isConfirmed ? <CheckInPanel task={task} members={members} currentUserId={currentUserId} isAssigningPm={isAssigningPm} onDone={onDone} /> : null}
+				{isConfirmed ? <CheckInPanel task={task} members={members} currentUserId={currentUserId} isAssigner={isAssigner} onDone={onDone} /> : null}
 
 				{/* Reusable Chronological Receipt Rail */}
 				<div className="border-t border-[#E5E2DC] pt-3">

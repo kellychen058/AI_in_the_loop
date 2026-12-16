@@ -20,11 +20,13 @@ interface Outcome {
 }
 
 export function MeetingIngestPanel({
+	demo,
 	currentUserId,
 	onChanged,
 	onExtracted,
 	onClose
 }: {
+	demo: boolean;
 	currentUserId: string;
 	onChanged: () => Promise<void>;
 	onExtracted?: (firstTaskId?: string) => void;
@@ -127,27 +129,31 @@ export function MeetingIngestPanel({
 			</div>
 
 			<div className="flex flex-wrap items-center gap-2">
-				<button type="button" className={buttonClass.secondary} onClick={() => loadPreset("Sprint 12 Product & Engineering Sync", SAMPLE_MEETING_NOTES)}>
-					Load Sample Meeting Notes (ZH/EN)
-				</button>
-				<details className="relative">
-					<summary className={`${buttonClass.secondary} cursor-pointer list-none`}>Demo Edge Cases</summary>
-					<div className="absolute z-20 mt-1.5 w-56 rounded-lg border border-[#D1CCC2] bg-white p-1 shadow-xl">
-						{Object.values(EDGE_CASE_PRESETS).map(preset => (
-							<button
-								key={preset.id}
-								type="button"
-								className="block w-full rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-[#111827] hover:bg-[#F7F6F2]"
-								onClick={event => {
-									loadPreset(preset.title, preset.rawNotes);
-									event.currentTarget.closest("details")?.removeAttribute("open");
-								}}
-							>
-								{preset.label}
-							</button>
-						))}
-					</div>
-				</details>
+				{demo && (
+					<>
+						<button type="button" className={buttonClass.secondary} onClick={() => loadPreset("Sprint 12 Product & Engineering Sync", SAMPLE_MEETING_NOTES)}>
+							Load Sample Meeting Notes (ZH/EN)
+						</button>
+						<details className="relative">
+							<summary className={`${buttonClass.secondary} cursor-pointer list-none`}>Demo Edge Cases</summary>
+							<div className="absolute z-20 mt-1.5 w-56 rounded-lg border border-[#D1CCC2] bg-white p-1 shadow-xl">
+								{Object.values(EDGE_CASE_PRESETS).map(preset => (
+									<button
+										key={preset.id}
+										type="button"
+										className="block w-full rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-[#111827] hover:bg-[#F7F6F2]"
+										onClick={event => {
+											loadPreset(preset.title, preset.rawNotes);
+											event.currentTarget.closest("details")?.removeAttribute("open");
+										}}
+									>
+										{preset.label}
+									</button>
+								))}
+							</div>
+						</details>
+					</>
+				)}
 				<button type="button" className={buttonClass.secondary} onClick={() => setManualOpen(v => !v)}>
 					<PlusIcon className="h-3.5 w-3.5" />
 					Manual Task

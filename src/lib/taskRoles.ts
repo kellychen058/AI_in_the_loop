@@ -1,8 +1,8 @@
 import { getCheckInStatus } from "./checkIn";
 import type { Task, TeamMember } from "./types";
 
-export function isPm(member: Pick<TeamMember, "role"> | null | undefined): boolean {
-	return member?.role === "pm";
+export function canPropose(member: Pick<TeamMember, "role" | "githubLogin" | "removed"> | null | undefined): boolean {
+	return !member?.removed && (member?.role === "pm" || Boolean(member?.githubLogin));
 }
 
 /** The assigner is whoever last proposed this task to someone other than themselves. */

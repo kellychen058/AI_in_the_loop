@@ -109,6 +109,19 @@ describe("PM-only assignment", () => {
 		await expectError(rescheduleTask({ taskId: OAUTH, actorId: "bob", newDeadline: local(27, 18), dbPath }), 403, "NOT_ASSIGNER");
 	});
 
+	it("allows GitHub teammates to propose their own drafts and protects them from other members", async () => {
+		await updateDb(db => {
+			for (const member of db.members) member.githubLogin = member.id;
+		}, dbPath);
+		const draft = await createDraftTask({ actorId: "bob", title: "Runbook", estimatedHours: 2, dbPath });
+		const terms = { taskId: draft.id, assigneeId: "david", deadline: local(27, 18), estimatedHours: 2, now: local(23, 10), dbPath };
+		await expectError(updateDraftTask({ ...terms, actorId: "alice", title: "other" }), 403, "NOT_ASSIGNER");
+		await expectError(deleteDraftTask({ ...terms, actorId: "carol" }), 403, "NOT_ASSIGNER");
+		await expectError(proposeTask({ ...terms, actorId: "alice" }), 403, "NOT_ASSIGNER");
+		const { task } = await proposeTask({ ...terms, actorId: "bob" });
+		expect(task.status).toBe("pending_assignee");
+	});
+
 	it("rejects checkInDaysBefore outside 0–2", async () => {
 		await expectError(
 			createDraftTask({

@@ -1,3 +1,4 @@
+import { authorize } from "@/lib/auth";
 import type { CheckInDaysBefore } from "@/lib/types";
 import { createDraftTask, deleteDraftTask, listTasks, readJsonBody, runWorkflowRoute, updateDraftTask, WorkflowError } from "@/lib/workflow";
 
@@ -11,6 +12,8 @@ function requireActorId(value: unknown): string {
 }
 
 export async function GET(request: Request) {
+	const session = await authorize(request);
+	if (session instanceof Response) return session;
 	const params = new URL(request.url).searchParams;
 	return runWorkflowRoute(async () => ({
 		tasks: await listTasks({
@@ -21,10 +24,12 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+	const session = await authorize(request);
+	if (session instanceof Response) return session;
 	return runWorkflowRoute(async () => {
 		const body = await readJsonBody(request);
 		const task = await createDraftTask({
-			actorId: body.actorId as string,
+			actorId: session.id ?? (body.actorId as string),
 			title: body.title as string,
 			description: body.description as string | undefined,
 			sourceQuote: body.sourceQuote as string | undefined,
@@ -40,11 +45,13 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+	const session = await authorize(request);
+	if (session instanceof Response) return session;
 	return runWorkflowRoute(async () => {
 		const body = await readJsonBody(request);
 		const task = await updateDraftTask({
 			taskId: body.id as string,
-			actorId: requireActorId(body.actorId),
+			actorId: session.id ?? requireActorId(body.actorId),
 			expectedUpdatedAt: typeof body.expectedUpdatedAt === "string" ? body.expectedUpdatedAt : undefined,
 			title: body.title as string | undefined,
 			description: body.description as string | undefined,
@@ -60,11 +67,13 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+	const session = await authorize(request);
+	if (session instanceof Response) return session;
 	const params = new URL(request.url).searchParams;
 	return runWorkflowRoute(async () => {
 		await deleteDraftTask({
 			taskId: params.get("id") ?? "",
-			actorId: requireActorId(params.get("actorId"))
+			actorId: session.id ?? requireActorId(params.get("actorId"))
 		});
 		return { ok: true };
 	});

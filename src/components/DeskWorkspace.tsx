@@ -2,7 +2,7 @@
 
 import { usePersona } from "@/context/PersonaContext";
 import { groupDeskTasks, type DeskBucket } from "@/lib/deskQueue";
-import { getAssignerId, isPm } from "@/lib/taskRoles";
+import { canPropose, getAssignerId } from "@/lib/taskRoles";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeftIcon, PlusIcon, SplitPaneIcon } from "./Icons";
@@ -33,7 +33,7 @@ const TONE_TEXT: Record<string, string> = {
 };
 
 export function DeskWorkspace() {
-	const { db, loading, error, currentUser, refreshDb } = usePersona();
+	const { session, db, loading, error, currentUser, refreshDb } = usePersona();
 	const router = useRouter();
 	const searchParams = useSearchParams();
 	const urlTaskId = searchParams.get("task");
@@ -45,7 +45,7 @@ export function DeskWorkspace() {
 	const [duetMode, setDuetMode] = useState(false);
 	const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
 
-	const userIsPm = isPm(currentUser);
+	const canCreate = canPropose(currentUser);
 	const nowIso = new Date().toISOString();
 
 	const grouped = useMemo(() => groupDeskTasks(db?.tasks ?? [], currentUser, nowIso), [db?.tasks, currentUser, nowIso]);
@@ -78,7 +78,7 @@ export function DeskWorkspace() {
 			if (!target || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable) {
 				return;
 			}
-			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && userIsPm) {
+			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && canCreate) {
 				e.preventDefault();
 				setIntakeOpen(v => !v);
 				return;
@@ -112,10 +112,9 @@ export function DeskWorkspace() {
 
 	return (
 		<div className="space-y-4">
-			{/* Top PM Intake Command Bar + Duet Toggle */}
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex flex-wrap items-center gap-2">
-					{userIsPm ? (
+					{canCreate ? (
 						<button type="button" onClick={() => setIntakeOpen(v => !v)} className={intakeOpen ? buttonClass.primary : buttonClass.secondary}>
 							<PlusIcon className="h-3.5 w-3.5" />
 							{intakeOpen ? "Hide Meeting Notes Intake" : "Paste Meeting Notes / + New Task"}
@@ -129,17 +128,19 @@ export function DeskWorkspace() {
 				</div>
 
 				<div className="flex items-center gap-2">
-					<button
-						type="button"
-						onClick={() => setDuetMode(v => !v)}
-						className={`hidden items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors xl:inline-flex ${
-							duetMode ? "border-[#111827] bg-[#111827] text-white" : "border-[#D1CCC2] bg-white text-[#111827] hover:bg-[#F7F6F2]"
-						}`}
-						title="Live two-party split screen (PM left, Assignee right)"
-					>
-						<SplitPaneIcon className="h-3.5 w-3.5" />
-						{duetMode ? "Exit Duet Mode" : "Duet Mode"}
-					</button>
+					{!session && (
+						<button
+							type="button"
+							onClick={() => setDuetMode(v => !v)}
+							className={`hidden items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors xl:inline-flex ${
+								duetMode ? "border-[#111827] bg-[#111827] text-white" : "border-[#D1CCC2] bg-white text-[#111827] hover:bg-[#F7F6F2]"
+							}`}
+							title="Live two-party split screen (PM left, Assignee right)"
+						>
+							<SplitPaneIcon className="h-3.5 w-3.5" />
+							{duetMode ? "Exit Duet Mode" : "Duet Mode"}
+						</button>
+					)}
 				</div>
 			</div>
 
@@ -157,9 +158,9 @@ export function DeskWorkspace() {
 				) : null}
 			</div>
 
-			{/* Expandable Meeting Intake Sheet (PM only) */}
-			{userIsPm && intakeOpen && currentUser ? (
+			{canCreate && intakeOpen && currentUser ? (
 				<MeetingIngestPanel
+					demo={!session}
 					currentUserId={currentUser.id}
 					onChanged={() => refreshDb({ broadcast: true })}
 					onExtracted={firstId => {
@@ -174,7 +175,7 @@ export function DeskWorkspace() {
 			) : null}
 
 			{/* DUET MODE (Desktop >=1280px): Horizontal Task Strip + 2 Actor Panes */}
-			{duetMode && db && pmMember && duetAssigneeId ? (
+			{!session && duetMode && db && pmMember && duetAssigneeId ? (
 				<div className="space-y-3">
 					<div className="flex items-center gap-2 overflow-x-auto pb-1">
 						{db.tasks.map(t => {
@@ -249,7 +250,7 @@ export function DeskWorkspace() {
 						) : currentList.length === 0 ? (
 							<div className="p-6 text-center text-xs text-[#78716C]">
 								<p>{BUCKETS.find(b => b.key === bucket)?.empty}</p>
-								{userIsPm && bucket === "action" ? (
+								{canCreate && bucket === "action" ? (
 									<button type="button" onClick={() => setIntakeOpen(true)} className={`${buttonClass.secondary} mt-3`}>
 										Paste Meeting Notes
 									</button>
@@ -304,9 +305,9 @@ export function DeskWorkspace() {
 							<div className="rounded-xl border border-dashed border-[#D1CCC2] bg-white p-10 text-center">
 								<p className="text-sm font-semibold text-[#111827]">No task selected</p>
 								<p className="mt-1 text-xs text-[#57534E]">
-									{userIsPm ? "Paste meeting notes to extract AI task drafts, or pick an item from your queue." : "Pick any proposal or confirmed booking from your queue to inspect its contract."}
+									{canCreate ? "Paste meeting notes to extract AI task drafts, or pick an item from your queue." : "Pick any proposal or confirmed booking from your queue to inspect its contract."}
 								</p>
-								{userIsPm ? (
+								{canCreate ? (
 									<button type="button" onClick={() => setIntakeOpen(true)} className={`${buttonClass.primary} mt-4`}>
 										<PlusIcon className="h-3.5 w-3.5" />
 										Paste Meeting Notes

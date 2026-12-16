@@ -1,7 +1,7 @@
 "use client";
 
 import type { InboxSection } from "@/lib/taskRoles";
-import { getAssignerId, getResponderId, isPm } from "@/lib/taskRoles";
+import { canPropose, getAssignerId, getResponderId } from "@/lib/taskRoles";
 import type { RejectionRecord, Task, TeamMember } from "@/lib/types";
 import { useState } from "react";
 import { CheckInPanel } from "./CheckInPanel";
@@ -35,7 +35,7 @@ export function ProposalCard({
 	const proposal = task.currentProposal;
 	const assignerId = getAssignerId(task);
 	const canRespond = getResponderId(task) === currentUserId;
-	const isAssigningPm = assignerId === currentUserId && isPm(members.find(m => m.id === currentUserId));
+	const isAssigner = assignerId === currentUserId && canPropose(members.find(m => m.id === currentUserId));
 	const lastRejection = task.status === "rejected" ? rejections.filter(r => r.taskId === task.id).at(-1) : undefined;
 	const [modal, setModal] = useState<null | "counter" | "reschedule" | "reassign">(null);
 	const [declineOpen, setDeclineOpen] = useState(false);
@@ -134,7 +134,7 @@ export function ProposalCard({
 				</p>
 			) : null}
 
-			{task.status === "rejected" && isAssigningPm ? (
+			{task.status === "rejected" && isAssigner ? (
 				<div className="mt-3 rounded-lg border-2 border-rose-300 bg-rose-50 p-3 text-sm text-rose-950" role="alert">
 					<p className="font-semibold">
 						✕ {memberName(members, lastRejection?.rejectedBy ?? proposal.assigneeId)} declined this task
@@ -197,7 +197,7 @@ export function ProposalCard({
 				</div>
 			) : null}
 
-			{isCommitted ? <CheckInPanel task={task} members={members} currentUserId={currentUserId} isAssigningPm={isAssigningPm} onDone={onDone} /> : null}
+			{isCommitted ? <CheckInPanel task={task} members={members} currentUserId={currentUserId} isAssigner={isAssigner} onDone={onDone} /> : null}
 
 			{task.proposalHistory.length > 0 ? (
 				<details className="mt-3 text-xs text-slate-600">
@@ -248,7 +248,7 @@ export function ProposalCard({
 						{busy === "retry" ? <Spinner /> : "↻"} Retry Calendar Sync
 					</button>
 				) : null}
-				{isCommitted && isAssigningPm ? (
+				{isCommitted && isAssigner ? (
 					<button type="button" className={buttonClass.secondary} onClick={() => setModal("reschedule")}>
 						Reschedule
 					</button>

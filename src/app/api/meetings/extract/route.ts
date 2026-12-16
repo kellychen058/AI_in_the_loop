@@ -1,6 +1,7 @@
 import { defaultDraftDeadline, EMPTY_INPUT_MESSAGE, extractTasksFromNotes } from "@/lib/ai/extract";
+import { authorize } from "@/lib/auth";
 import { readDb, updateDb } from "@/lib/store";
-import { isPm } from "@/lib/taskRoles";
+import { canPropose } from "@/lib/taskRoles";
 import type { AuditLogEntry, MeetingSession, Task } from "@/lib/types";
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
@@ -12,6 +13,8 @@ function badRequest(code: string, message: string) {
 }
 
 export async function POST(request: Request) {
+	const session = await authorize(request);
+	if (session instanceof Response) return session;
 	let body: Record<string, unknown>;
 	try {
 		const parsed: unknown = await request.json();
@@ -25,7 +28,7 @@ export async function POST(request: Request) {
 		return badRequest("EMPTY_INPUT", EMPTY_INPUT_MESSAGE);
 	}
 	const title = typeof body.title === "string" ? body.title.trim() : "";
-	const actorId = typeof body.actorId === "string" ? body.actorId : "";
+	const actorId = session.id ?? (typeof body.actorId === "string" ? body.actorId : "");
 
 	try {
 		const db = await readDb();
@@ -33,7 +36,7 @@ export async function POST(request: Request) {
 		if (!actor) {
 			return badRequest("UNKNOWN_ACTOR", "actorId must match a team member.");
 		}
-		if (!isPm(actor)) {
+		if (!canPropose(actor)) {
 			return NextResponse.json({ code: "PM_ONLY", message: "Only a PM can extract tasks from meeting notes." }, { status: 403 });
 		}
 

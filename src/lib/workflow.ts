@@ -4,7 +4,7 @@ import { findOverlappingEvent, getBookedEvents, isSignedButUnbooked, planWorkBlo
 import { CHECK_IN_MAX_LENGTH, checkInDaysLabel, computeCheckInRequestedAt, isCheckInDaysBefore } from "./checkIn";
 import { checkRejectedReproposal } from "./rejectionGuard";
 import { readDb, updateDb } from "./store";
-import { getAssignerId, isPm } from "./taskRoles";
+import { canPropose, getAssignerId } from "./taskRoles";
 import type { AffectedDependentTask, AppDatabase, AuditLogEntry, CheckInDaysBefore, ProposedBlock, RejectionRecord, Task, TaskProposal, TaskStatus, TeamMember, WorkloadBreakdown } from "./types";
 import { calculateMemberWorkload, findAffectedDependentTasks } from "./workload";
 
@@ -77,14 +77,15 @@ function requireHours(value: unknown, field: string): number {
 function requireMember(db: AppDatabase, id: unknown, field: string): TeamMember {
 	const memberId = requireText(id, field);
 	const member = db.members.find(m => m.id === memberId);
-	if (!member) throw badInput(`Unknown team member "${memberId}" for "${field}".`);
+	if (!member || member.removed) throw badInput(`Unknown team member "${memberId}" for "${field}".`);
 	return member;
 }
 
-function requirePm(member: TeamMember, operation: string): void {
-	if (!isPm(member)) {
+function requireProposer(member: TeamMember, operation: string, task?: Task): void {
+	if (!canPropose(member)) {
 		throw new WorkflowError(403, "PM_ONLY", `Only a PM can ${operation}.`);
 	}
+	if (task && getAssignerId(task) !== member.id) throw new WorkflowError(403, "NOT_ASSIGNER", `Only the assigner can ${operation}.`);
 }
 
 function optionalCheckInDays(value: unknown): CheckInDaysBefore | null | undefined {
@@ -235,7 +236,7 @@ export async function createDraftTask(params: {
 	await updateDb(db => {
 		const now = params.now ?? new Date().toISOString();
 		const actor = requireMember(db, params.actorId, "actorId");
-		requirePm(actor, "create tasks");
+		requireProposer(actor, "create tasks");
 		const checkInDaysBefore = optionalCheckInDays(params.checkInDaysBefore);
 		const id = `task-${randomUUID()}`;
 		const task: Task = {
@@ -292,10 +293,8 @@ export async function updateDraftTask(params: {
 }): Promise<Task> {
 	let updated: Task | undefined;
 	await updateDb(db => {
-		if (params.actorId !== undefined) {
-			requirePm(requireMember(db, params.actorId, "actorId"), "edit tasks");
-		}
 		const task = requireTask(db, requireText(params.taskId, "id"));
+		if (params.actorId !== undefined) requireProposer(requireMember(db, params.actorId, "actorId"), "edit tasks", task);
 		requireStatus(task, ["draft"], "edit");
 		if (params.expectedUpdatedAt && task.updatedAt !== params.expectedUpdatedAt) {
 			throw new WorkflowError(409, "STALE_DRAFT", "Draft changed in another session; review latest terms before saving.", { latestTask: structuredClone(task) });
@@ -329,8 +328,8 @@ export async function updateDraftTask(params: {
 export async function deleteDraftTask(params: { taskId: string; actorId?: string; now?: string; dbPath?: string }): Promise<void> {
 	await updateDb(db => {
 		const actor = params.actorId === undefined ? undefined : requireMember(db, params.actorId, "actorId");
-		if (actor) requirePm(actor, "delete tasks");
 		const task = requireTask(db, requireText(params.taskId, "id"));
+		if (actor) requireProposer(actor, "delete tasks", task);
 		requireStatus(task, ["draft", "rejected"], "delete");
 		if (task.calendarEventIds.length > 0) {
 			throw new WorkflowError(409, "HAS_LIVE_BOOKING", "This task still has live calendar blocks from a confirmed version and cannot be deleted directly.");
@@ -381,7 +380,7 @@ export async function proposeTask(params: {
 			throw new WorkflowError(409, "STALE_DRAFT", "Task changed in another session; review latest terms before submitting.", { latestTask: structuredClone(task) });
 		}
 		const actor = requireMember(db, params.actorId, "actorId");
-		requirePm(actor, "assign tasks");
+		requireProposer(actor, "assign tasks", task);
 		const assignee = requireMember(db, params.assigneeId, "assigneeId");
 		const checkInDaysBefore = optionalCheckInDays(params.checkInDaysBefore);
 		if (actor.id === assignee.id) {
@@ -666,11 +665,7 @@ export async function rescheduleTask(params: {
 		const task = requireTask(db, params.taskId);
 		requireStatus(task, ["confirmed", "sync_failed"], "reschedule");
 		const actor = requireMember(db, params.actorId, "actorId");
-		requirePm(actor, "reschedule tasks");
-		const assignerId = getAssignerId(task);
-		if (actor.id !== assignerId) {
-			throw new WorkflowError(403, "NOT_ASSIGNER", `Only the assigner (${memberName(db, assignerId)}) can reschedule this task.`);
-		}
+		requireProposer(actor, "reschedule tasks", task);
 		const previous = task.currentProposal;
 		const assignee = params.newAssigneeId === undefined ? requireMember(db, previous.assigneeId, "assigneeId") : requireMember(db, params.newAssigneeId, "newAssigneeId");
 		if (assignee.id === actor.id) {
@@ -723,10 +718,7 @@ function requireCheckInTask(db: AppDatabase, taskId: string, actorId: string, ro
 	const task = requireTask(db, taskId);
 	const actor = requireMember(db, actorId, "actorId");
 	if (role === "assigner") {
-		requirePm(actor, "manage progress check-ins");
-		if (actor.id !== getAssignerId(task)) {
-			throw new WorkflowError(403, "NOT_ASSIGNER", "Only the assigning PM can manage this check-in.");
-		}
+		requireProposer(actor, "manage progress check-ins", task);
 	} else if (actor.id !== task.currentProposal.assigneeId) {
 		throw new WorkflowError(403, "NOT_ASSIGNEE", "Only the assignee can report progress.");
 	}

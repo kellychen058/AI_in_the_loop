@@ -1,6 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { createSeedDatabase } from "./seed";
+import { readTeam, teamMode, updateTeam } from "./teamStore";
 import type { AppDatabase } from "./types";
 
 export const DEFAULT_DB_PATH = path.join(process.cwd(), "data", "db.json");
@@ -59,6 +60,7 @@ async function readOrSeedUnlocked(targetPath: string): Promise<AppDatabase> {
  * Reads the local JSON database, auto-creating `data/` and auto-seeding if missing.
  */
 export async function readDb(dbPath?: string): Promise<AppDatabase> {
+	if (!dbPath && teamMode()) return readTeam();
 	const targetPath = resolveDbPath(dbPath);
 	try {
 		const raw = await fs.readFile(targetPath, "utf8");
@@ -76,6 +78,7 @@ export async function readDb(dbPath?: string): Promise<AppDatabase> {
  * Atomically writes the full database snapshot via a temp file + rename.
  */
 export async function writeDb(db: AppDatabase, dbPath?: string): Promise<void> {
+	if (!dbPath && teamMode()) throw new Error("Direct writes disabled.");
 	const targetPath = resolveDbPath(dbPath);
 	await enqueue(targetPath, () => atomicWriteJson(targetPath, db));
 }
@@ -85,6 +88,7 @@ export async function writeDb(db: AppDatabase, dbPath?: string): Promise<void> {
  * The updater may mutate `db` in place (returning `void`) or return a replacement `AppDatabase`.
  */
 export async function updateDb(updater: (db: AppDatabase) => AppDatabase | void | Promise<AppDatabase | void>, dbPath?: string): Promise<AppDatabase> {
+	if (!dbPath && teamMode()) return updateTeam(updater);
 	const targetPath = resolveDbPath(dbPath);
 	return enqueue(targetPath, async () => {
 		const current = await readOrSeedUnlocked(targetPath);
@@ -99,6 +103,7 @@ export async function updateDb(updater: (db: AppDatabase) => AppDatabase | void 
  * Resets the database back to a fresh seed snapshot anchored to the active workweek.
  */
 export async function resetDb(dbPath?: string, referenceDate?: Date): Promise<AppDatabase> {
+	if (!dbPath && teamMode()) throw new Error("Demo reset disabled.");
 	const targetPath = resolveDbPath(dbPath);
 	return enqueue(targetPath, async () => {
 		const seeded = createSeedDatabase(referenceDate);

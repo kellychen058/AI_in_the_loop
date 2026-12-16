@@ -1,15 +1,18 @@
+import { authorize } from "@/lib/auth";
 import type { CheckInDaysBefore } from "@/lib/types";
 import { proposeTask, readJsonBody, runWorkflowRoute } from "@/lib/workflow";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+	const session = await authorize(request);
+	if (session instanceof Response) return session;
 	const { id } = await params;
 	return runWorkflowRoute(async () => {
 		const body = await readJsonBody(request);
 		return proposeTask({
 			taskId: id,
-			actorId: body.actorId as string,
+			actorId: session.id ?? (body.actorId as string),
 			expectedUpdatedAt: typeof body.expectedUpdatedAt === "string" ? body.expectedUpdatedAt : undefined,
 			assigneeId: body.assigneeId as string,
 			deadline: body.deadline as string,

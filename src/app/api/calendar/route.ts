@@ -1,5 +1,7 @@
+import { authorize } from "@/lib/auth";
 import { planWorkBlocks } from "@/lib/calendar/scheduler";
 import { readDb, updateDb } from "@/lib/store";
+import { teamMode } from "@/lib/teamStore";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +20,8 @@ function parseTime(value: string | null): number | null | undefined {
 }
 
 export async function GET(request: Request) {
+	const session = await authorize(request);
+	if (session instanceof Response) return session;
 	const { searchParams } = new URL(request.url);
 	const memberId = searchParams.get("memberId");
 	const startMs = parseTime(searchParams.get("start"));
@@ -45,6 +49,7 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+	if (teamMode()) return new Response(null, { status: 404 });
 	const body = (await request.json().catch(() => null)) as {
 		simulateCalendarFailure?: unknown;
 	} | null;
@@ -64,6 +69,8 @@ export async function PATCH(request: Request) {
 }
 
 export async function POST(request: Request) {
+	const session = await authorize(request);
+	if (session instanceof Response) return session;
 	const body = (await request.json().catch(() => null)) as {
 		memberId?: unknown;
 		estimatedHours?: unknown;

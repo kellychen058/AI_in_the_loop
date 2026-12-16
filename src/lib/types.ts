@@ -4,6 +4,8 @@ export interface TeamMember {
 	id: string;
 	name: string;
 	role: Role;
+	githubLogin?: string;
+	removed?: boolean;
 	weeklyHours: number;
 	workdayStartHour: number;
 	workdayEndHour: number;

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertIcon, FlaskIcon, RefreshIcon } from "./Icons";
+import { TeamAccess } from "./TeamAccess";
 
 const NAV_ITEMS = [
 	{ href: "/", label: "Desk", match: (p: string) => p === "/" || p.startsWith("/inbox") },
@@ -22,7 +23,7 @@ const ROLE_LABELS: Record<Role, string> = {
 
 export function AppHeader() {
 	const pathname = usePathname();
-	const { db, currentUser, members, activeMemberId, setActiveMemberId, refreshDb, resetDemo, toggleSimulateFailure, isResetting, isTogglingOutage } = usePersona();
+	const { db, session, currentUser, members, activeMemberId, setActiveMemberId, refreshDb, resetDemo, toggleSimulateFailure, isResetting, isTogglingOutage } = usePersona();
 	const [labOpen, setLabOpen] = useState(false);
 	const labRef = useRef<HTMLDivElement>(null);
 
@@ -106,98 +107,102 @@ export function AppHeader() {
 						</nav>
 					</div>
 
-					<div className="flex flex-wrap items-center gap-2">
-						{/* Instant 1-Click Persona Strip */}
-						<div role="group" aria-label="Switch active persona" className="inline-flex items-center gap-0.5 rounded-full border border-[#E5E2DC] bg-[#F7F6F2] p-0.5">
-							{members.map(member => {
-								const active = member.id === activeMemberId;
-								const count = actionCounts.get(member.id) ?? 0;
-								const first = member.name.split(" ")[0];
-								return (
-									<button
-										key={member.id}
-										type="button"
-										onClick={() => setActiveMemberId(member.id)}
-										title={`${member.name} (${ROLE_LABELS[member.role]}) — ${count} item${count === 1 ? "" : "s"} needing action`}
-										aria-pressed={active}
-										className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
-											active ? "bg-[#111827] text-white shadow-sm" : "text-[#57534E] hover:text-[#111827]"
-										}`}
-									>
-										<span>{first}</span>
-										{count > 0 ? (
-											<span className={`rounded-full px-1.5 font-mono text-[10px] font-bold leading-4 tabular-nums ${active ? "bg-white text-[#111827]" : "bg-[#BE123C] text-white"}`}>{count}</span>
-										) : null}
-									</button>
-								);
-							})}
-						</div>
-
-						{/* Quarantined Demo Lab Popover */}
-						<div className="relative" ref={labRef}>
-							<button
-								type="button"
-								aria-expanded={labOpen}
-								aria-haspopup="dialog"
-								onClick={() => setLabOpen(v => !v)}
-								className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-									simulateFailure ? "border-[#BE123C] bg-[#FFF1F2] text-[#BE123C]" : "border-[#D1CCC2] bg-white text-[#111827] hover:bg-[#F7F6F2]"
-								}`}
-							>
-								<FlaskIcon className="h-3.5 w-3.5" />
-								<span className="hidden sm:inline">Demo Lab</span>
-							</button>
-
-							{labOpen ? (
-								<div role="dialog" aria-label="Demo Lab controls" className="absolute right-0 mt-2 w-72 rounded-xl border border-[#D1CCC2] bg-white p-3.5 shadow-xl">
-									<div className="flex items-center justify-between border-b border-[#E5E2DC] pb-2">
-										<span className="text-xs font-bold uppercase tracking-wider text-[#57534E]">Demo Lab</span>
-										<button type="button" onClick={() => void refreshDb()} className="inline-flex items-center gap-1 text-[11px] font-medium text-[#57534E] hover:text-[#111827]">
-											<RefreshIcon className="h-3 w-3" />
-											Sync now
+					{session ? (
+						<TeamAccess />
+					) : (
+						<div className="flex flex-wrap items-center gap-2">
+							{/* Instant 1-Click Persona Strip */}
+							<div role="group" aria-label="Switch active persona" className="inline-flex items-center gap-0.5 rounded-full border border-[#E5E2DC] bg-[#F7F6F2] p-0.5">
+								{members.map(member => {
+									const active = member.id === activeMemberId;
+									const count = actionCounts.get(member.id) ?? 0;
+									const first = member.name.split(" ")[0];
+									return (
+										<button
+											key={member.id}
+											type="button"
+											onClick={() => setActiveMemberId(member.id)}
+											title={`${member.name} (${ROLE_LABELS[member.role]}) — ${count} item${count === 1 ? "" : "s"} needing action`}
+											aria-pressed={active}
+											className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
+												active ? "bg-[#111827] text-white shadow-sm" : "text-[#57534E] hover:text-[#111827]"
+											}`}
+										>
+											<span>{first}</span>
+											{count > 0 ? (
+												<span className={`rounded-full px-1.5 font-mono text-[10px] font-bold leading-4 tabular-nums ${active ? "bg-white text-[#111827]" : "bg-[#BE123C] text-white"}`}>{count}</span>
+											) : null}
 										</button>
-									</div>
+									);
+								})}
+							</div>
 
-									<div className="mt-3 space-y-3 text-xs">
-										<div className="flex items-start justify-between gap-3">
-											<div>
-												<p className="font-semibold text-[#111827]">Simulate Calendar Outage</p>
-												<p className="mt-0.5 text-[11px] text-[#57534E]">Confirmations succeed as mutual agreements, then fail calendar write so you can test Retry.</p>
+							{/* Quarantined Demo Lab Popover */}
+							<div className="relative" ref={labRef}>
+								<button
+									type="button"
+									aria-expanded={labOpen}
+									aria-haspopup="dialog"
+									onClick={() => setLabOpen(v => !v)}
+									className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+										simulateFailure ? "border-[#BE123C] bg-[#FFF1F2] text-[#BE123C]" : "border-[#D1CCC2] bg-white text-[#111827] hover:bg-[#F7F6F2]"
+									}`}
+								>
+									<FlaskIcon className="h-3.5 w-3.5" />
+									<span className="hidden sm:inline">Demo Lab</span>
+								</button>
+
+								{labOpen ? (
+									<div role="dialog" aria-label="Demo Lab controls" className="absolute right-0 mt-2 w-72 rounded-xl border border-[#D1CCC2] bg-white p-3.5 shadow-xl">
+										<div className="flex items-center justify-between border-b border-[#E5E2DC] pb-2">
+											<span className="text-xs font-bold uppercase tracking-wider text-[#57534E]">Demo Lab</span>
+											<button type="button" onClick={() => void refreshDb()} className="inline-flex items-center gap-1 text-[11px] font-medium text-[#57534E] hover:text-[#111827]">
+												<RefreshIcon className="h-3 w-3" />
+												Sync now
+											</button>
+										</div>
+
+										<div className="mt-3 space-y-3 text-xs">
+											<div className="flex items-start justify-between gap-3">
+												<div>
+													<p className="font-semibold text-[#111827]">Simulate Calendar Outage</p>
+													<p className="mt-0.5 text-[11px] text-[#57534E]">Confirmations succeed as mutual agreements, then fail calendar write so you can test Retry.</p>
+												</div>
+												<button
+													type="button"
+													role="switch"
+													aria-checked={simulateFailure}
+													disabled={isTogglingOutage || !db}
+													onClick={() => void toggleSimulateFailure()}
+													className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[10px] font-bold transition-colors ${
+														simulateFailure ? "bg-[#BE123C] text-white" : "border border-[#D1CCC2] bg-[#F7F6F2] text-[#57534E]"
+													}`}
+												>
+													{simulateFailure ? "ON" : "OFF"}
+												</button>
 											</div>
-											<button
-												type="button"
-												role="switch"
-												aria-checked={simulateFailure}
-												disabled={isTogglingOutage || !db}
-												onClick={() => void toggleSimulateFailure()}
-												className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[10px] font-bold transition-colors ${
-													simulateFailure ? "bg-[#BE123C] text-white" : "border border-[#D1CCC2] bg-[#F7F6F2] text-[#57534E]"
-												}`}
-											>
-												{simulateFailure ? "ON" : "OFF"}
-											</button>
-										</div>
 
-										<div className="border-t border-[#E5E2DC] pt-3">
-											<p className="font-semibold text-[#111827]">Reset Seeded Workweek</p>
-											<p className="mt-0.5 text-[11px] text-[#57534E]">Restores clean Mon–Fri data, Carol’s Payment API decline, and seeded tasks.</p>
-											<button
-												type="button"
-												onClick={async () => {
-													await resetDemo();
-													setLabOpen(false);
-												}}
-												disabled={isResetting}
-												className="mt-2 w-full rounded-lg border border-[#D1CCC2] bg-[#F7F6F2] px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#ECEAE4] disabled:opacity-50"
-											>
-												{isResetting ? "Resetting…" : "Reset Demo Data"}
-											</button>
+											<div className="border-t border-[#E5E2DC] pt-3">
+												<p className="font-semibold text-[#111827]">Reset Seeded Workweek</p>
+												<p className="mt-0.5 text-[11px] text-[#57534E]">Restores clean Mon–Fri data, Carol’s Payment API decline, and seeded tasks.</p>
+												<button
+													type="button"
+													onClick={async () => {
+														await resetDemo();
+														setLabOpen(false);
+													}}
+													disabled={isResetting}
+													className="mt-2 w-full rounded-lg border border-[#D1CCC2] bg-[#F7F6F2] px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#ECEAE4] disabled:opacity-50"
+												>
+													{isResetting ? "Resetting…" : "Reset Demo Data"}
+												</button>
+											</div>
 										</div>
 									</div>
-								</div>
-							) : null}
+								) : null}
+							</div>
 						</div>
-					</div>
+					)}
 				</div>
 			</header>
 		</div>
