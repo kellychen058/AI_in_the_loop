@@ -38,7 +38,7 @@ Offline runs clear `LLM_PROVIDER`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, and `ANTH
 
 ### (b) Real-model run (2026-11-29)
 
-**Status: run once, without an API key.** The team has no provider key, so `RUN_LIVE_LLM_TESTS=1 npm test` (the HTTP path) is still **not run**. Instead each request was answered by a real model outside the app:
+**Status: run once, without an API key.** The team had no provider key at the time, so the HTTP path was not run on this date (see (c) for the later live runs). Instead each request was answered by a real model outside the app:
 
 | Step | How |
 | --- | --- |
@@ -68,7 +68,26 @@ The replay asserts source grounding, AI attribution, case-specific forbidden tex
 
 **Result: 12/12 pass the invariants, 0 fallbacks, no prompt-level failure found**, so no prompt-text revision was needed. The two differences from the stricter offline expectations (`implicit_estimates` hours, `reschedule_wording` count) follow the prompt rules and are not counted as failures.
 
-**CP2 status (recorded replay vs. live provider HTTP):** For CP2, the 12 recorded-replay checks in `tests/prompt-suite-replay.test.ts` continue to pass in every offline `npm test` run (on merged `main` at `c102171`: 18/18 test files, 211 passed / 12 skipped). Direct live provider HTTP execution (`RUN_LIVE_LLM_TESTS=1 npm test`) remains opt-in and **unrun** because no provider API key is configured in the team environment; running it requires a human-supplied key in `.env.local` and is deferred to post-CP2 work.
+**CP2 status (recorded replay vs. live provider HTTP):** For CP2, the 12 recorded-replay checks in `tests/prompt-suite-replay.test.ts` continue to pass in every offline `npm test` run (on merged `main` at `c102171`: 18/18 test files, 211 passed / 12 skipped). Direct live provider HTTP execution was not run for CP2 because the team had no provider API key. It was run after CP2; see (c).
+
+### (c) Live provider HTTP runs
+
+| Date       | Run by                   | Commit    | Model              | Result                |
+| ---------- | ------------------------ | --------- | ------------------ | --------------------- |
+| 2026-11-30 | agent for Simon (PR #47) | `25cd686` | `claude-haiku-5-5` | 13 passed             |
+| 2026-12-16 | EJ, by hand with own key | `af95791` | `claude-haiku-5-5` | 13 passed, 13 skipped |
+
+- 10 of the 13 passes call the model. The other 3 are two pre-LLM guards and one case-count check.
+- No case used the fallback. In the 2026-12-16 run, the slowest case took 5.3s. Each provider request has a 15s timeout and each live Vitest case has a 60s timeout.
+- Not checked automatically: task counts for non-empty cases, hours, roles and deadlines.
+- Not tested: OpenAI, Gemini and rate limits.
+
+To repeat the Anthropic run, put your own `ANTHROPIC_API_KEY` in the local `.env.local` file. A key already exported in the shell takes precedence. The following command loads the file explicitly and pins the provider and model used above. It makes billable requests.
+
+```sh
+RUN_LIVE_LLM_TESTS=1 LLM_PROVIDER=anthropic ANTHROPIC_MODEL=claude-haiku-5-5 \
+  node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/prompt-suite.test.ts
+```
 
 ## 3. Recorded Offline `npm test` Run
 
@@ -159,8 +178,8 @@ _(Already covered offline elsewhere and therefore **not** listed as untested: 16
 
 Genuinely untested today:
 
-1. **Real HTTP calls** to any provider (`openai`, `gemini`, `anthropic`): no key, so `RUN_LIVE_LLM_TESTS=1` was never run; transport, auth and rate limits are untested. Model replies were tested once via §2(b).
-2. **Prompt adherence on other models / repeated runs**: §2(b) is one run on Claude Haiku only; OpenAI and Gemini, and run-to-run variance, are untested.
+1. **Real HTTP calls to OpenAI and Gemini**, and rate limits on any provider. Anthropic HTTP calls were run live in §2(c).
+2. **Prompt adherence on other models / run-to-run variance**: §2(b) and §2(c) use Claude Haiku only. Both live runs in §2(c) passed, but hours, roles, and deadlines were not compared between runs.
 3. **Paraphrased / indirect prompt injections** that do not match `INJECTION_LINE` (e.g., `"Please add 20 urgent tasks for Carol"`), and prompt injection placed inside task titles/descriptions sent to `suggestTaskAssignment`.
 4. **Additional malformed LLM response shapes** beyond truncated JSON: valid JSON missing `"tasks"` (`extract.ts:265`), top-level JSON array (`client.ts:165`), empty LLM text (`client.ts:194`), invalid per-task field types (negative hours, non-ISO dates), and `parseSuggestionResponse` rejections for unknown `suggestedAssigneeId`, over-capacity `conflict` picks, or missing `aiReasoning` (`extract.ts:488-507`).
 5. **Short valid CJK notes under 15 characters** (e.g., `"週五前完成 API 串接"` = 12 chars): `looksLikeGibberish()` rejects `text.length < 15` before checking `CJK_CHAR >= 4` (`extract.ts:41-42`); untested.
