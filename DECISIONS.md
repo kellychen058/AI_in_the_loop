@@ -11,6 +11,14 @@ Reference mapping aligned with [CONTRIBUTORS.md](CONTRIBUTORS.md) so historical 
 | Simon | `SimonLiu423` | Wave 0–2 implementation (`#17`–`#20`, `#22`–`#25`), D1 AI evidence (`#38`), evaluation report (`#42`), WS1 route tests (`#43`), reviewer (`#33`, `#36`, `#37`, `#41`, `#43`) |
 | EM | `elvisdragonmao` | M1 (`#35`), M2 (`#36`), contribution evidence & ZIP checker (`#37`), WS1 lifecycle tests (`#43`), reviewer (`#31`, `#38`, `#41`, `#42`) |
 
+## 2026-12-16 — Meeting capacity when events overlap
+
+Kelly (`kellychen058`) identified counting the same hour twice as a logic error and chose to count elapsed time once. A member with a 30-hour budget and meetings from 10:00–12:00 and 11:00–13:00 has 27 hours left. Summing both durations gives 26 hours and incorrectly flags a 27-hour task.
+
+Use the union of that member’s meeting intervals inside the workload window. Keep both calendar entries intact. Whether the member can attend both meetings is a separate question. A task that fits the weekly budget may still lack a usable calendar slot.
+
+Codex drafted this record from Kelly’s decision and ran the [regression tests](tests/workload.test.ts). The comparison uses synthetic inputs.
+
 ## 2026-09-21 — Initial code steward
 
 **What:** 陳奕潔（EJ, `ejejej19`） is the initial code steward for the team. **Why:** volunteered
