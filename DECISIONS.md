@@ -210,3 +210,20 @@ Review records below are tied to the exact commits reviewed by Simon (`SimonLiu4
 | [#39](https://github.com/kellychen058/AI_in_the_loop/pull/39) (`af6ded9`) & [#34](https://github.com/kellychen058/AI_in_the_loop/pull/34) (`c102171`) | CP2 merge-day stewardship: merged Kelly's design & user-testing evidence package (`#39`, `af6ded9`) and authored/updated the merge dependency plan, conflict resolution log, and post-integration verification record (`#34`, merged `c102171` after Kelly's re-review). | Merged (`af6ded9`, `c102171`) |
 
 **Honest note on non-substantive review:** EJ's approval on [#30](https://github.com/kellychen058/AI_in_the_loop/pull/30#pullrequestreview-6051036383) (PR template & AI guideline update) had an empty review body and is therefore **not** counted toward EJ's substantive review tally; EJ's three substantive approvals (`#17`, `#23`, `#24`) satisfy the CP2 steward review requirement independently.
+
+## 2026-12-16 — Phase 3 decisions (recorded by EJ)
+
+**Recorded:** 2026-12-16. Drafted with Claude from the merged PRs. Codex checked the retry and acceptance rules against the implementation. See [PR #55](https://github.com/kellychen058/AI_in_the_loop/pull/55) for review history.
+
+| Decision | What we chose | Why | Rejected / trade-off |
+| --- | --- | --- | --- |
+| Anthropic requests ([#47](https://github.com/kellychen058/AI_in_the_loop/pull/47)) | Stop sending `temperature`; live tests fail if the app falls back | `claude-haiku-5-5` returned HTTP 400, and the old tests still passed on the fallback | Replies may vary more between runs |
+| Repo cleanup and tooling ([#49](https://github.com/kellychen058/AI_in_the_loop/pull/49)) | pnpm, Prettier, ESLint and a CI check; remove CP2 raw output | Make the app and course evidence easier to find | CI does not run tests; the ZIP checker was removed |
+| Overdue tasks ([#50](https://github.com/kellychen058/AI_in_the_loop/pull/50)) | Tasks past their deadline no longer use capacity | They blocked capacity forever; matches our 2026-10-23 definition | Overdue but unfinished work counts as 0h, because we have no "completed" status |
+| Slot conflicts ([#51](https://github.com/kellychen058/AI_in_the_loop/pull/51)) | New proposals avoid other open proposals; if slots must be shared, the first signature gets them | Two proposals could be booked into the same slot | Not chosen: moving signed blocks silently, or letting an unsigned proposal block all other work |
+| Partial placement ([#51](https://github.com/kellychen058/AI_in_the_loop/pull/51)) | The responder (assignee or assigner, depending on the proposal) can accept a partial booking. The ledger records the shortfall. Zero-fit proposals are rejected. | The final choice stays with a person | Not chosen: refusing every partial fit |
+| Calendar retry ([#51](https://github.com/kellychen058/AI_in_the_loop/pull/51), EM) | Discard a retry result if the proposal changed meanwhile | An unsigned version could become `confirmed` | Refresh to check the current status. Retry only if it is still `sync_failed`. |
+
+**Live model check:** With `claude-haiku-5-5`, 13 tests passed on 2026-11-30 (`25cd686`) and 13 passed with 13 skipped on 2026-12-16 (`af95791`). See [prompt results](docs/prompt-suite-results.md) §2(c).
+
+**Still open:** Should an increase in available hours caused by a task becoming overdue allow a previously declined assignment to be proposed again without an override reason? The current guard allows this if available hours exceed the recorded rejection snapshot.
