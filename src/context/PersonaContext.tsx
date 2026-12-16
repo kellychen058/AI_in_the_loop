@@ -9,6 +9,7 @@ const DEFAULT_MEMBER_ID = "alice";
 const POLL_INTERVAL_MS = 3000;
 
 export interface PersonaContextValue {
+	session?: { id: string; admin: boolean } | null;
 	db: AppDatabase | null;
 	loading: boolean;
 	error: string | null;
@@ -34,7 +35,7 @@ function broadcastDbBump() {
 	}
 }
 
-export function PersonaProvider({ children }: { children: React.ReactNode }) {
+export function PersonaProvider({ children, session }: { children: React.ReactNode; session: PersonaContextValue["session"] }) {
 	const [db, setDb] = useState<AppDatabase | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -47,6 +48,7 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
 	// Per-tab persona independence: sessionStorage keeps each tab on its own persona for 2-tab demos,
 	// seeded from localStorage on first open.
 	useEffect(() => {
+		if (session) return;
 		try {
 			const fromTab = window.sessionStorage.getItem(STORAGE_KEY);
 			const fromLocal = window.localStorage.getItem(STORAGE_KEY);
@@ -58,7 +60,7 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
 		} catch {
 			// Ignore storage failures.
 		}
-	}, []);
+	}, [session]);
 
 	const setActiveMemberId = useCallback((memberId: string) => {
 		setActiveMemberIdState(memberId);
@@ -70,26 +72,33 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
 		}
 	}, []);
 
-	const refreshDb = useCallback(async (options?: { broadcast?: boolean }) => {
-		const seq = ++stateSeqRef.current;
-		try {
-			const response = await fetch("/api/state", { cache: "no-store" });
-			if (!response.ok) {
-				throw new Error(`State request failed (${response.status})`);
+	const refreshDb = useCallback(
+		async (options?: { broadcast?: boolean }) => {
+			const seq = ++stateSeqRef.current;
+			try {
+				const response = await fetch("/api/state", { cache: "no-store" });
+				if (session && (response.status === 401 || (response.ok && response.headers.get("X-Member-Id") !== session.id))) {
+					window.location.reload();
+					return;
+				}
+				if (!response.ok) {
+					throw new Error(`State request failed (${response.status})`);
+				}
+				const data = (await response.json()) as AppDatabase;
+				if (seq < stateSeqRef.current) return;
+				setDb(data);
+				setError(null);
+				setLastSyncedAt(new Date().toISOString());
+				if (options?.broadcast) broadcastDbBump();
+			} catch (err) {
+				if (seq < stateSeqRef.current) return;
+				setError(err instanceof Error ? err.message : "Unable to fetch state");
+			} finally {
+				if (seq === stateSeqRef.current) setLoading(false);
 			}
-			const data = (await response.json()) as AppDatabase;
-			if (seq < stateSeqRef.current) return;
-			setDb(data);
-			setError(null);
-			setLastSyncedAt(new Date().toISOString());
-			if (options?.broadcast) broadcastDbBump();
-		} catch (err) {
-			if (seq < stateSeqRef.current) return;
-			setError(err instanceof Error ? err.message : "Unable to fetch state");
-		} finally {
-			if (seq === stateSeqRef.current) setLoading(false);
-		}
-	}, []);
+		},
+		[session]
+	);
 
 	const resetDemo = useCallback(async () => {
 		setIsResetting(true);
@@ -161,12 +170,14 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
 	const members = useMemo(() => db?.members ?? [], [db]);
 
 	const currentUser = useMemo(() => {
+		if (session) return members.find(m => m.id === session.id && !m.removed) ?? null;
 		if (members.length === 0) return null;
 		return members.find(member => member.id === activeMemberId) ?? members[0];
-	}, [members, activeMemberId]);
+	}, [session, members, activeMemberId]);
 
 	const value = useMemo<PersonaContextValue>(
 		() => ({
+			session,
 			db,
 			loading,
 			error,
@@ -181,7 +192,7 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
 			isTogglingOutage,
 			lastSyncedAt
 		}),
-		[db, loading, error, currentUser, activeMemberId, members, setActiveMemberId, refreshDb, resetDemo, toggleSimulateFailure, isResetting, isTogglingOutage, lastSyncedAt]
+		[session, db, loading, error, currentUser, activeMemberId, members, setActiveMemberId, refreshDb, resetDemo, toggleSimulateFailure, isResetting, isTogglingOutage, lastSyncedAt]
 	);
 
 	return <PersonaContext.Provider value={value}>{children}</PersonaContext.Provider>;

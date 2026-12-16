@@ -15,13 +15,13 @@ export function CheckInPanel({
 	task,
 	members,
 	currentUserId,
-	isAssigningPm,
+	isAssigner,
 	onDone
 }: {
 	task: Task;
 	members: TeamMember[];
 	currentUserId: string;
-	isAssigningPm: boolean;
+	isAssigner: boolean;
 	onDone: (message: string, tone?: "success" | "error") => Promise<void>;
 }) {
 	const checkIn = task.progressCheckIn;
@@ -33,7 +33,7 @@ export function CheckInPanel({
 	const [busy, setBusy] = useState<CheckInAction | null>(null);
 	const [error, setError] = useState<string | null>(null);
 
-	if (!checkIn && !isAssigningPm) return null;
+	if (!checkIn && !isAssigner) return null;
 
 	async function post(action: CheckInAction, body: Record<string, unknown>, done: string) {
 		setBusy(action);
@@ -62,7 +62,7 @@ export function CheckInPanel({
 		<section className="space-y-2.5 rounded-lg border border-[#E5E2DC] bg-[#F7F6F2] p-3 text-xs" aria-label="Progress check-in">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="text-[11px] font-bold uppercase tracking-wider text-[#57534E]">Progress Check-in Pulse</p>
-				{isAssigningPm ? (
+				{isAssigner ? (
 					<div role="group" aria-label="Progress check-in schedule" className="inline-flex rounded-md border border-[#D1CCC2] bg-white p-0.5">
 						{([null, ...CHECK_IN_DAY_OPTIONS] as (CheckInDaysBefore | null)[]).map(days => {
 							const active = (task.checkInDaysBefore ?? null) === days;
@@ -96,7 +96,7 @@ export function CheckInPanel({
 
 			{checkIn && unanswered && status.state === "scheduled" ? (
 				<p className="text-[#57534E]">
-					{isAssignee ? "Your PM will ask" : `${assigneeName} will be asked`} for a one-sentence update on{" "}
+					{isAssignee ? "Your teammate will ask" : `${assigneeName} will be asked`} for a one-sentence update on{" "}
 					<strong className="font-mono text-[#111827] tabular-nums">{formatDateTime(checkIn.requestedAt)}</strong>.
 				</p>
 			) : null}
@@ -146,7 +146,7 @@ export function CheckInPanel({
 				</div>
 			) : null}
 
-			{isAssigningPm && status.needsPmAlert ? (
+			{isAssigner && status.needsPmAlert ? (
 				<div className="space-y-2 rounded-md border border-[#FDE68A] bg-[#FFFBEB] p-2.5 text-[#78350F]" role="alert">
 					<p className="font-semibold">
 						{assigneeName} has not reported progress for {elapsed} (≥12h). Send another reminder?
@@ -164,7 +164,7 @@ export function CheckInPanel({
 				</div>
 			) : null}
 
-			{isAssigningPm && checkIn && unanswered && !status.needsPmAlert ? (
+			{isAssigner && checkIn && unanswered && !status.needsPmAlert ? (
 				<div className="space-y-1.5 text-[#57534E]">
 					<p>
 						Requested <span className="font-mono tabular-nums">{formatDateTime(checkIn.requestedAt)}</span>

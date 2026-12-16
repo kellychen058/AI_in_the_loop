@@ -1,9 +1,11 @@
 import { resetDb } from "@/lib/store";
+import { teamMode } from "@/lib/teamStore";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
 export async function POST() {
+	if (teamMode()) return new Response(null, { status: 404 });
 	try {
 		const db = await resetDb();
 		return NextResponse.json(

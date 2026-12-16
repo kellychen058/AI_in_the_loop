@@ -1,4 +1,5 @@
 import { readDb, updateDb } from "@/lib/store";
+import { getAssignerId } from "@/lib/taskRoles";
 import type { CalendarEvent, ProposedBlock, Task } from "@/lib/types";
 import { randomUUID } from "node:crypto";
 
@@ -81,7 +82,7 @@ export function getCalendarAdapter(dbPath?: string): CalendarAdapter {
 	return new LocalCalendarAdapter(dbPath);
 }
 
-export type RetrySyncResult = { ok: true; task: Task } | { ok: false; status: 404 | 409 | 503; error: string; task?: Task };
+export type RetrySyncResult = { ok: true; task: Task } | { ok: false; status: 403 | 404 | 409 | 503; error: string; task?: Task };
 
 /**
  * Re-runs calendar sync for a `sync_failed` task using its confirmed proposal's blocks.
@@ -105,6 +106,7 @@ export async function retryTaskSync(params: { taskId: string; actorId?: string; 
 	}
 
 	const actorId = params.actorId ?? task.currentProposal.assigneeId;
+	if (actorId !== task.currentProposal.assigneeId && actorId !== getAssignerId(task)) return { ok: false, status: 403, error: "Only task participants can retry a sync." };
 	const blocks = task.currentProposal.proposedBlocks;
 
 	let outcome: { eventIds: string[] } | { error: string };

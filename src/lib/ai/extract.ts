@@ -452,7 +452,7 @@ export async function suggestTaskAssignment(params: {
 	const blockedIds = new Set(blockedRejections.map(rejection => rejection.rejectedAssigneeId));
 
 	const candidates: Candidate[] = db.members
-		.filter(member => member.id !== excludeMemberId)
+		.filter(member => !member.removed && member.id !== excludeMemberId)
 		.flatMap(member => {
 			const workload = workloadById.get(member.id);
 			return workload ? [{ member, workload, blocked: blockedIds.has(member.id) }] : [];

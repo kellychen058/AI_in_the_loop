@@ -1,3 +1,4 @@
+import { authorize } from "@/lib/auth";
 import { readDb } from "@/lib/store";
 import { checkAllMembersWorkload, findAffectedDependentTasks, parseWorkloadRequest } from "@/lib/workload";
 import { NextResponse } from "next/server";
@@ -10,6 +11,8 @@ export const dynamic = "force-dynamic";
  * Returns: { breakdowns: WorkloadBreakdown[], affectedDependents: AffectedDependentTask[] }
  */
 export async function POST(request: Request) {
+	const session = await authorize(request);
+	if (session instanceof Response) return session;
 	let body: unknown;
 	try {
 		body = await request.json();

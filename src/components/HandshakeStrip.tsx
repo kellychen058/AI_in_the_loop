@@ -63,7 +63,7 @@ export function HandshakeStrip({ task, members, draftAssigneeId }: { task: Task;
 			<div className="grid grid-cols-1 items-center gap-2 rounded-lg border border-[#E5E2DC] bg-[#F7F6F2] p-2.5 sm:grid-cols-[1fr_auto_1fr]">
 				{/* Assigner Signature Slot */}
 				<div className={`rounded-md border px-3 py-2 ${assignerSigned ? "border-[#A7F3D0] bg-[#ECFDF5]" : "border-[#E5E2DC] bg-white"}`}>
-					<p className="text-[10px] font-bold uppercase tracking-wider text-[#78716C]">Assigner (PM)</p>
+					<p className="text-[10px] font-bold uppercase tracking-wider text-[#78716C]">Assigner</p>
 					<div className="mt-0.5 flex items-center justify-between gap-2">
 						<span className="truncate text-xs font-bold text-[#111827]">{memberName(members, assignerId)}</span>
 						{assignerSigned ? (

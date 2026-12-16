@@ -1,3 +1,4 @@
+import { authorize } from "@/lib/auth";
 import { generateIcs } from "@/lib/calendar/ics";
 import { readDb } from "@/lib/store";
 import { NextResponse } from "next/server";
@@ -5,6 +6,8 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+	const session = await authorize(request);
+	if (session instanceof Response) return session;
 	const memberId = new URL(request.url).searchParams.get("memberId");
 
 	try {

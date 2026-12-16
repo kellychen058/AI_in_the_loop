@@ -215,6 +215,7 @@ describe("LocalCalendarAdapter & retry sync", () => {
 		await updateDb(current => {
 			current.settings.simulateCalendarFailure = false;
 		}, dbPath);
+		expect(await retryTaskSync({ taskId: "task-seed-oauth", actorId: "bob", dbPath })).toMatchObject({ ok: false, status: 403 });
 		const recovered = await retryTaskSync({ taskId: "task-seed-oauth", actorId: "alice", dbPath });
 		expect(recovered.ok).toBe(true);
 

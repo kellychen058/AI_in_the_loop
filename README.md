@@ -2,7 +2,9 @@
 
 Living Handshake helps small product teams turn meeting notes into task assignments that both people agree to. A PM reviews AI-assisted drafts, checks teammates' workload, and proposes an assignment. The assignee can accept, counter, or decline. Calendar work blocks are written only after both sides agree to the same proposal version; the Ledger records the decisions and prior rejections.
 
-This is a local course prototype for PMs, designers, and engineers. It includes four demo personas and a local calendar. You can run the complete workflow without an API key or external calendar account.
+**[Host a private team](docs/team.md)** with GitHub sign-in, admin-managed access, PostgreSQL and HTTPS. Everyone can propose work. The recipient must agree before booking.
+
+**Local demo** includes four personas and a local calendar. You can run the complete workflow without an API key or external calendar account.
 
 ## Requirements
 
@@ -34,14 +36,13 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000). Leave the terminal running. No `.env.local`, API key, login, database installation, or migration is needed for this demo. The first state request creates `data/db.json` with seed data for the current workweek. Stop the server with Ctrl+C.
 
-For a production-mode local run, stop the development server first:
+For a local build check, stop the development server first. Production builds use team mode. Use the [deployment guide](docs/team.md) to configure sign-in.
 
 ```bash
 pnpm build
-pnpm start
 ```
 
-If port 3000 is busy, use `pnpm dev --port 3001` or `pnpm start --port 3001` and open that port instead. Use the same hostname and port in both demo tabs.
+If port 3000 is busy, use `pnpm dev --port 3001` and open that port instead. Use the same hostname and port in both demo tabs.
 
 ## Walk through the two-person workflow
 
@@ -107,7 +108,7 @@ pnpm build
 
 The verified application revision below has **19 passing test files, 231 passing tests and 12 skipped opt-in live-model cases**. A skip here is expected and does not demonstrate live-provider compatibility. The recorded-reply suite replays saved model output; it is distinct from a live HTTP call. Tests use isolated temporary data or mocks and do not require the demo database.
 
-GitHub Actions runs installation, format, lint and type checks on PRs and pushes to `main`. It does not run the test suite or production build; run both locally before merging. `pnpm format` applies the project's formatting rules and `pnpm lint:fix` applies available lint fixes.
+GitHub Actions checks formatting, lint, types, tests with PostgreSQL and the Docker image build. `pnpm format` applies the project's formatting rules and `pnpm lint:fix` applies available lint fixes.
 
 ### Optional live-provider tests
 
@@ -143,7 +144,7 @@ Seed dates follow the server's current workweek. Existing data does not automati
 | --- | --- |
 | `pnpm` is missing or the version is wrong | Install pnpm 12.29.0 as shown above; confirm the selected Node.js installation and `pnpm --version`. |
 | Frozen-lockfile install fails | Confirm you are at the intended Git revision with matching `package.json` and `pnpm-lock.yaml`. Retry with network access; do not regenerate the lockfile just to bypass the check. |
-| Browser cannot connect | Keep `pnpm dev` or `pnpm start` running and use its printed port. `pnpm start` requires a successful `pnpm build` first. |
+| Browser cannot connect | Keep `pnpm dev` running and use its printed port. |
 | Changes do not appear in another tab | Wait about three seconds or use **Demo Lab → Sync now**. Both tabs must use the same server URL. Check the server terminal if the state request fails. |
 | Both tabs show the same person | Click Alice in the first tab and Bob in the second. New tabs can inherit the last persona, but each tab retains its own explicit choice. |
 | Calendar is empty or dates look old | Check the week selector and task deadline. Reset old demo data through Demo Lab to reseed the current workweek. |
@@ -180,10 +181,10 @@ The app uses Next.js App Router, React, TypeScript and Tailwind. There is no sep
 
 ## Known limits
 
-- Personas and actor IDs are for demonstrations. There is no login, verified identity, tenant isolation, or production authorization boundary. Run on a trusted local machine using sample data.
-- Calendar synchronization currently uses `LocalCalendarAdapter` and the JSON database. Google Calendar, Nextcloud and other external providers are not implemented.
+- Local demo mode trusts the persona selected by the browser. Run on a trusted local machine using sample data.
+- Calendar synchronization currently uses the built-in calendar. Google Calendar, Nextcloud and other external providers are not implemented.
 - Capacity and placement use simplified weekday work slots and local time. Holidays, leave, complex recurrence and cross-timezone planning are not modeled. Calendar slots and workload capacity are different checks; inspect both and any partial-booking warning.
-- File persistence is for one local Node.js process. The write queue does not coordinate multiple server processes; ephemeral/serverless disk and horizontally scaled deployments are not supported by this storage design.
+- Demo file persistence is for one local Node.js process. The write queue does not coordinate multiple server processes; ephemeral/serverless disk and horizontally scaled deployments are not supported by this storage design.
 - The evaluation has not established the original conflict-detection or time-saving targets. Historical browser checks, saved model replies and unit tests do not replace external user testing or current live-provider checks.
 
 ## Verified demo revision and handoff evidence
