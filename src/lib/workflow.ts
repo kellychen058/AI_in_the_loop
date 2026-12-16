@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { getCalendarAdapter, type CalendarAdapter } from "./calendar/adapter";
-import { findWorkBlocks } from "./calendar/scheduler";
+import { findOverlappingEvent, getBookedEvents, isSignedButUnbooked, planWorkBlocks } from "./calendar/scheduler";
 import { CHECK_IN_MAX_LENGTH, checkInDaysLabel, computeCheckInRequestedAt, isCheckInDaysBefore } from "./checkIn";
 import { checkRejectedReproposal } from "./rejectionGuard";
 import { readDb, updateDb } from "./store";
 import { getAssignerId, isPm } from "./taskRoles";
-import type { AffectedDependentTask, AppDatabase, AuditLogEntry, CheckInDaysBefore, RejectionRecord, Task, TaskProposal, TaskStatus, TeamMember, WorkloadBreakdown } from "./types";
+import type { AffectedDependentTask, AppDatabase, AuditLogEntry, CheckInDaysBefore, ProposedBlock, RejectionRecord, Task, TaskProposal, TaskStatus, TeamMember, WorkloadBreakdown } from "./types";
 import { calculateMemberWorkload, findAffectedDependentTasks } from "./workload";
 
 export { checkRejectedReproposal };
@@ -122,10 +122,6 @@ function requireDependencies(db: AppDatabase, taskId: string, value: unknown): s
 	return [...new Set(value as string[])];
 }
 
-function isConfirming(task: Task): boolean {
-	return (task.status === "pending_assignee" || task.status === "counter_proposed") && task.confirmedVersion === task.currentProposal.version;
-}
-
 function memberName(db: AppDatabase, id: string): string {
 	return db.members.find(m => m.id === id)?.name ?? id;
 }
@@ -158,14 +154,18 @@ function buildProposal(params: {
 	now: string;
 }): TaskProposal {
 	const { db, task, assignee, deadline, estimatedHours, now } = params;
-	const { blocks } = findWorkBlocks({
+	const { blocks } = planWorkBlocks({
+		db,
 		member: assignee,
 		estimatedHours,
 		deadline,
-		existingEvents: db.calendarEvents.filter(e => e.memberId === assignee.id),
 		now,
 		excludeTaskId: task.id
 	});
+	// A partial fit stays a human choice (the UI discloses it before signing); no fit at all is not.
+	if (blocks.length === 0) {
+		throw new WorkflowError(409, "NO_FREE_SLOTS", `${assignee.name} has no free time for this before the deadline. Choose a later deadline.`);
+	}
 	const maxVersion = Math.max(task.currentProposal.version, ...task.proposalHistory.map(p => p.version));
 	return {
 		version: maxVersion + 1,
@@ -178,6 +178,31 @@ function buildProposal(params: {
 		...(params.overrideRejectedReason ? { overrideRejectedReason: params.overrideRejectedReason } : {}),
 		createdAt: now
 	};
+}
+
+/**
+ * The signed blocks must still be bookable when they are accepted. They are part of the agreed
+ * terms, so a problem is reported instead of silently moving them to other slots.
+ */
+function requireBookableBlocks(db: AppDatabase, task: Task, now: string): void {
+	const { assigneeId, deadline, proposedBlocks } = task.currentProposal;
+	if (proposedBlocks.length === 0 || Date.parse(deadline) <= Date.parse(now)) {
+		throw new WorkflowError(409, "NO_FREE_SLOTS", "This proposal has no time left to book before its deadline. Send a counter-proposal with a later deadline.");
+	}
+	const clash = findOverlappingEvent(proposedBlocks, getBookedEvents(db, assigneeId, task.id));
+	if (clash) {
+		throw new WorkflowError(
+			409,
+			"SLOT_TAKEN",
+			"These work blocks now overlap another booking. Send a counter-proposal to get new slots; you can keep the same hours and deadline if enough time is left.",
+			{ conflictingTaskId: clash.taskId, start: clash.start, end: clash.end }
+		);
+	}
+}
+
+function blockHours(blocks: ProposedBlock[]): number {
+	const ms = blocks.reduce((sum, b) => sum + Date.parse(b.end) - Date.parse(b.start), 0);
+	return Math.round((ms / 3_600_000) * 100) / 100;
 }
 
 function applyProposal(task: Task, proposal: TaskProposal, status: TaskStatus): void {
@@ -463,7 +488,7 @@ export async function respondToProposal(params: {
 			throw new WorkflowError(409, "VERSION_CONFLICT", "Proposal version changed; please refresh before confirming.", { currentVersion: task.currentProposal.version });
 		}
 		requireStatus(task, ["pending_assignee", "counter_proposed"], "respond to");
-		if (isConfirming(task)) {
+		if (isSignedButUnbooked(task)) {
 			throw new WorkflowError(409, "CONFIRMATION_IN_PROGRESS", "This version is already being confirmed.");
 		}
 
@@ -476,6 +501,11 @@ export async function respondToProposal(params: {
 		const assignee = requireMember(db, proposal.assigneeId, "assigneeId");
 
 		if (params.action === "accept") {
+			requireBookableBlocks(db, task, now);
+			const scheduledHours = blockHours(proposal.proposedBlocks);
+			const missingHours = proposal.estimatedHours - scheduledHours;
+			// Compare with a margin so rounding never reports a fully placed task as partial.
+			const unplacedHours = missingHours > 0.01 ? Math.round(missingHours * 100) / 100 : 0;
 			const accepterIsAssignee = actor.id === proposal.assigneeId;
 			task.confirmedVersion = proposal.version;
 			task.confirmedByAssigneeAt = accepterIsAssignee ? now : proposal.createdAt;
@@ -493,8 +523,13 @@ export async function respondToProposal(params: {
 				actorId: actor.id,
 				action: "task_confirmed",
 				taskId: task.id,
-				summary: `${actor.name} confirmed "${task.title}" (v${proposal.version}, ${proposal.estimatedHours}h).`,
-				metadata: { version: proposal.version }
+				summary: `${actor.name} confirmed "${task.title}" (v${proposal.version}, ${proposal.estimatedHours}h)${
+					unplacedHours > 0 ? `, accepting a partial booking: ${scheduledHours}h placed, ${unplacedHours}h unplaced` : ""
+				}.`,
+				metadata: {
+					version: proposal.version,
+					...(unplacedHours > 0 ? { scheduledHours, unplacedHours } : {})
+				}
 			});
 			toSync = structuredClone(task);
 			result = { task };

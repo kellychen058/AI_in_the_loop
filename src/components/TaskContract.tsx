@@ -1,5 +1,6 @@
 "use client";
 
+import { getReservedEvents } from "@/lib/calendar/scheduler";
 import { CHECK_IN_DAY_OPTIONS, checkInDaysLabel } from "@/lib/checkIn";
 import { pickReassignmentAlternative, type ReassignmentCandidate } from "@/lib/reassignment";
 import { computeUnlockLevers } from "@/lib/rejectionGuard";
@@ -435,7 +436,11 @@ export function TaskContract({
 		} else if (updated.status === "sync_failed") {
 			await onDone(`Mutual agreement recorded for "${task.title}", but calendar sync failed: ${updated.syncError ?? ""}`, "error");
 		} else {
-			await onDone(`Mutual agreement signed for "${task.title}" (v${updated.currentProposal.version}) — ${updated.calendarEventIds.length} work block(s) synced to calendar.`);
+			await onDone(
+				`Mutual agreement signed for "${task.title}" (v${updated.currentProposal.version}) — ${updated.calendarEventIds.length} work block(s) synced to calendar${
+					frozenUnscheduled > 0 ? ` (partial: ${hoursText(frozenUnscheduled)} unplaced)` : ""
+				}.`
+			);
 		}
 	}
 
@@ -845,6 +850,7 @@ export function TaskContract({
 					deadline={activeDeadline}
 					estimatedHours={activeHours}
 					calendarEvents={db.calendarEvents}
+					reservedEvents={getReservedEvents(db.tasks, activeAssigneeId, task.id)}
 					frozenBlocks={isEditableDraft || inlinePanel === "counter" || inlinePanel === "reschedule" ? undefined : proposal.proposedBlocks}
 					excludeTaskId={task.id}
 					isCommitted={isConfirmed && inlinePanel === null}
