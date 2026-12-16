@@ -33,7 +33,7 @@ export default function CalendarPage() {
 		return { monday: start, weekEnd: new Date(start.getTime() + 5 * DAY_MS), days: list };
 	}, [weekOffset]);
 
-	const visibleMemberIds = memberFilter === "all" ? members.map(m => m.id) : [memberFilter];
+	const visibleMemberIds = useMemo(() => (memberFilter === "all" ? members.map(m => m.id) : [memberFilter]), [memberFilter, members]);
 
 	const events = useMemo<GridEvent[]>(() => {
 		if (!db) return [];
