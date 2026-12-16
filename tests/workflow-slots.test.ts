@@ -1,5 +1,5 @@
 import { POST as previewBlocks } from "@/app/api/calendar/route";
-import { retryTaskSync } from "@/lib/calendar/adapter";
+import { LocalCalendarAdapter, retryTaskSync } from "@/lib/calendar/adapter";
 import { createSeedDatabase } from "@/lib/seed";
 import * as store from "@/lib/store";
 import type { ProposedBlock, Task } from "@/lib/types";
@@ -122,6 +122,31 @@ describe("two tasks are never booked into the same slot", () => {
 		expect((await retryTaskSync({ taskId: failed.id, dbPath })).ok).toBe(true);
 
 		expect(overlaps(await bookedBlocks(failed.id), await bookedBlocks(other.id))).toBe(false);
+	});
+
+	it.each(["local write", "success", "failure"])("ignores stale retry %s after a reschedule", async outcome => {
+		const pending = await propose("Rescheduled during retry");
+		await setCalendarOutage(true);
+		const failed = await respond(pending, "accept");
+		await setCalendarOutage(false);
+
+		const adapter = new LocalCalendarAdapter(dbPath);
+		const write = adapter.syncTaskBlocks.bind(adapter);
+		vi.spyOn(adapter, "syncTaskBlocks").mockImplementationOnce(async params => {
+			await rescheduleTask({ taskId: failed.id, actorId: "alice", newDeadline: FRIDAY, newEstimatedHours: 2, now: NOW, dbPath });
+			if (outcome === "failure") throw new Error("Old provider failure");
+			if (outcome === "success") return { eventIds: ["old-event"] };
+			return write(params);
+		});
+
+		const result = await retryTaskSync({ taskId: failed.id, dbPath, adapter });
+		const db = await readDb(dbPath);
+		const latest = db.tasks.find(t => t.id === failed.id)!;
+		expect(latest.status).toBe("pending_assignee");
+		expect(latest.syncError).toBeUndefined();
+		expect(await bookedBlocks(failed.id)).toEqual([]);
+		expect(db.auditLog.at(-1)?.action).toBe("task_rescheduled");
+		expect(result).toMatchObject({ ok: false, status: 409 });
 	});
 
 	it("does not let an unsigned proposal block other work; the first signature gets the slots", async () => {
