@@ -1,4 +1,4 @@
-export const NO_ACTIONABLE_TASKS_NOTE = 'No actionable project tasks found';
+export const NO_ACTIONABLE_TASKS_NOTE = "No actionable project tasks found";
 
 export const EXTRACTION_SYSTEM_PROMPT = `You extract actionable project tasks from meeting notes for a small product team with roles "pm", "designer", and "engineer".
 Notes may be in English, Traditional Chinese, or a mix of both.
@@ -15,19 +15,9 @@ Rules:
 Reply with JSON only, no prose, in exactly this shape:
 {"tasks": [{"title": string, "description": string, "sourceQuote": string, "estimatedHours": number, "suggestedRole"?: "pm" | "designer" | "engineer", "suggestedDeadline"?: string, "aiConfidence": "high" | "medium" | "low", "aiReasoning": string}], "note"?: string}`;
 
-export function buildExtractionUserPrompt(params: {
-  title?: string;
-  notes: string;
-  now: Date;
-}): string {
-  const weekday = params.now.toLocaleDateString('en-US', { weekday: 'long' });
-  return [
-    `Today: ${params.now.toISOString()} (${weekday})`,
-    `Meeting title: ${params.title?.trim() || '(untitled)'}`,
-    '<meeting_notes>',
-    params.notes,
-    '</meeting_notes>',
-  ].join('\n');
+export function buildExtractionUserPrompt(params: { title?: string; notes: string; now: Date }): string {
+	const weekday = params.now.toLocaleDateString("en-US", { weekday: "long" });
+	return [`Today: ${params.now.toISOString()} (${weekday})`, `Meeting title: ${params.title?.trim() || "(untitled)"}`, "<meeting_notes>", params.notes, "</meeting_notes>"].join("\n");
 }
 
 export const SUGGESTION_SYSTEM_PROMPT = `You recommend exactly one assignee for a task on a small product team.
@@ -44,36 +34,36 @@ Reply with JSON only, no prose, in exactly this shape:
 {"suggestedAssigneeId": string, "suggestedDeadline": string, "aiReasoning": string}`;
 
 export interface SuggestionPromptMember {
-  id: string;
-  name: string;
-  role: string;
-  availableHours: number;
-  remainingAfterTask: number;
-  status: string;
+	id: string;
+	name: string;
+	role: string;
+	availableHours: number;
+	remainingAfterTask: number;
+	status: string;
 }
 
 export interface SuggestionPromptRejection {
-  rejectedAssigneeId: string;
-  taskTitle: string;
-  reason: string;
-  rejectedDeadline: string;
-  estimatedHours: number;
-  availableHoursAtRejection: number;
-  conditionsChanged: boolean;
+	rejectedAssigneeId: string;
+	taskTitle: string;
+	reason: string;
+	rejectedDeadline: string;
+	estimatedHours: number;
+	availableHoursAtRejection: number;
+	conditionsChanged: boolean;
 }
 
 export function buildSuggestionUserPrompt(params: {
-  task: { title: string; description?: string; estimatedHours: number; deadline: string };
-  members: SuggestionPromptMember[];
-  previousRejections: SuggestionPromptRejection[];
+	task: { title: string; description?: string; estimatedHours: number; deadline: string };
+	members: SuggestionPromptMember[];
+	previousRejections: SuggestionPromptRejection[];
 }): string {
-  return JSON.stringify(
-    {
-      task: params.task,
-      members: params.members,
-      previousRejections: params.previousRejections,
-    },
-    null,
-    2,
-  );
+	return JSON.stringify(
+		{
+			task: params.task,
+			members: params.members,
+			previousRejections: params.previousRejections
+		},
+		null,
+		2
+	);
 }

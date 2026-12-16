@@ -12,11 +12,13 @@ Reference mapping aligned with [CONTRIBUTORS.md](CONTRIBUTORS.md) so historical 
 | EM | `elvisdragonmao` | M1 (`#35`), M2 (`#36`), contribution evidence & ZIP checker (`#37`), WS1 lifecycle tests (`#43`), reviewer (`#31`, `#38`, `#41`, `#42`) |
 
 ## 2026-09-21 — Initial code steward
-**What:** 陳奕潔（EJ, `ejejej19`） is the initial code steward for the team.
-**Why:** volunteered
+
+**What:** 陳奕潔（EJ, `ejejej19`） is the initial code steward for the team. **Why:** volunteered
 
 ## 2026-10-23 — Initial interaction design: meeting → task → calendar tool
+
 **What:** Build a tool that combines "meeting outcomes → tasks → assignment → confirmation → calendar" in one flow.
+
 - **Inputs:** Meeting notes or discussion messages; member calendars (busy/free only is enough); existing tasks with deadlines and remaining estimated hours; self-reported weekly available hours; estimated hours for new tasks (from the assigner or assignee, AI may suggest a reference value); task dependencies; confirmation results; previously rejected options and reasons.
 - **Outputs:** Task drafts, each linked to its source discussion; suggested assignee and deadline with reasoning; workload check flagging overloaded members; confirmation status per task; work blocks written to the calendar (or a task list); per-member sync success/failure; an auditable log of decisions, changes, and rejections.
 - **Workload conflict:** Available hours before deadline = reported work hours − scheduled meeting hours − remaining estimated hours of existing tasks in that period. Conflict if new task hours > available hours; "near capacity" if less than 20% remains after the new task.
@@ -40,8 +42,8 @@ Reference mapping aligned with [CONTRIBUTORS.md](CONTRIBUTORS.md) so historical 
 
 ## 2026-11-29（補記 / Retrospective）— User-Testing-Driven Product & Process Decisions
 
-**Recorded:** 2026-11-29 (synthesizing external sessions from `2026-11-24` and `2026-11-23`; details in [design-rationale.md](design-rationale.md)).
-**Sources:**
+**Recorded:** 2026-11-29 (synthesizing external sessions from `2026-11-24` and `2026-11-23`; details in [design-rationale.md](design-rationale.md)). **Sources:**
+
 - **Group 07 external user testing (`2026-11-24`, `main` `6db7cc7`):** [user-testing/session-2026-11-24-group07.md](user-testing/session-2026-11-24-group07.md), [Issue #26](https://github.com/kellychen058/AI_in_the_loop/issues/26) ([saved text](user-testing/sources/issue-26.md)). Four external testers ran the two-tab assigner → reject → reassign → confirm → calendar flow locally in mock/fallback mode.
 - **Group 23 peer-review lab (`2026-11-23`):** [user-testing/session-2026-11-23-group23.md](user-testing/session-2026-11-23-group23.md), [user-testing/sources/Group11_Week12_Lab.md](user-testing/sources/Group11_Week12_Lab.md).
 
@@ -95,10 +97,7 @@ Reference mapping aligned with [CONTRIBUTORS.md](CONTRIBUTORS.md) so historical 
 
 ## 2026-11-29 — EM code-steward review and handoffs (retrospective record)
 
-**Recorded:** 2026-11-29, after the reviews; not backdated to implementation.
-**Steward:** EM (`elvisdragonmao`). Codex assisted diff/document inspection, tests and
-review-text preparation. Existing formal approvals were submitted through EM's
-account; automated checks below are not represented as EM's manual browser work.
+**Recorded:** 2026-11-29, after the reviews; not backdated to implementation. **Steward:** EM (`elvisdragonmao`). Codex assisted diff/document inspection, tests and review-text preparation. Existing formal approvals were submitted through EM's account; automated checks below are not represented as EM's manual browser work.
 
 | PR / reviewed revision | What was checked or found | Review / disposition / handoff |
 | --- | --- | --- |
@@ -108,53 +107,23 @@ account; automated checks below are not represented as EM's manual browser work.
 | #34 / `f68aa6f` | Merge dependencies are reasonable, but plan still names old actor-validation WS1 and an incomplete PR/file list. Pre-session plan must precede integration; results follow later. | [Review](https://github.com/kellychen058/AI_in_the_loop/pull/34#pullrequestreview-6102221765). EJ updates; Kelly re-reviews. |
 | #40 / `cc49197` | Request-shape checks reject missing/blank actor input, but service at this SHA has no participant authorization and cannot return the claimed 403. This is the old WS1 scope. | [Review](https://github.com/kellychen058/AI_in_the_loop/pull/40#pullrequestreview-6102221680). EJ must clarify standalone scope or supply the real service/tests; do not treat it as completed new WS1. No permission code was changed by EM. |
 
-**New WS1 cross-review:** EM read Simon's `143821d` workload-route tests: only
-storage is mocked; real workload computation returns exact 8h committed / 22h free /
--2h deficit, cross-checked with direct computation and exclusion boundaries. In a
-separate checkout with Kelly's `c173fa0`, Simon's tests plus EM's `16a2148`
-real sync-failure lifecycle tests and existing workload tests passed 29/29.
-[Handoff discussion](https://github.com/kellychen058/AI_in_the_loop/pull/33).
-This is agent integration evidence, not a claim that a four-person session happened.
+**New WS1 cross-review:** EM read Simon's `143821d` workload-route tests: only storage is mocked; real workload computation returns exact 8h committed / 22h free / -2h deficit, cross-checked with direct computation and exclusion boundaries. In a separate checkout with Kelly's `c173fa0`, Simon's tests plus EM's `16a2148` real sync-failure lifecycle tests and existing workload tests passed 29/29. [Handoff discussion](https://github.com/kellychen058/AI_in_the_loop/pull/33). This is agent integration evidence, not a claim that a four-person session happened.
 
-**EM-authored change handoff:** M1 #35 (`db9b3b1`) → Kelly for re-review of distinct
-request lifetimes; M2 #36 (`08c3e16`) → Simon for recovery/malformed-payload re-review,
-then rebase/base update after M1 merges. EM does not approve these own PRs.
-Contribution evidence / ZIP checker #37 → Simon, retaining Kelly's original issues
-for response. Final session times, human explanations and final merged SHA remain
-for the actual participants/integration steward to record.
+**EM-authored change handoff:** M1 #35 (`db9b3b1`) → Kelly for re-review of distinct request lifetimes; M2 #36 (`08c3e16`) → Simon for recovery/malformed-payload re-review, then rebase/base update after M1 merges. EM does not approve these own PRs. Contribution evidence / ZIP checker #37 → Simon, retaining Kelly's original issues for response. Final session times, human explanations and final merged SHA remain for the actual participants/integration steward to record.
 
 ### EM follow-up — reviews closed and integration (2026-11-29)
 
-- D1 #38: `f30b7d0` narrowed replay claims and recorded the missing resolved model ID;
-  EM [approved the correction](https://github.com/kellychen058/AI_in_the_loop/pull/38#pullrequestreview-6102553580).
-  PR #38 is merged. Earlier unresolved suggestions above describe the earlier revision.
-- K1 #41: EM checked `725b885`, 146 passed / 12 live-only skipped, typecheck/build PASS,
-  and [approved](https://github.com/kellychen058/AI_in_the_loop/pull/41#pullrequestreview-6102555317).
-  E1 #32 then K1 #41 are now merged; the base dependency was respected.
-- Evaluation #42: the author corrected source version, replay limits and Group 23
-  completion wording at `63288df`; EM [approved the follow-up](https://github.com/kellychen058/AI_in_the_loop/pull/42#pullrequestreview-6102665921).
-  PR #42 is now merged. The review also asked the author to make human-finalization
-  checkboxes consistent with the remaining draft wording; it did not certify human participation.
-- M1 #35: Kelly approved `db9b3b1`. Main's jsdom setup was reconciled with no product
-  logic change; after 172 passed / 12 skipped, typecheck/build and Chromium regression
-  PASS, #35 merged to `a1d5b97a150f27321b1fdfb46036f6096f5a86aa`.
-  The browser harness also waits for its asynchronous response observer before
-  counting requests; a harness timing race was fixed without changing product logic.
-- M2 #36: Simon approved `08c3e16`; #35 merged first, #36 base became main and the
-  team merged it as `f53ee0b250b04610ae5d2140421f30b341b0c694`.
-  EM independently verified the combined code: 194 passed / 12 skipped, typecheck/build,
-  Chromium cross-tab, A→B→A and seven recovery modes PASS. The checked combined
-  source tree equals main `7103c55` for src/tests/scripts/package configuration.
-- New WS1: EJ's `0b72063` unit tests were also read and included in the isolated
-  Kelly/EJ/EM/Simon check. Three test files now pass 38 cases. EM's `16a2148`
-  branch and test explanation are delivered; Kelly still owns the shared integration
-  PR. No common session is inferred from these separate branch checks.
+- D1 #38: `f30b7d0` narrowed replay claims and recorded the missing resolved model ID; EM [approved the correction](https://github.com/kellychen058/AI_in_the_loop/pull/38#pullrequestreview-6102553580). PR #38 is merged. Earlier unresolved suggestions above describe the earlier revision.
+- K1 #41: EM checked `725b885`, 146 passed / 12 live-only skipped, typecheck/build PASS, and [approved](https://github.com/kellychen058/AI_in_the_loop/pull/41#pullrequestreview-6102555317). E1 #32 then K1 #41 are now merged; the base dependency was respected.
+- Evaluation #42: the author corrected source version, replay limits and Group 23 completion wording at `63288df`; EM [approved the follow-up](https://github.com/kellychen058/AI_in_the_loop/pull/42#pullrequestreview-6102665921). PR #42 is now merged. The review also asked the author to make human-finalization checkboxes consistent with the remaining draft wording; it did not certify human participation.
+- M1 #35: Kelly approved `db9b3b1`. Main's jsdom setup was reconciled with no product logic change; after 172 passed / 12 skipped, typecheck/build and Chromium regression PASS, #35 merged to `a1d5b97a150f27321b1fdfb46036f6096f5a86aa`. The browser harness also waits for its asynchronous response observer before counting requests; a harness timing race was fixed without changing product logic.
+- M2 #36: Simon approved `08c3e16`; #35 merged first, #36 base became main and the team merged it as `f53ee0b250b04610ae5d2140421f30b341b0c694`. EM independently verified the combined code: 194 passed / 12 skipped, typecheck/build, Chromium cross-tab, A→B→A and seven recovery modes PASS. The checked combined source tree equals main `7103c55` for src/tests/scripts/package configuration.
+- New WS1: EJ's `0b72063` unit tests were also read and included in the isolated Kelly/EJ/EM/Simon check. Three test files now pass 38 cases. EM's `16a2148` branch and test explanation are delivered; Kelly still owns the shared integration PR. No common session is inferred from these separate branch checks.
 
-These are dated factual handoffs and agent-executed verification. They do not
-replace actual four-person session records, human explanations, final group ZIP
-inspection or E3 submission evidence. The original entries are retained as history.
+These are dated factual handoffs and agent-executed verification. They do not replace actual four-person session records, human explanations, final group ZIP inspection or E3 submission evidence. The original entries are retained as history.
 
 ## 2026-11-29 — Merge Day plan and actual integration record (steward: ejejej19)
+
 **Status:** Pre-session draft written 2026-11-29 ~01:50 (updated 02:10, 02:30, and after #31 merged). Actual merge-day outcomes recorded below on 2026-11-29 ~19:55 Asia/Taipei after all CP2 code, WS1, and evidence PRs merged to `main` (`e4f0fe2`).
 
 (updated 02:10) Filled in #31 (K2), #32 (E1), #33 (schedule + worksheet), #34 (this plan); added the walking skeleton result PR from #33. K1, M1, M2, D1 not opened yet.
@@ -172,7 +141,7 @@ inspection or E3 submission evidence. The original entries are retained as histo
 | PR or deliverable | Author → reviewer | Scope and dependency |
 | --- | --- | --- |
 | WS1 walking skeleton ([#43](https://github.com/kellychen058/AI_in_the_loop/pull/43)) | Kelly integrates (with EJ, EM, Simon commits) → Simon stewards, EM cross-checked EJ & Simon tests | `src/lib/workload.ts`, `tests/workload.test.ts`, `tests/workload-route.test.ts`, `tests/workload-sync-failure.test.ts`. Integrated on `kelly/ws1-sync-capacity` via `--no-ff` preserving all four teammates' commits. |
-| #33 schedule and WS1 worksheet | Kelly → Simon, EM | Two root Markdown files (`CP2_時序與分工.md`, `Walking_skeleton_發現與分工草稿.md`). Linked merged WS1 result PR #43. |
+| #33 schedule and WS1 worksheet | Kelly → Simon, EM | The CP2 schedule (removed after completion) and [walking skeleton record](docs/process/cp2/walking-skeleton.md). Linked merged WS1 result PR #43. |
 | #32 E1 reassignment filter | EJ → Kelly | `TaskContract.tsx`, `reassignment.ts`, and focused tests. Kelly rechecked the stale-workload fix (`c6777a1`) and approved. |
 | #41 K1 stale AI suggestion | Kelly → Simon, EM | `TaskContract.tsx`, suggestion tests, and verification notes. Merged after #32 with base retargeted to `main`. |
 | #35 M1 live calendar preview | EM → Kelly | `MiniCalendarStrip.tsx`, preview helper, tests, and verification. Kelly rechecked 2h → 3h → 2h (`db9b3b1`) and approved. |
@@ -183,9 +152,11 @@ inspection or E3 submission evidence. The original entries are retained as histo
 | #34 final merge record | EJ → Kelly | Final merge order, conflicts resolved, verification results, and preserved steward entries in `DECISIONS.md`. |
 
 **Other open PRs / branches:**
+
 - [#40](https://github.com/kellychen058/AI_in_the_loop/pull/40) (`ej/ws1-retry-route`, commit `cc49197`): **closed without merging** on 2026-11-29 (branch kept as historical record). It targeted the earlier retry-sync actor-authorization topic superseded by #33/#43; retry authorization remains deferred follow-up work rather than shipping partial 403 handling without companion service checks or route tests.
 
 **Actual integration record (2026-11-29, Asia/Taipei):**
+
 - **Time, format, and participants:** 2026-11-29 ~17:16–19:55 Asia/Taipei, asynchronous team coordination across GitHub PRs and shared chat with all four members participating (`kellychen058`, `ejejej19`, `SimonLiu423`, `elvisdragonmao`) — not an in-person synchronous room session.
 - **Actual merge order on `main` (respecting `#32 → #41` and `#35 → #36`):**
   1. `#31` (Kelly, K2) → `d5054c0` (17:16, merged by `kellychen058`)
@@ -208,6 +179,7 @@ inspection or E3 submission evidence. The original entries are retained as histo
 - **What we learned:** Stacking dependent UI PRs (#32 → #41, #35 → #36) and coordinating multiple docs PRs touching `DECISIONS.md` (#39, #37, #34) works reliably when merge order is explicit, conflicts are verified with full test/build runs before merging, and reviews are submitted as formal `APPROVE` states rather than `COMMENT` only.
 
 **Post-integration verification check (`main` at `e4f0fe2`, identical code tree to #34 merge):**
+
 - `npm test`: **18/18 test files passed** — **211 passed / 12 skipped (opt-in live LLM) / 0 failed**
 - `npm run typecheck`: **passed** (`tsc --noEmit`)
 - `npm run build`: **passed** (`next build`, 7/7 static pages generated)
@@ -228,8 +200,7 @@ Review records below are tied to the exact commits reviewed by Simon (`SimonLiu4
 
 ## 2026-11-29 — EJ (`ejejej19`) code-steward review summary（2026-11-29 補記 / Retrospective）
 
-**Recorded:** 2026-11-29 (retrospective summary compiling EJ's earlier substantive PR reviews from `docs/cp2/github-evidence.json` together with 2026-11-29 merge-day stewardship; not backdated).
-**Steward:** EJ / 陳奕潔 (`ejejej19`), initial code steward (`2026-09-21`) and CP2 merge-day steward (`#34`).
+**Recorded:** 2026-11-29 (retrospective summary compiling EJ's earlier substantive PR reviews from the dated GitHub API snapshot (removed after CP2; original evidence remains in PR #37) together with 2026-11-29 merge-day stewardship; not backdated). **Steward:** EJ / 陳奕潔 (`ejejej19`), initial code steward (`2026-09-21`) and CP2 merge-day steward (`#34`).
 
 | PR / merge commit | What EJ verified & raised | Disposition |
 | --- | --- | --- |
