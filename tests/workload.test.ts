@@ -76,7 +76,87 @@ function task(params: {
 	};
 }
 
+function slot(start: number, end: number): [number, number] {
+	return [start, end];
+}
+
+// Ten hand-labelled weekly budgets from the poster evaluation. Check both
+// sides of the boundary, including the case that exposed the double count.
+describe("weekly capacity boundaries", () => {
+	const cases: [string, string, number, [number, number][], TaskStatus, number, number, number?][] = [
+		// scenario, member, budget, Monday meetings, existing task status, hours, expected free hours, optional due day
+		["empty", "bob", 30, [], "confirmed", 0, 30],
+		["meeting", "david", 25, [slot(10, 13)], "confirmed", 0, 22],
+		["commitment", "carol", 30, [], "confirmed", 12, 18],
+		["sync failure", "bob", 30, [], "sync_failed", 8, 22],
+		["past due", "carol", 30, [slot(9, 11)], "confirmed", 8, 28, MON - 3],
+		["draft", "david", 25, [slot(9, 10)], "draft", 4, 24],
+		["mixed", "bob", 30, [slot(9, 11), slot(14, 17)], "confirmed", 6, 19],
+		["almost full", "carol", 30, [slot(10, 15)], "confirmed", 24, 1],
+		["fractional", "david", 25, [slot(10, 12)], "sync_failed", 4.5, 18.5],
+		["overlap", "bob", 30, [slot(10, 12), slot(11, 13)], "confirmed", 0, 27]
+	];
+
+	describe.each(cases)("%s", (_scenario, id, weeklyHours, meetings, status, estimatedHours, free, dueDay = FRI) => {
+		const deadline = at(FRI, 18);
+		const taskDeadline = at(dueDay, 18);
+		const input = {
+			member: member({ id, weeklyHours }),
+			now: at(MON, 9),
+			deadline,
+			calendarEvents: meetings.map(([start, end]) => meeting(id, at(MON, start), at(MON, end))),
+			tasks: estimatedHours ? [task({ id: "existing", assigneeId: id, deadline: taskDeadline, status, estimatedHours })] : []
+		};
+
+		it("fits exactly", () => {
+			const result = calculateMemberWorkload({ ...input, newTaskHours: free });
+			expect(result).toMatchObject({ availableHours: free, remainingAfterTask: 0, status: "near_capacity" });
+		});
+
+		it("flags half an hour over budget", () => {
+			expect(calculateMemberWorkload({ ...input, newTaskHours: free + 0.5 }).status).toBe("conflict");
+		});
+	});
+});
+
 describe("calculateMemberWorkload", () => {
+	describe("meeting time counts once per member", () => {
+		it.each([
+			{ name: "identical meetings", ranges: [slot(10, 12), slot(10, 12)], hours: 2 },
+			{ name: "nested meetings", ranges: [slot(10, 14), slot(11, 12), slot(13, 15)], hours: 5 },
+			{ name: "unsorted chain with a gap", ranges: [slot(16, 17), slot(12, 14), slot(10, 12), slot(11, 13)], hours: 5 },
+			{ name: "adjacent meetings", ranges: [slot(10, 11), slot(11, 12)], hours: 2 }
+		])("handles $name", ({ ranges, hours }) => {
+			const result = calculateMemberWorkload({
+				member: member(),
+				now: at(MON, 9),
+				deadline: at(FRI, 18),
+				newTaskHours: 1,
+				tasks: [],
+				calendarEvents: ranges.map(([start, end], i) => meeting("carol", at(MON, start), at(MON, end), String(i)))
+			});
+			expect(result.scheduledMeetingHours).toBe(hours);
+		});
+
+		it("clips both boundaries and ignores other members and work blocks", () => {
+			const result = calculateMemberWorkload({
+				member: member(),
+				now: at(MON, 10, 30),
+				deadline: at(MON, 16),
+				newTaskHours: 1,
+				tasks: [],
+				calendarEvents: [
+					meeting("carol", at(MON, 9), at(MON, 12)),
+					meeting("carol", at(MON, 11), at(MON, 13)),
+					meeting("carol", at(MON, 15), at(MON, 18)),
+					meeting("bob", at(MON, 12), at(MON, 16)),
+					workBlock("carol", "t1", at(MON, 13), at(MON, 15))
+				]
+			});
+			expect(result.scheduledMeetingHours).toBe(3.5);
+		});
+	});
+
 	it("1. reports ok for a comfortable workload", () => {
 		const result = calculateMemberWorkload({
 			member: member({ id: "bob", name: "Bob", role: "designer" }),

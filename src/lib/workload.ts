@@ -4,7 +4,7 @@ import type { AffectedDependentTask, AppDatabase, CalendarEvent, Task, TaskStatu
  * Deterministic workload conflict engine (Issue #8).
  *
  * available = (weeklyHours / 5) * workdaysInWindow
- *             - meeting hours inside the window
+ *             - distinct time occupied by meetings inside the window
  *             - hours of existing confirmed / pending / sync-failed tasks due inside the window
  *               (after `now`, by the deadline); tasks already past due no longer use capacity
  *
@@ -43,6 +43,24 @@ function overlapHours(startA: number, endA: number, startB: number, endB: number
 	const start = Math.max(startA, startB);
 	const end = Math.min(endA, endB);
 	return end > start ? (end - start) / HOUR_MS : 0;
+}
+
+function occupiedMeetingHours(events: CalendarEvent[], memberId: string, windowStart: number, windowEnd: number): number {
+	const intervals = events
+		.filter(event => event.memberId === memberId && event.kind === "meeting")
+		.map(event => ({ start: Math.max(windowStart, toMs(event.start)), end: Math.min(windowEnd, toMs(event.end)) }))
+		.filter(({ start, end }) => start < end)
+		.sort((a, b) => a.start - b.start);
+
+	// In start order, only time beyond the furthest covered end can be new.
+	let coveredUntil = windowStart;
+	let occupiedMs = 0;
+	for (const { start, end } of intervals) {
+		if (end <= coveredUntil) continue;
+		occupiedMs += end - Math.max(start, coveredUntil);
+		coveredUntil = end;
+	}
+	return round1(occupiedMs / HOUR_MS);
 }
 
 /**
@@ -134,13 +152,7 @@ export function calculateMemberWorkload(params: {
 	});
 	const proratedWorkHours = round1((member.weeklyHours / 5) * workdaysInWindow);
 
-	const scheduledMeetingHours = deadlinePassed
-		? 0
-		: round1(
-				calendarEvents
-					.filter(event => event.memberId === member.id && event.kind === "meeting")
-					.reduce((sum, event) => sum + overlapHours(toMs(event.start), toMs(event.end), windowStartMs, windowEndMs), 0)
-			);
+	const scheduledMeetingHours = deadlinePassed ? 0 : occupiedMeetingHours(calendarEvents, member.id, windowStartMs, windowEndMs);
 
 	const existingTaskHours = round1(
 		tasks
