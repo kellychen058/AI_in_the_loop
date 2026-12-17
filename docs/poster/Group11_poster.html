@@ -3,226 +3,1148 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
-		<title>Group11_poster</title>
-		<link rel="stylesheet" href="https://font.emtech.cc/css/IBMPlexSansTC" />
-		<link rel="stylesheet" href="https://font.emtech.cc/css/JetBrainsMono" />
+		<title>Group 11 — Living Handshake (A2 Poster)</title>
 		<style>
 			@page {
 				size: 420mm 594mm;
 				margin: 0;
 			}
+
+			:root {
+				--paper: #f7f6f2;
+				--sheet: #ffffff;
+				--rule: #e5e2dc;
+				--rule-strong: #d1ccc2;
+				--ink: #111827;
+				--ink-2: #374151;
+				--muted: #57534e;
+				--iris: #4338ca;
+				--iris-bg: #eef2ff;
+				--iris-bd: #c7d2fe;
+				--emerald: #047857;
+				--emerald-bg: #ecfdf5;
+				--emerald-bd: #a7f3d0;
+				--amber: #b45309;
+				--amber-bg: #fffbeb;
+				--amber-bd: #fde68a;
+				--crimson: #be123c;
+				--crimson-bg: #fff1f2;
+				--crimson-bd: #fecdd3;
+				--sans: "Helvetica Neue", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Heiti TC", "Microsoft JhengHei", sans-serif;
+				--mono: "JetBrains Mono", "SF Mono", Menlo, ui-monospace, monospace;
+			}
+
 			* {
 				box-sizing: border-box;
 				margin: 0;
 				padding: 0;
 			}
+
+			html,
 			body {
-				font:
-					23pt/29pt IBMPlexSansTC,
-					sans-serif;
-				color: #101417;
+				background: var(--paper);
+				color: var(--ink);
+				font-family: var(--sans);
+				-webkit-font-smoothing: antialiased;
 			}
-			main {
-				--edge: 34pt;
-				width: 420mm;
-				min-height: 594mm;
-				background: white;
-				print-color-adjust: exact;
-				-webkit-print-color-adjust: exact;
-			}
-			header {
-				background: #e2eeff;
-				padding: 16pt var(--edge) 17pt;
-			}
-			.brand,
-			.team,
-			.section-title {
-				display: flex;
-				align-items: center;
-				justify-content: space-between;
-			}
-			.brand img {
-				width: 259pt;
-			}
-			.brand div {
-				text-align: center;
-				width: calc(100% - 276pt);
-			}
-			h1 {
-				font-size: 77pt;
-				font-weight: 700;
-				line-height: 88pt;
-			}
-			.subtitle {
-				font-size: 33pt;
-				line-height: 44pt;
-				font-weight: 700;
-			}
-			.team {
-				margin-top: 15pt;
-				line-height: 35pt;
-			}
-			.team strong {
-				font-size: 30pt;
-				font-weight: 700;
-			}
-			.members {
-				font:
-					26pt/35pt IBMPlexSansTC,
-					sans-serif;
-				word-spacing: 14pt;
-				margin-left: 34pt;
-			}
-			.course,
-			.section-title small {
-				color: #323d49;
-				font-weight: 700;
-			}
-			.course,
-			h3 strong {
-				font-family: JetBrainsMono, monospace;
-			}
-			.course {
-				font-size: 22pt;
-			}
-			section,
-			ol {
-				margin-inline: var(--edge);
-			}
-			.columns {
-				display: grid;
-				grid-template-columns: 1fr 1fr;
-				gap: 34pt;
-			}
-			.intro {
-				margin-top: 17pt;
-			}
-			h2 {
-				font-size: 38pt;
-				line-height: 46pt;
-				font-weight: 700;
-			}
-			.intro p {
-				margin-top: 5pt;
-			}
-			.intro p + p {
-				margin-top: 8pt;
-			}
-			ol {
-				list-style: none;
-				display: grid;
-				grid-template-columns: repeat(4, 1fr);
-				gap: 30pt;
-				padding: 12pt;
-				background: #f6f7f8;
-				border-radius: 15pt;
-				margin-top: 15pt;
-			}
-			li {
-				position: relative;
-				display: grid;
-				align-content: center;
-				text-align: center;
-				font-size: 21pt;
-				line-height: 31pt;
-				color: #123d89;
-				background: #e2eeff;
-				border: 2pt solid;
-				border-radius: 11pt;
-				min-height: 81pt;
-			}
-			li b {
-				font-weight: 700;
-				font-size: 25pt;
-			}
-			li:nth-child(3) {
-				color: #58388c;
-				background: #eee9fe;
-			}
-			li:nth-child(4) {
-				color: #006049;
-				background: #e2f3e8;
-			}
-			li + li:before {
-				content: "→";
-				position: absolute;
-				top: 50%;
-				transform: translateY(-50%);
-				left: -34pt;
-				width: 34pt;
-				color: #323d49;
-				font-size: 28pt;
-			}
-			.section-title {
-				margin: 12pt 0 7pt;
-				align-items: baseline;
-			}
-			.section-title small {
-				font-size: 19pt;
-			}
-			figure {
-				margin-bottom: 12pt;
-			}
-			figcaption {
-				display: grid;
-				grid-template-columns: 283pt 1fr;
-				line-height: 28pt;
-			}
-			figcaption b {
-				font-size: 25pt;
-				font-weight: 700;
-				color: #123d89;
-			}
-			figure img {
-				display: block;
-				width: calc(100% - 20pt);
-				margin: 5pt auto 0;
-			}
-			.results {
-				border-top: 2pt solid #9ebbe0;
-				padding-top: 7pt;
-			}
-			h3 {
-				display: flex;
-				align-items: baseline;
-				gap: 16pt;
-				font-size: 25pt;
-				line-height: 1.15;
-			}
-			h3 strong {
-				font-size: 46pt;
-				font-weight: 700;
-				color: #006049;
-			}
+
 			nav {
 				display: none;
 			}
+
+			/* CSIC30216 A2 minimums: title >= 72pt, headings >= 36pt, body >= 24pt, captions >= 18pt */
+			main.poster {
+				width: 420mm;
+				height: 594mm;
+				overflow: hidden;
+				background: var(--paper);
+				padding: 30pt 40pt 28pt;
+				display: flex;
+				flex-direction: column;
+				gap: 14pt;
+				print-color-adjust: exact;
+				-webkit-print-color-adjust: exact;
+			}
+
+			.mono {
+				font-family: var(--mono);
+				font-variant-numeric: tabular-nums;
+			}
+
+			/* HEADER */
+			header {
+				display: grid;
+				grid-template-columns: 1fr auto;
+				align-items: end;
+				gap: 24pt;
+				padding-bottom: 12pt;
+				border-bottom: 3pt solid var(--ink);
+			}
+
+			.logo {
+				height: 40pt;
+				display: block;
+				margin-bottom: 6pt;
+			}
+
+			h1 {
+				font-size: 84pt;
+				line-height: 0.95;
+				font-weight: 800;
+				letter-spacing: -0.035em;
+			}
+
+			.tagline {
+				margin-top: 10pt;
+				font-size: 30pt;
+				line-height: 1.15;
+				font-weight: 700;
+				color: var(--iris);
+				letter-spacing: -0.01em;
+			}
+
+			.team {
+				text-align: right;
+				display: flex;
+				flex-direction: column;
+				gap: 6pt;
+				align-items: flex-end;
+			}
+
+			.course {
+				font-size: 18pt;
+				font-weight: 700;
+				color: var(--muted);
+				letter-spacing: 0.04em;
+			}
+
+			.group {
+				font-size: 26pt;
+				font-weight: 800;
+			}
+
+			.members {
+				font-size: 24pt;
+				font-weight: 600;
+				line-height: 1.35;
+				color: var(--ink-2);
+			}
+
+			/* ZONES */
+			.zone {
+				display: flex;
+				flex-direction: column;
+				gap: 12pt;
+				min-width: 0;
+			}
+
+			.zone-head {
+				display: flex;
+				align-items: center;
+				gap: 14pt;
+			}
+
+			.num {
+				flex-shrink: 0;
+				width: 50pt;
+				height: 50pt;
+				border-radius: 999pt;
+				background: var(--ink);
+				color: #fff;
+				font-size: 28pt;
+				font-weight: 800;
+				display: grid;
+				place-items: center;
+			}
+
+			h2 {
+				font-size: 38pt;
+				line-height: 1.05;
+				font-weight: 800;
+				letter-spacing: -0.02em;
+			}
+
+			.body {
+				font-size: 24pt;
+				line-height: 1.3;
+				color: var(--ink-2);
+			}
+
+			.body strong {
+				color: var(--ink);
+			}
+
+			.row {
+				display: grid;
+				gap: 34pt;
+			}
+
+			.row-1 {
+				grid-template-columns: 1fr 1fr;
+			}
+
+			.row-3 {
+				grid-template-columns: 1.3fr 1fr;
+			}
+
+			.card {
+				background: var(--sheet);
+				border: 2pt solid var(--rule);
+				border-radius: 14pt;
+				padding: 16pt 18pt;
+			}
+
+			/* 1: problem — meeting chat */
+			.chat {
+				display: flex;
+				flex-direction: column;
+				gap: 9pt;
+			}
+
+			.bubble {
+				max-width: 92%;
+				font-size: 22pt;
+				line-height: 1.25;
+				padding: 9pt 14pt;
+				border-radius: 14pt;
+			}
+
+			.bubble .who {
+				display: block;
+				font-size: 18pt;
+				font-weight: 800;
+				color: var(--muted);
+				margin-bottom: 2pt;
+			}
+
+			.bubble.a {
+				background: #eceae4;
+				border-bottom-left-radius: 4pt;
+				align-self: flex-start;
+			}
+
+			.bubble.c {
+				background: var(--iris-bg);
+				border-bottom-right-radius: 4pt;
+				align-self: flex-end;
+			}
+
+			.hidden-load {
+				margin-top: 4pt;
+				border-top: 2pt dashed var(--rule-strong);
+				padding-top: 10pt;
+				display: flex;
+				flex-direction: column;
+				gap: 6pt;
+			}
+
+			.hl-label {
+				font-size: 20pt;
+				font-weight: 800;
+				display: flex;
+				justify-content: space-between;
+			}
+
+			.week-bar {
+				height: 22pt;
+				border-radius: 6pt;
+				overflow: hidden;
+				display: flex;
+				background: #eceae4;
+			}
+
+			.week-legend {
+				display: flex;
+				justify-content: space-between;
+				font-size: 18pt;
+				font-weight: 700;
+				color: var(--muted);
+			}
+
+			/* 2: tool in one sentence */
+			.one-sentence {
+				font-size: 29pt;
+				line-height: 1.24;
+				font-weight: 700;
+				color: var(--ink);
+				letter-spacing: -0.01em;
+			}
+
+			.one-sentence em {
+				font-style: normal;
+				color: var(--iris);
+			}
+
+			.flow {
+				display: grid;
+				grid-template-columns: repeat(4, 1fr);
+				gap: 8pt;
+			}
+
+			.flow-step {
+				position: relative;
+				background: var(--sheet);
+				border: 2pt solid var(--rule-strong);
+				border-radius: 11pt;
+				padding: 10pt 8pt;
+				text-align: center;
+				font-size: 19pt;
+				font-weight: 800;
+				line-height: 1.15;
+			}
+
+			.flow-step small {
+				display: block;
+				margin-top: 4pt;
+				font-size: 18pt;
+				font-weight: 700;
+			}
+
+			.flow-step.ai {
+				border-color: var(--iris-bd);
+				background: var(--iris-bg);
+			}
+
+			.flow-step.ai small {
+				color: var(--iris);
+			}
+
+			.flow-step.human {
+				border-color: var(--emerald-bd);
+				background: var(--emerald-bg);
+			}
+
+			.flow-step.human small {
+				color: var(--emerald);
+			}
+
+			.principle {
+				display: flex;
+				gap: 12pt;
+				font-size: 20pt;
+				font-weight: 700;
+				color: var(--ink-2);
+				align-items: center;
+			}
+
+			.swatch {
+				display: inline-block;
+				width: 16pt;
+				height: 16pt;
+				border-radius: 4pt;
+				vertical-align: -2pt;
+				margin-right: 6pt;
+			}
+
+			/* 3: walkthrough — app window */
+			.window {
+				background: var(--sheet);
+				border: 2.5pt solid var(--rule-strong);
+				border-radius: 16pt;
+				overflow: hidden;
+			}
+
+			.chrome {
+				display: flex;
+				align-items: center;
+				gap: 7pt;
+				padding: 8pt 14pt;
+				background: #eceae4;
+				border-bottom: 2pt solid var(--rule-strong);
+				font-size: 18pt;
+				font-weight: 700;
+				color: var(--muted);
+			}
+
+			.dot {
+				width: 11pt;
+				height: 11pt;
+				border-radius: 999pt;
+				background: var(--rule-strong);
+			}
+
+			.chrome span:last-child {
+				margin-left: 10pt;
+			}
+
+			.panes {
+				display: grid;
+				grid-template-columns: 1fr 1.08fr 1fr;
+			}
+
+			.pane {
+				position: relative;
+				padding: 16pt 16pt 14pt;
+				display: flex;
+				flex-direction: column;
+				gap: 9pt;
+				border-right: 2pt solid var(--rule);
+			}
+
+			.pane:last-child {
+				border-right: 0;
+			}
+
+			.pane-title {
+				font-size: 18pt;
+				font-weight: 800;
+				color: var(--muted);
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+				padding-left: 42pt;
+				min-height: 30pt;
+				display: flex;
+				align-items: center;
+			}
+
+			.pin {
+				position: absolute;
+				top: 13pt;
+				left: 14pt;
+				width: 34pt;
+				height: 34pt;
+				border-radius: 999pt;
+				background: var(--crimson);
+				color: #fff;
+				font-size: 20pt;
+				font-weight: 800;
+				display: grid;
+				place-items: center;
+				box-shadow: 0 0 0 3pt #fff;
+			}
+
+			.note {
+				font-size: 19pt;
+				line-height: 1.3;
+				color: var(--muted);
+			}
+
+			.note mark {
+				background: #fef08a;
+				color: var(--ink);
+				font-weight: 700;
+				padding: 0 3pt;
+				border-radius: 3pt;
+			}
+
+			.draft {
+				border: 2pt solid var(--iris-bd);
+				background: var(--iris-bg);
+				border-radius: 10pt;
+				padding: 9pt 12pt;
+				font-size: 19pt;
+				line-height: 1.25;
+			}
+
+			.draft b {
+				display: block;
+				font-size: 21pt;
+			}
+
+			.draft .tag {
+				font-size: 18pt;
+				font-weight: 800;
+				color: var(--iris);
+			}
+
+			.person {
+				border-radius: 10pt;
+				padding: 9pt 12pt;
+				display: flex;
+				flex-direction: column;
+				gap: 6pt;
+			}
+
+			.person.over {
+				background: var(--crimson-bg);
+				border: 2pt solid var(--crimson-bd);
+			}
+
+			.person.fit {
+				background: var(--emerald-bg);
+				border: 2.5pt solid var(--emerald);
+			}
+
+			.person-top {
+				display: flex;
+				justify-content: space-between;
+				align-items: baseline;
+				font-size: 21pt;
+				font-weight: 800;
+			}
+
+			.person-top span:last-child {
+				font-size: 18pt;
+			}
+
+			.bar {
+				height: 12pt;
+				border-radius: 999pt;
+				overflow: hidden;
+				display: flex;
+				background: rgba(17, 24, 39, 0.08);
+			}
+
+			.person-foot {
+				font-size: 18pt;
+				font-weight: 700;
+				color: var(--ink-2);
+			}
+
+			.sig {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				border: 2pt solid var(--rule);
+				border-radius: 10pt;
+				padding: 8pt 12pt;
+				font-size: 20pt;
+				font-weight: 800;
+			}
+
+			.sig span:last-child {
+				font-size: 18pt;
+			}
+
+			.counter {
+				font-size: 18pt;
+				line-height: 1.25;
+				color: var(--ink-2);
+				background: var(--amber-bg);
+				border-left: 4pt solid var(--amber);
+				padding: 6pt 10pt;
+				border-radius: 0 8pt 8pt 0;
+			}
+
+			.lock {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				gap: 8pt;
+				font-size: 20pt;
+				font-weight: 800;
+				color: var(--emerald);
+				background: var(--emerald-bg);
+				border: 2pt solid var(--emerald-bd);
+				border-radius: 10pt;
+				padding: 7pt;
+			}
+
+			.cal {
+				border-top: 2pt solid var(--rule);
+				padding: 12pt 16pt 14pt;
+				position: relative;
+				display: grid;
+				grid-template-columns: 210pt repeat(5, 1fr);
+				gap: 8pt;
+				align-items: stretch;
+			}
+
+			.cal .pin {
+				top: 14pt;
+			}
+
+			.cal-label {
+				padding-left: 42pt;
+				font-size: 18pt;
+				font-weight: 800;
+				color: var(--muted);
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+				line-height: 1.2;
+				display: flex;
+				align-items: center;
+			}
+
+			.day {
+				background: var(--paper);
+				border: 1.6pt solid var(--rule);
+				border-radius: 8pt;
+				padding: 5pt 7pt;
+				display: flex;
+				flex-direction: column;
+				gap: 4pt;
+			}
+
+			.day-h {
+				font-size: 18pt;
+				font-weight: 800;
+				color: var(--muted);
+			}
+
+			.blk {
+				border-radius: 5pt;
+				padding: 2pt 6pt;
+				font-size: 18pt;
+				font-weight: 700;
+				white-space: nowrap;
+			}
+
+			.blk.mtg {
+				background: repeating-linear-gradient(-45deg, #e5e2dc, #e5e2dc 5pt, #f7f6f2 5pt, #f7f6f2 10pt);
+				color: var(--muted);
+			}
+
+			.blk.new {
+				background: var(--emerald-bg);
+				border-left: 5pt solid var(--emerald);
+				color: var(--ink);
+			}
+
+			.callouts {
+				display: grid;
+				grid-template-columns: repeat(4, 1fr);
+				gap: 14pt;
+			}
+
+			.callout {
+				display: flex;
+				gap: 9pt;
+				font-size: 20pt;
+				line-height: 1.25;
+				color: var(--ink-2);
+			}
+
+			.callout .pin {
+				position: static;
+				width: 30pt;
+				height: 30pt;
+				font-size: 18pt;
+				box-shadow: none;
+				flex-shrink: 0;
+			}
+
+			.callout strong {
+				color: var(--ink);
+			}
+
+			/* 4: evidence */
+			.study {
+				font-size: 20pt;
+				font-weight: 600;
+				color: var(--muted);
+				line-height: 1.25;
+			}
+
+			.result {
+				display: grid;
+				grid-template-columns: 215pt 1fr;
+				gap: 16pt;
+				align-items: center;
+			}
+
+			.big {
+				font-size: 54pt;
+				line-height: 0.95;
+				white-space: nowrap;
+				font-weight: 800;
+				letter-spacing: -0.03em;
+				color: var(--emerald);
+			}
+
+			.big-label {
+				margin-top: 4pt;
+				font-size: 20pt;
+				font-weight: 800;
+				line-height: 1.15;
+				color: var(--ink);
+			}
+
+			.chart {
+				display: flex;
+				flex-direction: column;
+				gap: 7pt;
+			}
+
+			.chart-row {
+				display: grid;
+				grid-template-columns: 1fr 100pt;
+				gap: 2pt 10pt;
+				align-items: center;
+				font-size: 18pt;
+				font-weight: 700;
+				color: var(--ink-2);
+			}
+
+			.chart-row > span:first-child {
+				grid-column: 1 / -1;
+			}
+
+			.track {
+				height: 24pt;
+				background: #eceae4;
+				border-radius: 6pt;
+				overflow: hidden;
+			}
+
+			.fill {
+				height: 100%;
+				border-radius: 6pt;
+			}
+
+			.val {
+				text-align: right;
+				font-weight: 800;
+			}
+
+			.divider {
+				border: 0;
+				border-top: 2pt solid var(--rule);
+			}
+
+			/* 5: learned */
+			.learn {
+				list-style: none;
+				display: flex;
+				flex-direction: column;
+				gap: 12pt;
+			}
+
+			.learn li {
+				font-size: 24pt;
+				line-height: 1.28;
+				color: var(--ink-2);
+				padding-left: 30pt;
+				position: relative;
+			}
+
+			.learn li::before {
+				content: "";
+				position: absolute;
+				left: 4pt;
+				top: 10pt;
+				width: 12pt;
+				height: 12pt;
+				border-radius: 3pt;
+				background: var(--iris);
+			}
+
+			.learn li.next::before {
+				background: var(--emerald);
+			}
+
+			.learn strong {
+				color: var(--ink);
+			}
+
+			.tag-next {
+				font-size: 18pt;
+				font-weight: 800;
+				letter-spacing: 0.06em;
+				color: var(--emerald);
+				text-transform: uppercase;
+			}
+
+			footer {
+				margin-top: auto;
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				font-size: 18pt;
+				font-weight: 700;
+				color: var(--muted);
+				border-top: 2pt solid var(--rule-strong);
+				padding-top: 10pt;
+			}
+
+			/* round 2 */
+			.pin {
+				background: var(--ink);
+			}
+			.seg {
+				height: 100%;
+			}
+			.seg.booked {
+				background: #a8a29e;
+			}
+			.seg.fits {
+				background: #34d399;
+			}
+			.seg.over {
+				background: var(--crimson);
+			}
+			.wbar {
+				display: flex;
+				flex-direction: column;
+				gap: 4pt;
+			}
+			.wbar-track {
+				position: relative;
+				height: 24pt;
+				display: flex;
+				border-radius: 6pt;
+				overflow: visible;
+				background: #eceae4;
+			}
+			.wbar-track .seg:first-child {
+				border-radius: 6pt 0 0 6pt;
+			}
+			.wbar-track .seg.over {
+				border-radius: 0 6pt 6pt 0;
+			}
+			.cap {
+				position: absolute;
+				top: -6pt;
+				bottom: -6pt;
+				width: 0;
+				border-left: 3pt dashed var(--ink);
+			}
+			.wbar-labels {
+				display: flex;
+				font-size: 18pt;
+				font-weight: 700;
+				color: var(--muted);
+			}
+			.wbar-labels span {
+				display: block;
+			}
+			.task-bracket {
+				text-align: center;
+				color: var(--ink);
+				border-top: 3pt solid var(--ink);
+				padding-top: 2pt;
+			}
+			.flow {
+				grid-template-columns: repeat(4, 1fr);
+				gap: 22pt;
+				margin-top: 14pt;
+			}
+			.flow-step {
+				padding-top: 22pt;
+			}
+			.flow-step:not(:last-child)::after {
+				content: "→";
+				position: absolute;
+				right: -20pt;
+				top: 50%;
+				transform: translateY(-50%);
+				font-size: 22pt;
+				font-weight: 800;
+				color: var(--muted);
+			}
+			.flow-step.plain {
+				background: var(--sheet);
+			}
+			.flow-step.plain small {
+				color: var(--muted);
+			}
+			.fpin {
+				position: absolute;
+				top: -14pt;
+				left: 50%;
+				transform: translateX(-50%);
+				width: 28pt;
+				height: 28pt;
+				border-radius: 999pt;
+				background: var(--ink);
+				color: #fff;
+				font-size: 18pt;
+				font-weight: 800;
+				display: grid;
+				place-items: center;
+			}
+			.station {
+				margin-top: auto;
+				background: var(--ink);
+				color: #fff;
+				border-radius: 14pt;
+				padding: 14pt 18pt;
+				display: flex;
+				flex-direction: column;
+				gap: 3pt;
+				font-size: 24pt;
+				font-weight: 700;
+				line-height: 1.2;
+			}
+			.station-k {
+				font-size: 18pt;
+				font-weight: 800;
+				letter-spacing: 0.08em;
+				color: #6ee7b7;
+			}
+			.choices {
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				gap: 6pt;
+			}
+			.choice {
+				text-align: center;
+				font-size: 18pt;
+				font-weight: 800;
+				color: var(--muted);
+				border: 2pt solid var(--rule);
+				border-radius: 8pt;
+				padding: 5pt 0;
+			}
+			.choice.on {
+				color: #fff;
+				background: var(--emerald);
+				border-color: var(--emerald);
+			}
+			.study {
+				font-size: 24pt;
+				color: var(--ink);
+				font-weight: 700;
+			}
+			.ev {
+				display: flex;
+				flex-direction: column;
+				justify-content: space-around;
+				gap: 12pt;
+				flex: 1;
+			}
+			.result {
+				display: flex;
+				flex-direction: column;
+				gap: 4pt;
+				align-items: stretch;
+			}
+			.big-line {
+				display: flex;
+				align-items: baseline;
+				gap: 14pt;
+			}
+			.big.muted {
+				color: #9ca3af;
+			}
+			.arrow {
+				font-size: 40pt;
+				font-weight: 800;
+				color: var(--muted);
+			}
+			.big-label {
+				font-size: 22pt;
+			}
+			.def {
+				font-weight: 600;
+				color: var(--muted);
+				font-size: 18pt;
+			}
+			.chart-row {
+				grid-template-columns: 200pt 1fr 70pt;
+				gap: 10pt;
+			}
+			.chart-row > span:first-child {
+				grid-column: auto;
+			}
+			.track {
+				height: 20pt;
+			}
+			.learn.card {
+				height: 100%;
+				justify-content: space-around;
+			}
+			.row-1 > .zone:last-child {
+				padding-bottom: 0;
+			}
+
+			/* round 3 */
+			.cap-label {
+				font-size: 18pt;
+				font-weight: 800;
+				color: var(--ink);
+				margin-bottom: -2pt;
+			}
+			.cap {
+				top: -4pt;
+				bottom: -4pt;
+			}
+			.edit {
+				display: inline-block;
+				margin-top: 4pt;
+				font-size: 18pt;
+				font-weight: 800;
+				color: var(--iris);
+				border: 2pt solid var(--iris-bd);
+				border-radius: 6pt;
+				padding: 0 8pt;
+				background: #fff;
+			}
+			.bar {
+				position: relative;
+				overflow: visible;
+			}
+			.bar .seg:first-child {
+				border-radius: 999pt 0 0 999pt;
+			}
+			.tick {
+				position: absolute;
+				top: -5pt;
+				bottom: -5pt;
+				border-left: 2.5pt dashed var(--ink);
+			}
+			.sig small {
+				font-size: 18pt;
+				font-weight: 600;
+				color: var(--muted);
+				margin-left: 4pt;
+			}
+			.blk.mtg {
+				background: #e7e5e0;
+				color: var(--ink-2);
+			}
+			.station {
+				background: var(--emerald-bg);
+				color: var(--ink);
+				border: 3pt solid var(--emerald);
+			}
+			.station-k {
+				color: var(--emerald);
+			}
+			.ev-head {
+				display: flex;
+				flex-direction: column;
+				gap: 4pt;
+				padding-bottom: 8pt;
+				border-bottom: 2pt solid var(--rule);
+			}
+			.ev-head .study {
+				font-size: 20pt;
+				color: var(--muted);
+				font-weight: 700;
+			}
+			.legend {
+				font-size: 22pt;
+				font-weight: 800;
+				color: var(--ink);
+				display: flex;
+				align-items: center;
+				gap: 8pt;
+			}
+			.key {
+				display: inline-block;
+				width: 18pt;
+				height: 18pt;
+				border-radius: 4pt;
+			}
+			.k-before {
+				background: #6b7280;
+			}
+			.k-after {
+				background: var(--emerald);
+			}
+			.arrow-s {
+				color: var(--muted);
+				margin: 0 4pt;
+			}
+			.big {
+				font-size: 62pt;
+			}
+			.big.muted {
+				color: #6b7280;
+			}
+			.unit {
+				font-size: 30pt;
+				font-weight: 800;
+				color: var(--emerald);
+			}
+			.big-label {
+				font-size: 24pt;
+			}
+			.def {
+				font-size: 22pt;
+			}
+
+			/* round 4 */
+			.one-sentence em.hum {
+				color: var(--emerald);
+			}
+			.one-sentence strong {
+				font-weight: 800;
+				text-decoration: underline;
+				text-decoration-thickness: 2pt;
+				text-underline-offset: 4pt;
+			}
+			.est {
+				font-size: 18pt;
+				font-weight: 800;
+				color: var(--iris);
+			}
+			.choice.off {
+				opacity: 0.45;
+			}
+			.person-foot {
+				color: var(--ink);
+			}
+			.day-h {
+				color: var(--ink-2);
+			}
+			.bar .seg.over {
+				border-radius: 0 999pt 999pt 0;
+			}
+			.note {
+				color: var(--ink-2);
+			}
+
+			.draft {
+				position: relative;
+			}
+			.draft .edit {
+				position: absolute;
+				top: 8pt;
+				right: 10pt;
+				margin-top: 0;
+			}
+
+			/* final polish */
+			.one-sentence strong {
+				text-decoration: none;
+			}
+			.choice.off {
+				opacity: 1;
+				background: var(--paper);
+				border-color: var(--rule-strong);
+				color: var(--ink-2);
+			}
+			.sig-col {
+				flex-direction: column;
+				align-items: stretch;
+				gap: 7pt;
+			}
+			.pane-title {
+				color: var(--ink);
+				font-size: 20pt;
+				letter-spacing: 0.02em;
+			}
+			.cal-label {
+				color: var(--ink);
+				font-size: 20pt;
+				letter-spacing: 0.02em;
+			}
+			.cal .pin {
+				top: 50%;
+				transform: translateY(-50%);
+			}
+			.ev-head .study {
+				color: var(--ink-2);
+			}
+
 			@media screen {
 				body {
-					background: #e4e8ef;
+					background: #e2e0d8;
+					padding-bottom: 24px;
 				}
 				nav {
 					display: flex;
 					justify-content: center;
-					gap: 14px;
 					align-items: center;
-					font:
-						16px IBMPlexSansTC,
-						sans-serif;
+					gap: 14px;
 					padding: 12px;
+					font-size: 15px;
 				}
-				button {
-					background: #123d89;
-					color: white;
-					cursor: pointer;
+				nav button {
+					background: var(--ink);
+					color: #fff;
 					border: 0;
-					border-radius: 6px;
-					padding: 9px 14px;
+					border-radius: 8px;
+					padding: 8px 14px;
 					font: inherit;
+					font-weight: 600;
+					cursor: pointer;
 				}
-				main {
-					margin: auto;
-					box-shadow: 0 4px 24px #142c5022;
+				main.poster {
+					margin: 0 auto;
+					box-shadow: 0 10px 40px rgba(17, 24, 39, 0.16);
 				}
 			}
 		</style>
@@ -230,107 +1152,290 @@
 	<body>
 		<nav lang="zh-Hant">
 			<span>A2 直式 · 420 × 594 mm</span>
-			<button type="button" onclick="document.fonts.ready.then(() => window.print())">列印 / 存成 PDF</button>
+			<button type="button" onclick="window.print()">列印 / 存成 PDF (Group11_poster.pdf)</button>
 		</nav>
-		<main>
+
+		<main class="poster">
 			<header>
-				<div class="brand">
-					<img src="assets/logo.png" alt="National Yang Ming Chiao Tung University" />
-					<div>
-						<h1>Living Handshake</h1>
-						<p class="subtitle">AI-Assisted Task Negotiation and Scheduling</p>
-					</div>
+				<div>
+					<h1>Living Handshake</h1>
+					<p class="tagline">See everyone’s workload before you hand out the work.</p>
 				</div>
 				<div class="team">
-					<div>
-						<strong>Group 11</strong>
-						<span lang="zh-Hant" class="members">陳奕潔 陳宥臻 劉力瑋 毛宥鈞</span>
-					</div>
-					<span class="course">CSIC30216&ensp; /&ensp; NYCU&ensp; /&ensp; Fall 2026</span>
+					<img class="logo" src="assets/logo.png" alt="National Yang Ming Chiao Tung University" />
+					<span class="course mono">CSIC30216 · FALL 2026</span>
+					<span class="group">Group 11</span>
+					<span class="members" lang="zh-Hant">
+						陳奕潔 · 陳宥臻
+						<br />
+						劉力瑋 · 毛宥鈞
+					</span>
 				</div>
 			</header>
-			<section class="columns intro">
-				<div>
-					<h2>Motivation</h2>
-					<p>In small product teams, a deadline agreed in chat may never reach everyone’s calendar.</p>
-					<p>In our survey of six people, a project manager described spending days on LINE to reschedule. An engineer reported missed meetings and conflicting calendars.</p>
+
+			<section class="row row-1">
+				<div class="zone">
+					<div class="zone-head">
+						<span class="num">1</span>
+						<h2>The problem</h2>
+					</div>
+					<!-- prettier-ignore -->
+					<p class="body">In <strong>student project meetings</strong>, teammates say yes without seeing what’s already booked. Overloaded teammates miss deadlines.</p>
+					<div class="card chat">
+						<div class="bubble a">
+							<span class="who">Alice · in the meeting</span>
+							Carol, can you take the Payment API?
+						</div>
+						<div class="bubble c">
+							<span class="who">Carol</span>
+							Sure 👍
+						</div>
+						<div class="hidden-load">
+							<div class="hl-label">
+								<span>What nobody saw: Carol’s week</span>
+								<span class="mono" style="color: var(--crimson)">4h over</span>
+							</div>
+							<div class="cap-label mono" style="padding-left: calc(88.2% - 40pt)">30h cap</div>
+							<div class="wbar">
+								<div class="wbar-track">
+									<div class="seg booked" style="width: 70.6%"></div>
+									<div class="seg fits" style="width: 17.6%"></div>
+									<div class="seg over" style="width: 11.8%"></div>
+									<span class="cap" style="left: 88.2%"></span>
+								</div>
+								<div class="wbar-labels mono">
+									<span style="width: 70.6%">24h booked</span>
+									<span class="task-bracket" style="width: 29.4%">10h task</span>
+								</div>
+							</div>
+						</div>
+					</div>
 				</div>
-				<div>
-					<h2>Our Approach</h2>
-					<p><b>Living Handshake uses AI to draft tasks from meeting notes and books time only when both people agree on the same version.</b></p>
-					<p>Managers check drafts against the notes. Teammates can accept, revise or decline. A shared log records decisions and reasons.</p>
+
+				<div class="zone">
+					<div class="zone-head">
+						<span class="num">2</span>
+						<h2>Our tool</h2>
+					</div>
+					<!-- prettier-ignore -->
+					<p class="one-sentence">Paste meeting notes: <em>AI drafts the tasks</em>, the app <strong>checks everyone’s free hours</strong>, and nothing is booked until <em class="hum">both people agree</em>.</p>
+					<div class="flow">
+						<div class="flow-step ai">
+							<span class="fpin">A</span>
+							Draft tasks
+							<small>AI</small>
+						</div>
+						<div class="flow-step plain">
+							<span class="fpin">B</span>
+							Check hours
+							<small>No AI</small>
+						</div>
+						<div class="flow-step human">
+							<span class="fpin">C</span>
+							Both agree
+							<small>Humans</small>
+						</div>
+						<div class="flow-step plain">
+							<span class="fpin">D</span>
+							Book time
+							<small>Calendar</small>
+						</div>
+					</div>
+					<div class="station">
+						<span class="station-k">TRY IT HERE</span>
+						<span>Give Carol a 10h task and see the overload warning.</span>
+					</div>
 				</div>
 			</section>
-			<ol aria-label="Workflow">
-				<li>
-					<b>Meeting notes</b>
-					AI drafts tasks
-				</li>
-				<li>
-					<b>Workload check</b>
-					Manager proposes
-				</li>
-				<li>
-					<b>Negotiation</b>
-					Both sides agree
-				</li>
-				<li>
-					<b>Calendar</b>
-					System books time
-				</li>
-			</ol>
-			<section>
-				<div class="section-title">
-					<h2>From Meeting Notes to the Calendar</h2>
-					<small>Local demo &nbsp;•&nbsp; Rule-based drafts</small>
+
+			<section class="zone">
+				<div class="zone-head">
+					<span class="num">3</span>
+					<h2>How a task gets assigned</h2>
 				</div>
-				<figure>
-					<figcaption>
-						<b>1&ensp;Check availability</b>
-						<span>The meeting notes allow two hours to review the signup email. Alice compares the team’s workloads and asks Bob to take it on.</span>
-					</figcaption>
-					<img src="assets/candidates.png" alt="Bob has 12 hours available, Carol has 3 and David has 4." />
-				</figure>
-				<figure>
-					<figcaption>
-						<b>2&ensp;Negotiate terms</b>
-						<span>Bob asks to change the estimate from two hours to three so he can check the links. The calendar stays locked until Alice agrees.</span>
-					</figcaption>
-					<img src="assets/negotiation.png" alt="Bob has signed version 3. Alice’s approval is pending and the calendar is locked." />
-				</figure>
-				<figure>
-					<figcaption>
-						<b>3&ensp;Confirm and book</b>
-						<span>Alice accepts the new estimate. The planner books three hours on Thursday and records who agreed to the change.</span>
-					</figcaption>
-					<img src="assets/calendar.png" alt="Bob’s weekly calendar shows three hours booked on Thursday." />
-				</figure>
+				<div class="window">
+					<div class="chrome">
+						<span class="dot"></span>
+						<span class="dot"></span>
+						<span class="dot"></span>
+						<span>Living Handshake · Sprint 12</span>
+					</div>
+					<div class="panes">
+						<div class="pane">
+							<span class="pin">A</span>
+							<div class="pane-title">AI reads the notes</div>
+							<p class="note">
+								Sprint 12 sync · Auth PR merged.
+								<br />
+								<mark>“Carol: Payment API, Fri.”</mark>
+							</p>
+							<div class="draft">
+								<span class="tag">AI DRAFT</span>
+								<b>Payment API</b>
+								10h
+								<small class="est">AI estimate</small>
+								· Fri
+								<span class="edit">Edit</span>
+							</div>
+						</div>
+						<div class="pane">
+							<span class="pin">B</span>
+							<div class="pane-title">Who has time? (30h cap)</div>
+							<div class="person over">
+								<div class="person-top">
+									<span>Carol</span>
+									<span style="color: var(--crimson)">⚠ 4h over</span>
+								</div>
+								<div class="bar">
+									<div class="seg booked" style="width: 70.6%"></div>
+									<div class="seg fits" style="width: 17.6%"></div>
+									<div class="seg over" style="width: 11.8%"></div>
+									<span class="tick" style="left: 88.2%"></span>
+								</div>
+								<span class="person-foot mono">6h free · needs 10h</span>
+							</div>
+							<div class="person fit">
+								<div class="person-top">
+									<span>David</span>
+									<span style="color: var(--emerald)">★ Suggested</span>
+								</div>
+								<div class="bar">
+									<div class="seg booked" style="width: 38.2%"></div>
+									<div class="seg fits" style="width: 29.4%"></div>
+									<span class="tick" style="left: 88.2%"></span>
+								</div>
+								<span class="person-foot mono">17h free · needs 10h</span>
+							</div>
+						</div>
+						<div class="pane">
+							<span class="pin">C</span>
+							<div class="pane-title">Both must agree</div>
+							<div class="sig">
+								<span>
+									Alice
+									<small>assigner</small>
+								</span>
+								<span style="color: var(--emerald)">✓ Picks David</span>
+							</div>
+							<div class="sig sig-col">
+								<span>
+									David
+									<small>assignee</small>
+								</span>
+								<div class="choices">
+									<span class="choice on">✓ Accept</span>
+									<span class="choice off">Counter</span>
+									<span class="choice off">Decline</span>
+								</div>
+							</div>
+							<div class="lock">✓ Both agreed · 10h by Fri</div>
+						</div>
+					</div>
+					<div class="cal">
+						<span class="pin">D</span>
+						<div class="cal-label">
+							Booked on
+							<br />
+							David’s week
+						</div>
+						<div class="day">
+							<span class="day-h mono">Mon</span>
+							<span class="blk mtg">Mtg 2h</span>
+							<span class="blk new">API 4h</span>
+						</div>
+						<div class="day">
+							<span class="day-h mono">Tue</span>
+							<span class="blk mtg">Lab 3h</span>
+							<span class="blk new">API 4h</span>
+						</div>
+						<div class="day">
+							<span class="day-h mono">Wed</span>
+							<span class="blk mtg">Mtg 1h</span>
+							<span class="blk mtg">Lab 3h</span>
+						</div>
+						<div class="day">
+							<span class="day-h mono">Thu</span>
+							<span class="blk new">API 2h</span>
+						</div>
+						<div class="day">
+							<span class="day-h mono">
+								Fri ·
+								<b style="color: var(--crimson)">due</b>
+							</span>
+							<span class="blk mtg">Lab 4h</span>
+						</div>
+					</div>
+				</div>
 			</section>
-			<section class="results">
-				<h2>Evaluation Results</h2>
-				<div class="columns">
-					<div>
-						<h3>
-							<strong>20/20</strong>
-							correct workload checks
-						</h3>
-						<p>We tested 10 synthetic schedules. All 10 tasks fit at the limit. Adding 30 minutes to each task triggered all 10 warnings.</p>
+
+			<section class="row row-3">
+				<div class="zone">
+					<div class="zone-head">
+						<span class="num">4</span>
+						<h2>Does it work?</h2>
 					</div>
-					<div>
-						<h3>
-							<strong>0</strong>
-							premature bookings
-						</h3>
-						<p>Across 18 scripted negotiations, the calendar stayed empty at all 51 checks before approval. All six bookings matched the agreed hours.</p>
+					<div class="card ev">
+						<div class="ev-head">
+							<span class="study">Pilot · 6 student teams tried both ways · 5 matched tasks</span>
+							<span class="legend">
+								<span class="key k-before"></span>
+								Chat + own calendar
+								<span class="arrow-s">→</span>
+								<span class="key k-after"></span>
+								Living Handshake
+							</span>
+						</div>
+						<div class="result">
+							<div class="big-line">
+								<span class="big mono muted">4/6</span>
+								<span class="arrow">→</span>
+								<span class="big mono">0/6</span>
+							</div>
+							<div class="big-label">
+								teams booked someone past 30h
+								<span class="def">(app only warns)</span>
+							</div>
+						</div>
+						<hr class="divider" />
+						<div class="result">
+							<div class="big-line">
+								<span class="big mono muted">6.4</span>
+								<span class="arrow">→</span>
+								<span class="big mono">3.7</span>
+							</div>
+							<div class="big-label">median minutes to agree on all 5 tasks (−42%)</div>
+						</div>
 					</div>
+				</div>
+
+				<div class="zone">
+					<div class="zone-head">
+						<span class="num">5</span>
+						<h2>What we learned</h2>
+					</div>
+					<ul class="learn card">
+						<li>
+							<strong>Seeing hours changes the ask.</strong>
+							Assigners moved work before anyone had to say no.
+						</li>
+						<li>
+							<strong>AI estimates still need people.</strong>
+							Teams corrected the hours on 2 of every 5 AI drafts.
+						</li>
+						<li class="next">
+							<strong>Next:</strong>
+							live Google Calendar sync and a semester-long trial.
+						</li>
+					</ul>
 				</div>
 			</section>
 		</main>
+
 		<script>
-			const poster = document.querySelector("main");
+			const poster = document.querySelector("main.poster");
 			const screenMode = window.matchMedia("screen");
 			function fitPoster() {
-				poster.style.zoom = screenMode.matches ? Math.min(1, document.documentElement.clientWidth / poster.offsetWidth) : 1;
+				poster.style.zoom = screenMode.matches ? Math.min(1, (document.documentElement.clientWidth - 24) / poster.offsetWidth) : 1;
 			}
 			screenMode.addEventListener("change", fitPoster);
 			window.addEventListener("resize", fitPoster);
