@@ -25,6 +25,7 @@ it("only offers reassignment using a successful workload check of the current te
 		id: prior.taskId,
 		title: prior.taskTitle,
 		status: "rejected",
+		calendarEventIds: [],
 		currentProposal: proposal,
 		proposalHistory: [proposal]
 	};
@@ -79,17 +80,17 @@ it("only offers reassignment using a successful workload check of the current te
 			)
 		);
 		await respond(workload());
-		expect(host.textContent).toContain("Switch to David");
+		expect(host.textContent).toContain("Give to David");
 
 		await editHours("20");
-		expect(host.textContent).not.toContain("Switch to David");
+		expect(host.textContent).not.toContain("Give to David");
 		await respond(Response.json({ error: "Workload unavailable" }, { status: 500 }));
-		expect(host.textContent).not.toContain("Switch to David");
+		expect(host.textContent).not.toContain("Give to David");
 
 		await editHours("10");
-		expect(host.textContent).not.toContain("Switch to David");
+		expect(host.textContent).not.toContain("Give to David");
 		await respond(workload());
-		expect(host.textContent).toContain("Switch to David");
+		expect(host.textContent).toContain("Give to David");
 	} finally {
 		await act(async () => root.unmount());
 		host.remove();

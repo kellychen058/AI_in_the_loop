@@ -1,5 +1,4 @@
-import { getCheckInStatus } from "./checkIn";
-import type { Task, TeamMember } from "./types";
+import type { Task, TaskProposal, TeamMember } from "./types";
 
 export function canPropose(member: Pick<TeamMember, "role" | "githubLogin" | "removed"> | null | undefined): boolean {
 	return !member?.removed && (member?.role === "pm" || Boolean(member?.githubLogin));
@@ -21,21 +20,13 @@ export function getResponderId(task: Task): string | undefined {
 	return undefined;
 }
 
-export type InboxSection = "action" | "waiting" | "confirmed";
+/** True when this proposal answers the other party's terms instead of opening the negotiation. */
+export function isChange(task: Task, proposal: TaskProposal): boolean {
+	const index = task.proposalHistory.findIndex(p => p.version === proposal.version);
+	const previous = index > 0 ? task.proposalHistory[index - 1] : undefined;
+	return previous !== undefined && previous.proposedBy !== proposal.proposedBy;
+}
 
-export function getInboxSection(task: Task, userId: string, now?: string): InboxSection | undefined {
-	const isAssignee = task.currentProposal.assigneeId === userId;
-	const isAssigner = getAssignerId(task) === userId;
-	if (task.status === "rejected") return isAssigner ? "action" : undefined;
-	if (task.status === "sync_failed") return isAssignee || isAssigner ? "action" : undefined;
-	if (task.status === "confirmed") {
-		const checkIn = getCheckInStatus(task, now);
-		if (isAssignee && checkIn.needsAssigneeAction) return "action";
-		if (isAssigner && checkIn.needsPmAlert) return "action";
-		return isAssignee || isAssigner ? "confirmed" : undefined;
-	}
-	const responderId = getResponderId(task);
-	if (!responderId) return undefined;
-	if (responderId === userId) return "action";
-	return isAssignee || isAssigner ? "waiting" : undefined;
+export function isCounterProposal(task: Task): boolean {
+	return (task.status === "pending_assignee" || task.status === "counter_proposed") && isChange(task, task.currentProposal);
 }

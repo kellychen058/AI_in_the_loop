@@ -1,10 +1,10 @@
 import type { CalendarAdapter } from "@/lib/calendar/adapter";
+import { classifyTaskForDesk } from "@/lib/deskQueue";
 import { summarizeEvaluation } from "@/lib/evaluation";
 import { createSeedDatabase } from "@/lib/seed";
 import { readDb, writeDb } from "@/lib/store";
-import { getInboxSection } from "@/lib/taskRoles";
 import type { AppDatabase, ProposedBlock, RejectionRecord, Task } from "@/lib/types";
-import { checkRejectedReproposal, createDraftTask, deleteDraftTask, proposeTask, rescheduleTask, respondToProposal, updateDraftTask, WorkflowError } from "@/lib/workflow";
+import { checkRejectedReproposal, createDraftTask, deleteDraftTask, proposeTask, respondToProposal, updateDraftTask, WorkflowError } from "@/lib/workflow";
 import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -219,7 +219,15 @@ describe("two-party confirmation state machine", () => {
 			currentProposal: { version: 2, proposedBy: "david", assigneeId: "david", estimatedHours: 4 }
 		});
 		expect(countered.workload).toBeDefined();
-		const sections = (task: Task) => ["alice", "david", "carol"].map(id => getInboxSection(task, id));
+		const members = (await readDb(dbPath)).members;
+		const sections = (task: Task) =>
+			["alice", "david", "carol"].map(
+				id =>
+					classifyTaskForDesk(
+						task,
+						members.find(m => m.id === id)!
+					)?.bucket
+			);
 		expect(sections(proposed)).toEqual(["waiting", "action", undefined]);
 		expect(sections(countered.task)).toEqual(["action", "waiting", undefined]);
 
@@ -282,7 +290,7 @@ describe("two-party confirmation state machine", () => {
 			confirmedByAssignerAt: NOW,
 			confirmedByAssigneeAt: reCounter.task.currentProposal.createdAt
 		});
-		expect(sections(task)).toEqual(["confirmed", "confirmed", undefined]);
+		expect(sections(task)).toEqual(["scheduled", "scheduled", undefined]);
 	});
 
 	it("concurrent accepts of the same version sync once; the loser gets 409", async () => {
@@ -524,55 +532,5 @@ describe("rejection memory & re-proposal guard", () => {
 			expect(result.blocked, label).toBe(blocked);
 		}
 		expect(checkRejectedReproposal({ ...base, overrideRejectedReason: "Deadline is now negotiable." })).toMatchObject({ blocked: false, overridden: true, priorRejection: { id: seeded.id } });
-	});
-});
-
-describe("reschedule flow", () => {
-	it("moves a confirmed task back to pending_assignee and flags dependents without touching the calendar", async () => {
-		const calendar = fakeCalendar();
-		const before = await readDb(dbPath);
-		const oauth = before.tasks.find(t => t.id === "task-seed-oauth")!;
-		const checkoutUi = before.tasks.find(t => t.id === "task-seed-checkout-ui")!;
-		const newDeadline = new Date(Date.parse(checkoutUi.currentProposal.deadline) + 86_400_000).toISOString();
-
-		await expectWorkflowError(rescheduleTask({ taskId: oauth.id, actorId: "carol", newDeadline, dbPath }), 403, "PM_ONLY");
-
-		const result = await rescheduleTask({
-			taskId: oauth.id,
-			actorId: "alice",
-			newDeadline,
-			note: "Security review slipped.",
-			now: NOW,
-			dbPath
-		});
-		expect(result.task).toMatchObject({
-			status: "pending_assignee",
-			confirmedVersion: 1,
-			calendarEventIds: oauth.calendarEventIds,
-			currentProposal: { version: 2, assigneeId: "carol", proposedBy: "alice", deadline: newDeadline }
-		});
-		expect(result.affectedDependents.map(d => d.taskId)).toEqual(["task-seed-checkout-ui"]);
-
-		const after = await readDb(dbPath);
-		expect(after.calendarEvents).toEqual(before.calendarEvents);
-		expect(after.auditLog.at(-1)).toMatchObject({
-			action: "task_rescheduled",
-			metadata: { fromVersion: 1, version: 2, affectedDependents: result.affectedDependents }
-		});
-
-		await expectWorkflowError(rescheduleTask({ taskId: oauth.id, actorId: "alice", newDeadline, dbPath }), 409, "INVALID_STATE");
-
-		const { task } = await respondToProposal({
-			taskId: oauth.id,
-			actorId: "carol",
-			expectedVersion: 2,
-			action: "accept",
-			now: NOW,
-			calendar: calendar.adapter,
-			dbPath
-		});
-		expect(calendar.calls).toHaveLength(1);
-		expect(calendar.calls[0].task.currentProposal.version).toBe(2);
-		expect(task).toMatchObject({ status: "confirmed", confirmedVersion: 2 });
 	});
 });

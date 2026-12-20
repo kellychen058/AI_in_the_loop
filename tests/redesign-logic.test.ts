@@ -2,7 +2,7 @@ import { classifyTaskForDesk, countDeskActionItems, groupDeskTasks } from "@/lib
 import { checkRejectedReproposal, computeUnlockLevers } from "@/lib/rejectionGuard";
 import { createSeedDatabase } from "@/lib/seed";
 import { writeDb } from "@/lib/store";
-import { createDraftTask, deleteDraftTask, proposeTask, rescheduleTask, respondToProposal, updateDraftTask, WorkflowError } from "@/lib/workflow";
+import { createDraftTask, deleteDraftTask, proposeTask, updateDraftTask, WorkflowError } from "@/lib/workflow";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -86,7 +86,7 @@ describe("deskQueue role × status classification", () => {
 		expect(classifyTaskForDesk(draft, carol)).toBeNull();
 	});
 
-	it("sorts sync_failed before overdue check-ins and drafts, and keeps live-booked declined replacements visible to IC", () => {
+	it("sorts sync_failed first and files legacy declined replacements with live blocks under Booked", () => {
 		const db = createSeedDatabase(new Date("2026-11-23T09:00:00"));
 		const alice = db.members.find(m => m.id === "alice")!;
 		const carol = db.members.find(m => m.id === "carol")!;
@@ -100,8 +100,9 @@ describe("deskQueue role × status classification", () => {
 		};
 
 		const groupedAlice = groupDeskTasks([declinedLive, syncFailed], alice);
-		expect(groupedAlice.action.map(x => x.task.id)).toEqual(["t-sync", "t-declined-live"]);
-		expect(countDeskActionItems([declinedLive, syncFailed], alice)).toBe(2);
+		expect(groupedAlice.action.map(x => x.task.id)).toEqual(["t-sync"]);
+		expect(groupedAlice.scheduled.map(x => x.task.id)).toEqual(["t-declined-live"]);
+		expect(countDeskActionItems([declinedLive, syncFailed], alice)).toBe(1);
 
 		const carolClass = classifyTaskForDesk(declinedLive, carol);
 		expect(carolClass?.bucket).toBe("scheduled");
@@ -146,24 +147,9 @@ describe("workflow hardening (stale draft, live-booking delete guard, dependentT
 		const { dbPath, db } = makeTempDb();
 		await writeDb(db, dbPath);
 
-		// Reschedule Carol's confirmed OAuth task (which Checkout UI depends on and has live blocks)
-		await rescheduleTask({
-			taskId: "task-seed-oauth",
-			actorId: "alice",
-			newDeadline: "2026-11-27T18:00:00.000Z",
-			newEstimatedHours: 8,
-			now: "2026-11-23T11:00:00.000Z",
-			dbPath
-		});
-		await respondToProposal({
-			taskId: "task-seed-oauth",
-			actorId: "carol",
-			expectedVersion: 2,
-			action: "decline",
-			reason: "Cannot move OAuth right now",
-			now: "2026-11-23T11:05:00.000Z",
-			dbPath
-		});
+		// Legacy data: a declined replacement of the confirmed OAuth task still owns its live blocks.
+		db.tasks.find(t => t.id === "task-seed-oauth")!.status = "rejected";
+		await writeDb(db, dbPath);
 
 		await expect(deleteDraftTask({ taskId: "task-seed-oauth", actorId: "alice", dbPath })).rejects.toMatchObject({ status: 409, code: "HAS_LIVE_BOOKING" });
 

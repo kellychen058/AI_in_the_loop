@@ -57,7 +57,7 @@ function button(text: string) {
 }
 
 async function ask() {
-	await act(async () => button("Ask AI").click());
+	await act(async () => button("Suggest").click());
 }
 
 async function edit(selector: string, value: string) {
@@ -119,8 +119,7 @@ describe("TaskContract suggestion validity", () => {
 	it.each([
 		["hours", 'input[type="number"]', "10"],
 		["deadline", 'input[type="date"]', "2026-12-07"],
-		["title", 'input[placeholder="Task title"]', "Changed scope"],
-		["description", "textarea", "Different deliverable"]
+		["title", 'input[placeholder="Task title"]', "Changed scope"]
 	])("clears a completed suggestion after editing %s", async (_field, selector, value) => {
 		await ask();
 		await act(async () => pending[0].resolve(response("original suggestion")));
@@ -132,7 +131,12 @@ describe("TaskContract suggestion validity", () => {
 	it("clears a suggestion after choosing another assignee", async () => {
 		await ask();
 		await act(async () => pending[0].resolve(response("original suggestion")));
-		await act(async () => button("David").click());
+		await act(async () =>
+			[...host.querySelectorAll("label")]
+				.find(l => l.textContent?.includes("David"))!
+				.querySelector("input")!
+				.click()
+		);
 		expect(host.textContent).not.toContain("original suggestion");
 	});
 
@@ -161,7 +165,7 @@ describe("TaskContract suggestion validity", () => {
 		await ask();
 		await edit('input[type="number"]', "10");
 		expect(pending[0].signal?.aborted).toBe(true);
-		expect(button("Ask AI").disabled).toBe(false);
+		expect(button("Suggest").disabled).toBe(false);
 		await ask();
 		expect(pending[1].body.estimatedHours).toBe(10);
 		await act(async () =>
@@ -174,10 +178,10 @@ describe("TaskContract suggestion validity", () => {
 		);
 		expect(host.textContent).not.toContain("obsolete response");
 		expect(host.querySelector<HTMLInputElement>('input[type="date"]')!.value).toBe("2026-12-04");
-		expect(button("Ask AI").disabled).toBe(true);
+		expect(button("Suggest").disabled).toBe(true);
 		await act(async () => pending[1].resolve(response("new 10h response")));
 		expect(host.textContent).toContain("new 10h response");
-		expect(button("Ask AI").disabled).toBe(false);
+		expect(button("Suggest").disabled).toBe(false);
 	});
 
 	it("keeps a fresh response visible after applying its suggested assignee and deadline", async () => {
@@ -246,7 +250,7 @@ describe("TaskContract suggestion validity", () => {
 		await ask();
 		await act(async () => pending[0].reject(new Error("obsolete network failure")));
 		expect(host.textContent).not.toContain("obsolete network failure");
-		expect(button("Ask AI").disabled).toBe(true);
+		expect(button("Suggest").disabled).toBe(true);
 		await act(async () => pending[1].resolve(response("current result")));
 		expect(host.textContent).toContain("current result");
 	});
@@ -255,7 +259,7 @@ describe("TaskContract suggestion validity", () => {
 		await ask();
 		await act(async () => pending[0].reject(new Error("offline")));
 		expect(host.textContent).toContain("Could not load an AI suggestion. Please try again.");
-		expect(button("Ask AI").disabled).toBe(false);
+		expect(button("Suggest").disabled).toBe(false);
 		await ask();
 		await act(async () => pending[1].resolve(response("recovered result")));
 		expect(host.textContent).toContain("recovered result");

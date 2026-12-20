@@ -1,123 +1,57 @@
-import { getCheckInStatus } from "./checkIn";
-import { canPropose, getAssignerId, getResponderId } from "./taskRoles";
+import { canPropose, getAssignerId, getResponderId, isCounterProposal } from "./taskRoles";
 import type { Task, TeamMember } from "./types";
 
 export type DeskBucket = "action" | "waiting" | "scheduled";
 
+export type DeskKind = "draft" | "respond" | "respond_counter" | "declined" | "sync_failed" | "waiting" | "signing" | "booked";
+
 export interface DeskClassification {
 	bucket: DeskBucket;
 	priority: number;
-	badgeLabel: string;
-	badgeTone: "crimson" | "amber" | "iris" | "emerald" | "neutral";
+	kind: DeskKind;
 }
 
-export function classifyTaskForDesk(task: Task, user: Pick<TeamMember, "id" | "role" | "githubLogin" | "removed">, now?: string): DeskClassification | null {
-	const isAssignee = task.currentProposal.assigneeId === user.id;
+type DeskUser = Pick<TeamMember, "id" | "role" | "githubLogin" | "removed">;
+
+/** Whoever holds the live calendar blocks: the assignee of the confirmed version. */
+export function getBookedAssigneeId(task: Task): string {
+	const confirmed = task.proposalHistory.find(p => p.version === task.confirmedVersion);
+	return confirmed?.assigneeId ?? task.currentProposal.assigneeId;
+}
+
+export function classifyTaskForDesk(task: Task, user: DeskUser): DeskClassification | null {
 	const isAssigner = getAssignerId(task) === user.id;
-	const canCreate = canPropose(user);
 
 	if (task.status === "draft") {
-		if (!canCreate || !isAssigner) return null;
-		return {
-			bucket: "action",
-			priority: 60,
-			badgeLabel: task.aiGenerated ? "Draft to review" : "Manual draft",
-			badgeTone: task.aiGenerated ? "iris" : "neutral"
-		};
+		return canPropose(user) && isAssigner ? { bucket: "action", priority: 60, kind: "draft" } : null;
 	}
 
+	// Live blocks win: a later, unfinished proposal (legacy reschedule data) never hides the booking.
+	if (task.calendarEventIds.length > 0 && task.status !== "sync_failed") {
+		return isAssigner || getBookedAssigneeId(task) === user.id ? { bucket: "scheduled", priority: 80, kind: "booked" } : null;
+	}
+
+	const isAssignee = task.currentProposal.assigneeId === user.id;
 	if (task.status === "sync_failed") {
-		if (!isAssigner && !isAssignee) return null;
-		return {
-			bucket: "action",
-			priority: 10,
-			badgeLabel: "Sync failed · Retry",
-			badgeTone: "crimson"
-		};
+		return isAssigner || isAssignee ? { bucket: "action", priority: 10, kind: "sync_failed" } : null;
 	}
-
 	if (task.status === "rejected") {
-		if (isAssigner) {
-			return {
-				bucket: "action",
-				priority: 20,
-				badgeLabel: task.calendarEventIds.length > 0 ? "Replacement declined" : "Declined · Reassign",
-				badgeTone: "crimson"
-			};
-		}
-		if (isAssignee && task.calendarEventIds.length > 0) {
-			return {
-				bucket: "scheduled",
-				priority: 70,
-				badgeLabel: "Booked · vPrev live",
-				badgeTone: "emerald"
-			};
-		}
-		return null;
+		return isAssigner ? { bucket: "action", priority: 20, kind: "declined" } : null;
 	}
-
 	if (task.status === "confirmed") {
-		if (!isAssigner && !isAssignee) return null;
-		const checkIn = getCheckInStatus(task, now);
-		if (isAssignee && checkIn.needsAssigneeAction) {
-			return {
-				bucket: "action",
-				priority: 30,
-				badgeLabel: checkIn.lastReminder ? "Check-in reminded" : "Check-in due",
-				badgeTone: "amber"
-			};
-		}
-		if (isAssigner && checkIn.needsPmAlert) {
-			return {
-				bucket: "action",
-				priority: 30,
-				badgeLabel: `Check-in ${Math.floor(checkIn.elapsedHours)}h overdue`,
-				badgeTone: "amber"
-			};
-		}
-		return {
-			bucket: "scheduled",
-			priority: 80,
-			badgeLabel: `Booked · v${task.confirmedVersion ?? task.currentProposal.version}`,
-			badgeTone: "emerald"
-		};
+		return isAssigner || isAssignee ? { bucket: "scheduled", priority: 80, kind: "booked" } : null;
 	}
 
-	// Pending or counter-proposed
-	const responderId = getResponderId(task);
-	const isSigning = (task.status === "pending_assignee" || task.status === "counter_proposed") && task.confirmedVersion === task.currentProposal.version;
-
-	if (isSigning && (isAssigner || isAssignee)) {
-		return {
-			bucket: "waiting",
-			priority: 5,
-			badgeLabel: "Signing & syncing",
-			badgeTone: "neutral"
-		};
+	if (task.confirmedVersion === task.currentProposal.version) {
+		return isAssigner || isAssignee ? { bucket: "waiting", priority: 5, kind: "signing" } : null;
 	}
-
-	if (responderId === user.id) {
-		return {
-			bucket: "action",
-			priority: task.status === "counter_proposed" ? 40 : 50,
-			badgeLabel: task.status === "counter_proposed" ? `Counter v${task.currentProposal.version}` : `Proposal v${task.currentProposal.version}`,
-			badgeTone: task.status === "counter_proposed" ? "amber" : "iris"
-		};
+	if (getResponderId(task) === user.id) {
+		return isCounterProposal(task) ? { bucket: "action", priority: 40, kind: "respond_counter" } : { bucket: "action", priority: 50, kind: "respond" };
 	}
-
-	if (isAssigner || isAssignee) {
-		return {
-			bucket: "waiting",
-			priority: 55,
-			badgeLabel: `Awaiting v${task.currentProposal.version}`,
-			badgeTone: "neutral"
-		};
-	}
-
-	return null;
+	return isAssigner || isAssignee ? { bucket: "waiting", priority: 55, kind: "waiting" } : null;
 }
 
-export function groupDeskTasks(tasks: Task[], user: Pick<TeamMember, "id" | "role" | "githubLogin" | "removed"> | null, now?: string): Record<DeskBucket, { task: Task; meta: DeskClassification }[]> {
+export function groupDeskTasks(tasks: Task[], user: DeskUser | null): Record<DeskBucket, { task: Task; meta: DeskClassification }[]> {
 	const grouped: Record<DeskBucket, { task: Task; meta: DeskClassification }[]> = {
 		action: [],
 		waiting: [],
@@ -126,7 +60,7 @@ export function groupDeskTasks(tasks: Task[], user: Pick<TeamMember, "id" | "rol
 	if (!user) return grouped;
 
 	for (const task of tasks) {
-		const meta = classifyTaskForDesk(task, user, now);
+		const meta = classifyTaskForDesk(task, user);
 		if (meta) grouped[meta.bucket].push({ task, meta });
 	}
 
@@ -136,11 +70,6 @@ export function groupDeskTasks(tasks: Task[], user: Pick<TeamMember, "id" | "rol
 	return grouped;
 }
 
-export function countDeskActionItems(tasks: Task[], user: Pick<TeamMember, "id" | "role" | "githubLogin" | "removed">, now?: string): number {
-	let count = 0;
-	for (const task of tasks) {
-		const meta = classifyTaskForDesk(task, user, now);
-		if (meta?.bucket === "action") count += 1;
-	}
-	return count;
+export function countDeskActionItems(tasks: Task[], user: DeskUser): number {
+	return tasks.filter(task => classifyTaskForDesk(task, user)?.bucket === "action").length;
 }

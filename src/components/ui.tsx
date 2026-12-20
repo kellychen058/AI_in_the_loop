@@ -1,7 +1,7 @@
 "use client";
 
 import { getWorkweekMonday } from "@/lib/seed";
-import type { ProposedBlock, TaskStatus, TeamMember, WorkloadStatus } from "@/lib/types";
+import type { ProposedBlock, TeamMember } from "@/lib/types";
 import { useEffect, type ReactNode } from "react";
 import { XIcon } from "./Icons";
 
@@ -51,7 +51,7 @@ export function formatDateTime(iso: string | undefined): string {
 	return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("en-US", DATE_TIME);
 }
 
-function hhmm(date: Date): string {
+export function hhmm(date: Date): string {
 	return date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
@@ -86,45 +86,73 @@ export function defaultDeadline(now: Date = new Date()): string {
 }
 
 export function hoursText(value: number): string {
-	return `${(Math.round(value * 10) / 10).toFixed(1)}h`;
+	return `${Math.round(value * 10) / 10}h`;
 }
 
-export const WORKLOAD_STYLES: Record<WorkloadStatus, { label: string; bar: string; pill: string; border: string; text: string }> = {
-	ok: {
-		label: "Healthy fit",
-		bar: "bg-[#047857]",
-		pill: "bg-[#ECFDF5] text-[#047857] ring-[#A7F3D0]",
-		border: "border-[#A7F3D0]",
-		text: "text-[#047857]"
-	},
-	near_capacity: {
-		label: "Near capacity",
-		bar: "bg-[#B45309]",
-		pill: "bg-[#FFFBEB] text-[#B45309] ring-[#FDE68A]",
-		border: "border-[#FDE68A]",
-		text: "text-[#B45309]"
-	},
-	conflict: {
-		label: "Over capacity",
-		bar: "bg-[#BE123C]",
-		pill: "bg-[#FFF1F2] text-[#BE123C] ring-[#FECDD3]",
-		border: "border-[#FECDD3]",
-		text: "text-[#BE123C]"
-	}
+/** "Wed, Dec 23" */
+export function formatDay(iso: string | undefined): string {
+	if (!iso) return "—";
+	const date = new Date(iso);
+	return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+
+/** "Wed, Dec 23, 18:00" */
+export function formatDue(iso: string | undefined): string {
+	if (!iso) return "—";
+	const date = new Date(iso);
+	return Number.isNaN(date.getTime()) ? "—" : `${formatDay(iso)}, ${hhmm(date)}`;
+}
+
+/** "Dec 20 17:06" */
+export function formatStamp(iso: string): string {
+	const date = new Date(iso);
+	return `${date.toLocaleDateString("en-US", { month: "short", day: "numeric" })} ${hhmm(date)}`;
+}
+
+function clockHour(date: Date): string {
+	return date.getMinutes() === 0 ? String(date.getHours()) : `${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+/** "9–11" for a same-day slot. */
+export function slotRange(block: ProposedBlock): string {
+	return `${clockHour(new Date(block.start))}–${clockHour(new Date(block.end))}`;
+}
+
+export function blockHours(blocks: ProposedBlock[]): number {
+	return blocks.reduce((sum, b) => sum + Math.max(0, (Date.parse(b.end) - Date.parse(b.start)) / 3_600_000), 0);
+}
+
+/** "Mon 21" */
+export function weekdayDay(date: Date): string {
+	return `${date.toLocaleDateString("en-US", { weekday: "short" })} ${date.getDate()}`;
+}
+
+/** "Mon 21, Tue 22" — the days a set of blocks covers. */
+export function blockDays(blocks: ProposedBlock[]): string {
+	const days = [...new Set(blocks.map(b => new Date(b.start).toDateString()))];
+	return days.map(day => weekdayDay(new Date(day))).join(", ");
+}
+
+const PILL_TONES = {
+	ok: "bg-[#ECFDF5] text-[#047857]",
+	amber: "bg-[#FFFBEB] text-[#B45309]",
+	bad: "bg-[#FFF1F2] text-[#BE123C]",
+	wait: "bg-[#EEF2FF] text-[#4338CA]",
+	muted: "bg-[#F3F2ED] text-[#57534E]"
+} as const;
+
+export type Tone = keyof typeof PILL_TONES;
+
+export const TONE_TEXT: Record<Tone, string> = {
+	ok: "text-[#047857]",
+	amber: "text-[#B45309]",
+	bad: "text-[#BE123C]",
+	wait: "text-[#4338CA]",
+	muted: "text-[#57534E]"
 };
 
-const STATUS_STYLES: Record<TaskStatus, { label: string; className: string }> = {
-	draft: { label: "Draft", className: "bg-[#F3F2ED] text-[#57534E] border border-[#E5E2DC]" },
-	pending_assignee: { label: "Pending assignee", className: "bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE]" },
-	counter_proposed: { label: "Counter-proposed", className: "bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]" },
-	rejected: { label: "Declined", className: "bg-[#FFF1F2] text-[#BE123C] border border-[#FECDD3]" },
-	confirmed: { label: "Confirmed", className: "bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]" },
-	sync_failed: { label: "Sync failed", className: "bg-[#FFF1F2] text-[#BE123C] border border-[#BE123C]" }
-};
-
-export function StatusPill({ status }: { status: TaskStatus }) {
-	const style = STATUS_STYLES[status];
-	return <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${style.className}`}>{style.label}</span>;
+export function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
+	return <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${PILL_TONES[tone]}`}>{children}</span>;
 }
 
 const BANNER_STYLES = {
@@ -147,36 +175,6 @@ export function Banner({ tone, title, children, onDismiss }: { tone: keyof typeo
 						<XIcon className="h-3.5 w-3.5" />
 					</button>
 				) : null}
-			</div>
-		</div>
-	);
-}
-
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-	useEffect(() => {
-		const onKey = (e: KeyboardEvent) => {
-			if (e.key === "Escape") onClose();
-		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [onClose]);
-
-	return (
-		<div
-			className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#111827]/40 p-4 backdrop-blur-[1px] sm:items-center"
-			role="dialog"
-			aria-modal="true"
-			aria-label={title}
-			onClick={onClose}
-		>
-			<div className="w-full max-w-lg rounded-xl border border-[#D1CCC2] bg-white p-5 shadow-2xl" onClick={event => event.stopPropagation()}>
-				<div className="mb-4 flex items-center justify-between gap-3 border-b border-[#E5E2DC] pb-3">
-					<h2 className="text-sm font-bold text-[#111827]">{title}</h2>
-					<button type="button" onClick={onClose} className="rounded-md p-1 text-[#57534E] hover:bg-[#F7F6F2] hover:text-[#111827]" aria-label="Close dialog">
-						<XIcon className="h-4 w-4" />
-					</button>
-				</div>
-				{children}
 			</div>
 		</div>
 	);
@@ -207,6 +205,19 @@ export function Drawer({ title, subtitle, onClose, children }: { title: string; 
 			</div>
 		</div>
 	);
+}
+
+/** Per-member colour, matching the Week grid. */
+export const MEMBER_COLORS = [
+	{ solid: "#6D28D9", wash: "#EDE9FE", line: "#C4B5FD" },
+	{ solid: "#BE185D", wash: "#FCE7F3", line: "#F9A8D4" },
+	{ solid: "#0F766E", wash: "#CCFBF1", line: "#5EEAD4" },
+	{ solid: "#1D4ED8", wash: "#DBEAFE", line: "#93C5FD" }
+] as const;
+
+export function memberColor(members: TeamMember[], id: string | undefined) {
+	const index = members.findIndex(m => m.id === id);
+	return MEMBER_COLORS[(index < 0 ? 0 : index) % MEMBER_COLORS.length];
 }
 
 export const inputClass =

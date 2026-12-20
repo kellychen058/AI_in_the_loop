@@ -1,5 +1,4 @@
 import { authorize } from "@/lib/auth";
-import type { CheckInDaysBefore } from "@/lib/types";
 import { createDraftTask, deleteDraftTask, listTasks, readJsonBody, runWorkflowRoute, updateDraftTask, WorkflowError } from "@/lib/workflow";
 
 export const dynamic = "force-dynamic";
@@ -37,8 +36,7 @@ export async function POST(request: Request) {
 			estimatedHours: body.estimatedHours as number,
 			assigneeId: body.assigneeId as string | undefined,
 			deadline: body.deadline as string | undefined,
-			dependsOnTaskIds: body.dependsOnTaskIds as string[] | undefined,
-			checkInDaysBefore: body.checkInDaysBefore as CheckInDaysBefore | null | undefined
+			dependsOnTaskIds: body.dependsOnTaskIds as string[] | undefined
 		});
 		return { task };
 	}, 201);
@@ -59,8 +57,7 @@ export async function PATCH(request: Request) {
 			estimatedHours: body.estimatedHours as number | undefined,
 			assigneeId: body.assigneeId as string | undefined,
 			deadline: body.deadline as string | undefined,
-			dependsOnTaskIds: body.dependsOnTaskIds as string[] | undefined,
-			checkInDaysBefore: body.checkInDaysBefore as CheckInDaysBefore | null | undefined
+			dependsOnTaskIds: body.dependsOnTaskIds as string[] | undefined
 		});
 		return { task };
 	});

@@ -49,23 +49,21 @@ If port 3000 is busy, use `pnpm dev --port 3001` and open that port instead. Use
 The header shows **Alice**, **Bob**, **Carol**, and **David** buttons. Clicking a name changes the acting persona without logging in. Alice is the PM who proposes work; Bob is a designer, and Carol and David are engineers. This switcher is a demo feature, not authentication.
 
 1. Open two tabs at the same app URL. In tab A, click **Alice**. In tab B, click **Bob**. Each tab keeps its own selection in session storage; a newly opened tab may initially copy the last selected persona, so select both explicitly. Tasks and calendar data are shared through the server and refresh about every three seconds.
-2. In Alice's **Desk**, click **Paste Meeting Notes / + New Task**. Enter a meeting title and paste this note:
+2. In Alice's **Desk**, click **New tasks from meeting notes**. Enter a meeting title and paste this note:
 
    ```text
    Bob will review the onboarding copy (2h, due next Friday).
    ```
 
-3. Click **Extract Drafts**. With no provider configured, the task is labeled **Heuristic fallback draft**; the extraction response also carries an offline-mode warning. Extraction creates a draft, not a confirmed assignment. You can also use **Load Sample Meeting Notes (ZH/EN)** to explore a larger example.
-4. Select the new draft. Review its title, description, verbatim source quote, hours and deadline. Click the **Bob Lin** card under **Assignee Capacity & Rejection Memory**, keep the estimate at **2 hours**, and choose a future weekday deadline with enough capacity. On a narrow screen, selecting a queue item opens its detail view.
-5. Inspect the workload budget and calendar preview. An open calendar slot does not by itself mean the person has enough workload capacity. Click **Submit Proposal to Bob**. The proposal is now waiting for Bob; the handshake shows the calendar is locked. Pending ghost blocks in Week are previews, not confirmed bookings.
-6. In Bob's tab, select the proposal under **Needs You**. Click **Sign & Unlock Calendar (v…)** to accept. Alternatively, use **Counter Terms** to change the hours or deadline and send a counterproposal; Alice must then sign that new version. **Decline** records a reason and returns the task to Alice for revision or reassignment.
-7. After acceptance, both signature slots should be signed and the task should show **Booked**, unless calendar outage simulation is enabled. Open **Week**, select the week containing the placed work blocks if needed, and inspect the confirmed work blocks. Open **Ledger** to see the proposal, response and sync events. A successful booking can still be partial if the agreed terms do not fit enough slots; inspect the placed/unplaced hours.
-
-For a one-browser presentation, **Duet Mode** shows two persona panes side by side. Two separate tabs are the clearer way to verify independent persona selection and cross-tab updates.
+3. Click **Draft tasks**. With no provider configured, the quote under the title says **Rule-based draft from …**, and a notice shows the offline-mode warning. Drafting creates a draft, not an assignment. **Load sample notes** fills in a larger bilingual example.
+4. The new draft opens. Check its title, verbatim source quote, hours and deadline. Under **Who does it?**, pick **Bob Lin**; each row shows the workload left before the deadline if that person takes the task. On a narrow screen, selecting a list item opens its detail view.
+5. **Where it lands** previews the exact slots on Bob's week. An open calendar slot does not by itself mean the person has enough workload. Click **Send to Bob**. The task now waits for Bob; dashed **pending** blocks in Week are previews, not bookings.
+6. In Bob's tab, select the task under **Your move**. Click **Accept & book**. Alternatively, **Ask for changes** sends different hours or a different deadline back to Alice, who must then accept them; the card shows what changed. **Decline** records a reason and returns the task to Alice. Re-sending the same or tighter terms to someone who declined asks for a reason first.
+7. After acceptance the three steps at the top of the card are all ticked and the task moves to **Booked**, unless the calendar outage simulation is on. Open **Week** to see the booked blocks, and **Ledger** to see who proposed, changed, declined and accepted what. When fewer hours fit than agreed, the accept button reads **Agree to 6h & book 4h** and the rest stays unbooked.
 
 ### Try a sync failure
 
-Open **Demo Lab** (the flask icon on mobile) and turn on the calendar outage switch. Accept a new proposal: the agreement remains recorded, but calendar writing fails and the task becomes `sync_failed`. Turn the outage off, select the task, and click **Retry Calendar Sync**. The task should become booked without duplicate blocks. These are local simulated failures; no external calendar service is contacted.
+Open **Demo Lab** (the flask icon on mobile) and turn on the calendar outage switch. Accept a new proposal: the agreement remains recorded, but calendar writing fails and the task becomes `sync_failed`. Turn the outage off (the red bar's **Turn off** button), select the task, and click **Retry calendar**. The task should become booked without duplicate blocks. These are local simulated failures; no external calendar service is contacted.
 
 ## Environment variables and live AI
 
@@ -91,7 +89,7 @@ Live mode sends meeting notes and relevant task/team/rejection context to the se
 - Missing configuration, an unknown provider, or a missing selected-provider key uses deterministic heuristics and returns a warning. A successful extraction with `usedFallbackAi: true` is not evidence that a live model worked.
 - Provider HTTP/network errors, a 15-second request timeout, or an unusable reply also trigger fallback. The UI reports the warning; the app remains usable.
 - Empty or non-actionable input can produce zero drafts without calling a provider. Notes longer than 15,000 characters are truncated with a warning. Extracted items without a verbatim source quote, or whose quote looks like an embedded instruction, are dropped.
-- Heuristics and live models can misread people, hours, dependencies and deadlines. Review every draft. If there is no useful draft, open the intake panel's **Manual Task** option and enter one yourself.
+- Heuristics and live models can misread people, hours, dependencies and deadlines. Review every draft. If there is no useful draft, use **Add a task by hand** in the intake panel.
 - AI drafts and suggests. Deterministic code calculates capacity, applies rejection checks, versions proposals, and places blocks. Humans choose the assignee and confirm the terms; AI output alone does not confirm a task or write calendar blocks.
 
 ## Verify the checkout
@@ -106,7 +104,7 @@ pnpm test
 pnpm build
 ```
 
-The verified application revision below has **19 passing test files, 231 passing tests and 12 skipped opt-in live-model cases**. A skip here is expected and does not demonstrate live-provider compatibility. The recorded-reply suite replays saved model output; it is distinct from a live HTTP call. Tests use isolated temporary data or mocks and do not require the demo database.
+The verified application revision below has **20 passing test files, 227 passing tests and 13 skipped opt-in live-model cases**. A skip here is expected and does not demonstrate live-provider compatibility. The recorded-reply suite replays saved model output; it is distinct from a live HTTP call. Tests use isolated temporary data or mocks and do not require the demo database.
 
 GitHub Actions checks formatting, lint, types, tests with PostgreSQL and the Docker image build. `pnpm format` applies the project's formatting rules and `pnpm lint:fix` applies available lint fixes.
 
@@ -134,7 +132,7 @@ The file must select a live provider and contain the matching credential. This c
 
 All demo personas share **one** JSON database, `data/db.json`, relative to the project root. [store.ts](src/lib/store.ts) creates it on first access, serializes writes within the running process, and writes through a temporary file and rename. The database, temporary writes and local environment files are gitignored. Restarting the server keeps existing data; a fresh clone starts without it.
 
-To reset, open **Demo Lab → Reset Demo Data**. This replaces the shared database with a clean seeded workweek, including seeded tasks and Carol's historical Payment API rejection. Everyone using that server sees the reset; export or back up work first if needed. If the database is corrupt, stop the server, move `data/db.json` somewhere safe, then restart and open the app to create a fresh one.
+To reset, open **Demo Lab → Reset…** and confirm. This replaces the shared database with a clean seeded workweek, including seeded tasks and Carol's historical Payment API rejection. Everyone using that server sees the reset; export or back up work first if needed. If the database is corrupt, stop the server, move `data/db.json` somewhere safe, then restart and open the app to create a fresh one.
 
 Seed dates follow the server's current workweek. Existing data does not automatically roll forward each week; reset before a new demo. Date pickers create deadlines at **18:00 in the browser's local timezone**; seed dates, inferred deadlines and scheduling use the server's local timezone. The calendar uses weekday work slots from 09:00 to 18:00. Use the same timezone for the server and demo browsers (the verified run uses Asia/Taipei); differing timezones can change displayed dates. The **Export .ics** button downloads a calendar file; it is not a live subscription or two-way sync.
 

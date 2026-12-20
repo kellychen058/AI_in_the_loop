@@ -3,7 +3,7 @@ import { LocalCalendarAdapter, retryTaskSync } from "@/lib/calendar/adapter";
 import { createSeedDatabase } from "@/lib/seed";
 import * as store from "@/lib/store";
 import type { ProposedBlock, Task } from "@/lib/types";
-import { createDraftTask, proposeTask, rescheduleTask, respondToProposal, WorkflowError } from "@/lib/workflow";
+import { createDraftTask, proposeTask, respondToProposal, WorkflowError } from "@/lib/workflow";
 import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -124,8 +124,8 @@ describe("two tasks are never booked into the same slot", () => {
 		expect(overlaps(await bookedBlocks(failed.id), await bookedBlocks(other.id))).toBe(false);
 	});
 
-	it.each(["local write", "success", "failure"])("ignores stale retry %s after a reschedule", async outcome => {
-		const pending = await propose("Rescheduled during retry");
+	it.each(["local write", "success", "failure"])("ignores stale retry %s after another retry booked the task", async outcome => {
+		const pending = await propose("Retried twice");
 		await setCalendarOutage(true);
 		const failed = await respond(pending, "accept");
 		await setCalendarOutage(false);
@@ -133,7 +133,7 @@ describe("two tasks are never booked into the same slot", () => {
 		const adapter = new LocalCalendarAdapter(dbPath);
 		const write = adapter.syncTaskBlocks.bind(adapter);
 		vi.spyOn(adapter, "syncTaskBlocks").mockImplementationOnce(async params => {
-			await rescheduleTask({ taskId: failed.id, actorId: "alice", newDeadline: FRIDAY, newEstimatedHours: 2, now: NOW, dbPath });
+			expect((await retryTaskSync({ taskId: failed.id, dbPath })).ok).toBe(true);
 			if (outcome === "failure") throw new Error("Old provider failure");
 			if (outcome === "success") return { eventIds: ["old-event"] };
 			return write(params);
@@ -142,10 +142,10 @@ describe("two tasks are never booked into the same slot", () => {
 		const result = await retryTaskSync({ taskId: failed.id, dbPath, adapter });
 		const db = await readDb(dbPath);
 		const latest = db.tasks.find(t => t.id === failed.id)!;
-		expect(latest.status).toBe("pending_assignee");
+		expect(latest.status).toBe("confirmed");
 		expect(latest.syncError).toBeUndefined();
-		expect(await bookedBlocks(failed.id)).toEqual([]);
-		expect(db.auditLog.at(-1)?.action).toBe("task_rescheduled");
+		expect(totalHours(await bookedBlocks(failed.id))).toBe(4);
+		expect(db.auditLog.at(-1)?.action).toBe("calendar_synced");
 		expect(result).toMatchObject({ ok: false, status: 409 });
 	});
 
@@ -160,18 +160,6 @@ describe("two tasks are never booked into the same slot", () => {
 		const countered = await respond(huge, "counter", { hours: 60 });
 		await respond(countered, "accept", { actorId: "alice" });
 		expect(overlaps(await bookedBlocks(huge.id), await bookedBlocks(small.id))).toBe(false);
-	});
-
-	it("lets a rescheduled task reuse its own slots", async () => {
-		const confirmed = await respond(await propose("Moved task"), "accept");
-		const { task } = await rescheduleTask({
-			taskId: confirmed.id,
-			actorId: "alice",
-			newDeadline: FRIDAY,
-			now: NOW,
-			dbPath
-		});
-		expect(task.currentProposal.proposedBlocks).toEqual(confirmed.currentProposal.proposedBlocks);
 	});
 
 	it("previews the same slots that the proposal will get", async () => {
@@ -234,10 +222,10 @@ describe("accepting re-checks that the signed slots are still free", () => {
 });
 
 describe("work that does not fit before the deadline", () => {
-	it("refuses a proposal, counter-proposal or reschedule with no free time, changing nothing", async () => {
+	it("refuses a proposal or counter-proposal with no free time, changing nothing", async () => {
 		const { id } = await draft("Too late");
 		const pending = await propose("Pending task");
-		const confirmed = await respond(await propose("Confirmed task"), "accept");
+		await respond(await propose("Confirmed task"), "accept");
 		const before = await readDb(dbPath);
 
 		await expectRejected(
@@ -253,16 +241,6 @@ describe("work that does not fit before the deadline", () => {
 			"NO_FREE_SLOTS"
 		);
 		await expectRejected(respond(pending, "counter", { deadline: PAST }), "NO_FREE_SLOTS");
-		await expectRejected(
-			rescheduleTask({
-				taskId: confirmed.id,
-				actorId: "alice",
-				newDeadline: PAST,
-				now: NOW,
-				dbPath
-			}),
-			"NO_FREE_SLOTS"
-		);
 		expect(await readDb(dbPath)).toEqual(before);
 	});
 
