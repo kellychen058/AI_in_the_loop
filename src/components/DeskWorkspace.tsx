@@ -28,7 +28,7 @@ export function DeskWorkspace() {
 	const [toast, setToast] = useState<{ message: string; tone: "success" | "error" | "warning" } | null>(null);
 
 	const canCreate = canPropose(currentUser);
-	const grouped = useMemo(() => groupDeskTasks(db?.tasks ?? [], currentUser), [db?.tasks, currentUser]);
+	const grouped = useMemo(() => groupDeskTasks(db?.tasks ?? [], currentUser, db?.calendarEvents), [db?.tasks, db?.calendarEvents, currentUser]);
 	const visible = useMemo(() => [...grouped.action, ...grouped.waiting, ...grouped.scheduled], [grouped]);
 
 	useEffect(() => {
@@ -48,6 +48,7 @@ export function DeskWorkspace() {
 		// The first load only resolves who is signed in; keep a ?task= deep link.
 		if (shownUserId !== undefined) {
 			setSelectedTaskId(null);
+			setMobileDetailOpen(false);
 			setIntakeOpen(false);
 			setClearUrl(true);
 		}
@@ -135,7 +136,9 @@ export function DeskWorkspace() {
 												>
 													<span className="flex items-baseline justify-between gap-2">
 														<span className="truncate text-[13px] font-semibold text-[#111827]">{task.title}</span>
-														<span className="shrink-0 font-mono text-[11px] text-[#57534E]">{hoursText((meta.kind === "booked" ? bookedProposal(task) : task.currentProposal).estimatedHours)}</span>
+														<span className="shrink-0 font-mono text-[11px] text-[#57534E]">
+															{hoursText((meta.kind === "booked" ? bookedProposal(task, db?.calendarEvents) : task.currentProposal).estimatedHours)}
+														</span>
 													</span>
 													{status ? <span className={`block truncate text-[11px] ${TONE_TEXT[status.tone]}`}>{status.text}</span> : null}
 												</button>

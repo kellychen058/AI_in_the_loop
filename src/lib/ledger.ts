@@ -1,3 +1,4 @@
+import { bookedProposal } from "./deskQueue";
 import { isRejectionOverridden } from "./evaluation";
 import { getAssignerId, isChange } from "./taskRoles";
 import type { AppDatabase, AuditLogEntry, ProposedBlock, Task, TaskProposal } from "./types";
@@ -139,7 +140,7 @@ function statusOf(db: AppDatabase, task: Task | undefined, entries: AuditLogEntr
 	if (!task) return entries.some(e => e.action === "task_deleted") ? { label: "Deleted", tone: "muted" } : null;
 	const booked = blockHours(db.calendarEvents.filter(e => e.taskId === task.id));
 	if (task.calendarEventIds.length > 0) {
-		const agreed = proposalOf(task, task.confirmedVersion)?.estimatedHours ?? task.currentProposal.estimatedHours;
+		const agreed = bookedProposal(task, db.calendarEvents).estimatedHours;
 		return booked + 0.01 < agreed ? { label: `Booked ${hours(booked)} of ${hours(agreed)}`, tone: "amber" } : { label: "Booked", tone: "ok" };
 	}
 	switch (task.status) {

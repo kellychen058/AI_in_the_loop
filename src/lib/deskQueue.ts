@@ -1,5 +1,5 @@
 import { canPropose, getAssignerId, getResponderId } from "./taskRoles";
-import type { Task, TeamMember } from "./types";
+import type { CalendarEvent, Task, TaskProposal, TeamMember } from "./types";
 
 export type DeskBucket = "action" | "waiting" | "scheduled";
 
@@ -13,13 +13,25 @@ export interface DeskClassification {
 
 type DeskUser = Pick<TeamMember, "id" | "role" | "githubLogin" | "removed">;
 
-/** Whoever holds the live calendar blocks: the assignee of the confirmed version. */
-export function getBookedAssigneeId(task: Task): string {
-	const confirmed = task.proposalHistory.find(p => p.version === task.confirmedVersion);
-	return confirmed?.assigneeId ?? task.currentProposal.assigneeId;
+type LiveEvent = Pick<CalendarEvent, "taskId" | "start" | "end">;
+const slotKey = (slots: { start: string; end: string }[]) =>
+	slots
+		.map(s => `${s.start}|${s.end}`)
+		.sort()
+		.join();
+
+/** The proposal the live calendar blocks came from (the latest whose slots match them), else the confirmed one. */
+export function bookedProposal(task: Task, calendarEvents: LiveEvent[] = []): TaskProposal {
+	const live = slotKey(calendarEvents.filter(e => e.taskId === task.id));
+	const matching = live ? [...task.proposalHistory].reverse().find(p => slotKey(p.proposedBlocks) === live) : undefined;
+	return matching ?? task.proposalHistory.find(p => p.version === task.confirmedVersion) ?? task.currentProposal;
 }
 
-export function classifyTaskForDesk(task: Task, user: DeskUser): DeskClassification | null {
+export function getBookedAssigneeId(task: Task, calendarEvents: LiveEvent[] = []): string {
+	return bookedProposal(task, calendarEvents).assigneeId;
+}
+
+export function classifyTaskForDesk(task: Task, user: DeskUser, calendarEvents: LiveEvent[] = []): DeskClassification | null {
 	const isAssigner = getAssignerId(task) === user.id;
 
 	if (task.status === "draft") {
@@ -28,7 +40,7 @@ export function classifyTaskForDesk(task: Task, user: DeskUser): DeskClassificat
 
 	// Live blocks win: a later, unfinished proposal (legacy reschedule data) never hides the booking.
 	if (task.calendarEventIds.length > 0) {
-		return isAssigner || getBookedAssigneeId(task) === user.id ? { bucket: "scheduled", priority: 80, kind: "booked" } : null;
+		return isAssigner || getBookedAssigneeId(task, calendarEvents) === user.id ? { bucket: "scheduled", priority: 80, kind: "booked" } : null;
 	}
 
 	const isAssignee = task.currentProposal.assigneeId === user.id;
@@ -51,7 +63,7 @@ export function classifyTaskForDesk(task: Task, user: DeskUser): DeskClassificat
 	return isAssigner || isAssignee ? { bucket: "waiting", priority: 55, kind: "waiting" } : null;
 }
 
-export function groupDeskTasks(tasks: Task[], user: DeskUser | null): Record<DeskBucket, { task: Task; meta: DeskClassification }[]> {
+export function groupDeskTasks(tasks: Task[], user: DeskUser | null, calendarEvents: LiveEvent[] = []): Record<DeskBucket, { task: Task; meta: DeskClassification }[]> {
 	const grouped: Record<DeskBucket, { task: Task; meta: DeskClassification }[]> = {
 		action: [],
 		waiting: [],
@@ -60,7 +72,7 @@ export function groupDeskTasks(tasks: Task[], user: DeskUser | null): Record<Des
 	if (!user) return grouped;
 
 	for (const task of tasks) {
-		const meta = classifyTaskForDesk(task, user);
+		const meta = classifyTaskForDesk(task, user, calendarEvents);
 		if (meta) grouped[meta.bucket].push({ task, meta });
 	}
 
@@ -70,6 +82,6 @@ export function groupDeskTasks(tasks: Task[], user: DeskUser | null): Record<Des
 	return grouped;
 }
 
-export function countDeskActionItems(tasks: Task[], user: DeskUser): number {
-	return tasks.filter(task => classifyTaskForDesk(task, user)?.bucket === "action").length;
+export function countDeskActionItems(tasks: Task[], user: DeskUser, calendarEvents: LiveEvent[] = []): number {
+	return tasks.filter(task => classifyTaskForDesk(task, user, calendarEvents)?.bucket === "action").length;
 }

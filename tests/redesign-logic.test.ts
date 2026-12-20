@@ -111,7 +111,7 @@ describe("deskQueue role × status classification", () => {
 });
 
 describe("isChange", () => {
-	it("marks a counter as a change, but not a fresh proposal sent after the counter was declined", async () => {
+	it("marks a counter as a change, but not a fresh proposal to the same person after the counter was declined", async () => {
 		const { dbPath, db } = makeTempDb();
 		await writeDb(db, dbPath);
 		const at = (minute: number) => new Date(2026, 10, 23, 10, minute).toISOString();
@@ -122,7 +122,7 @@ describe("isChange", () => {
 		expect(isChange(countered.task, countered.task.currentProposal, (await readDb(dbPath)).rejections)).toBe(true);
 
 		await respondToProposal({ taskId: draft.id, actorId: "alice", expectedVersion: 2, action: "decline", reason: "Need it at 2h", now: at(3), dbPath });
-		const { task } = await proposeTask({ ...terms, actorId: "alice", assigneeId: "david", now: at(4) });
+		const { task } = await proposeTask({ ...terms, actorId: "alice", assigneeId: "bob", now: at(4) });
 		expect(isChange(task, task.currentProposal, (await readDb(dbPath)).rejections)).toBe(false);
 	});
 });

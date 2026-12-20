@@ -33,7 +33,7 @@ function weekEvents(db: AppDatabase): GridEvent[] {
 function drawerStatus(db: AppDatabase, task: Task, event: GridEvent): { label: string; tone: "ok" | "amber" | "wait" } {
 	if (event.kind === "preview") return { label: "Waiting for agreement", tone: "wait" };
 	const booked = blockHours(liveBlocks(db, task));
-	const agreed = bookedProposal(task).estimatedHours;
+	const agreed = bookedProposal(task, db.calendarEvents).estimatedHours;
 	return booked + 0.01 < agreed ? { label: `Booked ${hoursText(booked)} of ${hoursText(agreed)}`, tone: "amber" } : { label: "Booked", tone: "ok" };
 }
 
@@ -45,8 +45,10 @@ export default function CalendarPage() {
 		const d = new Date().getDay();
 		return d >= 1 && d <= 5 ? d - 1 : 0;
 	});
-	const [selectedId, setSelectedId] = useState<string | null>(null);
-	const members = useMemo(() => (db?.members ?? []).filter(m => !m.removed), [db]);
+	const [picked, setPicked] = useState<Pick<GridEvent, "id" | "taskId" | "start"> | null>(null);
+	// Everyone stays in lookups and "Everyone" (their live bookings still count); only chips hide removed members.
+	const members = useMemo(() => db?.members ?? [], [db]);
+	const chipMembers = members.filter(m => !m.removed);
 
 	const { monday, weekEnd, days } = useMemo(() => {
 		const start = getWorkweekMonday(new Date());
@@ -61,9 +63,14 @@ export default function CalendarPage() {
 	const active = filter ?? (hasOwnWork && currentUser ? currentUser.id : "all");
 	const visibleIds = active === "all" ? members.map(m => m.id) : [active];
 
-	// Re-read the clicked block on every poll; a pending block that got booked becomes its work block.
-	const selected = (selectedId && (events.find(e => e.id === selectedId) ?? events.find(e => e.kind === "work_block" && selectedId.startsWith(`preview-${e.taskId}-`)))) || null;
-	const setSelected = (event: GridEvent | null) => setSelectedId(event?.id ?? null);
+	// Re-read the clicked block from merged live data on every poll; a pending block that got booked becomes its work block.
+	const merged = consolidateEvents(
+		events,
+		members,
+		members.map(m => m.id)
+	);
+	const selected = picked ? (merged.find(e => e.id === picked.id) ?? merged.find(e => e.kind === "work_block" && e.taskId === picked.taskId && e.start === picked.start) ?? null) : null;
+	const setSelected = (event: GridEvent | null) => setPicked(event ? { id: event.id, taskId: event.taskId, start: event.start } : null);
 
 	const exportHref = active === "all" ? "/api/calendar/export" : `/api/calendar/export?memberId=${encodeURIComponent(active)}`;
 	const selectedTask = selected?.taskId ? db?.tasks.find(t => t.id === selected.taskId) : undefined;
@@ -107,7 +114,7 @@ export default function CalendarPage() {
 				</div>
 				<div className="flex flex-wrap items-center gap-3">
 					<div role="group" aria-label="Whose week" className="inline-flex flex-wrap rounded-full border border-[#E5E2DC] bg-white p-0.5">
-						{members.map(m => chip(m.id, `${m.name.split(" ")[0]}${m.id === currentUser?.id ? " (you)" : ""}`, memberColor(members, m.id).solid))}
+						{chipMembers.map(m => chip(m.id, `${m.name.split(" ")[0]}${m.id === currentUser?.id ? " (you)" : ""}`, memberColor(members, m.id).solid))}
 						{chip("all", "Everyone")}
 					</div>
 					<a href={exportHref} download className="text-[11px] font-semibold text-[#57534E] underline underline-offset-2 hover:text-[#111827]">
@@ -197,7 +204,7 @@ export default function CalendarPage() {
 						{selectedTask && db ? (
 							<>
 								<dt className="text-[#78716C]">Due</dt>
-								<dd className="font-mono text-[#111827]">{formatDue((selected.kind === "preview" ? selectedTask.currentProposal : bookedProposal(selectedTask)).deadline)}</dd>
+								<dd className="font-mono text-[#111827]">{formatDue((selected.kind === "preview" ? selectedTask.currentProposal : bookedProposal(selectedTask, db.calendarEvents)).deadline)}</dd>
 								<dt className="text-[#78716C]">Status</dt>
 								<dd>
 									<Pill tone={drawerStatus(db, selectedTask, selected).tone}>{drawerStatus(db, selectedTask, selected).label}</Pill>
@@ -206,7 +213,7 @@ export default function CalendarPage() {
 								<dd className="font-mono text-[#111827]">
 									{selected.kind === "preview"
 										? `${hoursText(selectedTask.currentProposal.estimatedHours)} proposed`
-										: `${hoursText(blockHours(liveBlocks(db, selectedTask)))} booked of ${hoursText(bookedProposal(selectedTask).estimatedHours)}`}
+										: `${hoursText(blockHours(liveBlocks(db, selectedTask)))} booked of ${hoursText(bookedProposal(selectedTask, db.calendarEvents).estimatedHours)}`}
 								</dd>
 							</>
 						) : null}

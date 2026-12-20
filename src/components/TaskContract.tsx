@@ -109,9 +109,11 @@ export function TaskContract({
 	}, [task.currentProposal.deadline, task.currentProposal.estimatedHours, panel]);
 
 	const counterOpen = panel === "counter";
-	const activeDeadline = isEditable ? (deadlineInput ? fromDateInput(deadlineInput) : "") : counterOpen ? (counterDeadlineInput ? fromDateInput(counterDeadlineInput) : "") : proposal.deadline;
+	// An untouched counter date keeps the exact deadline instead of re-deriving 18:00 local.
+	const counterDeadline = counterDeadlineInput === toDateInput(proposal.deadline) ? proposal.deadline : counterDeadlineInput ? fromDateInput(counterDeadlineInput) : "";
+	const activeDeadline = isEditable ? (deadlineInput ? fromDateInput(deadlineInput) : "") : counterOpen ? counterDeadline : proposal.deadline;
 	const activeHours = isEditable ? Number(hours) : counterOpen ? Number(counterHours) : proposal.estimatedHours;
-	const activeAssigneeId = isEditable ? assigneeId : booked ? getBookedAssigneeId(task) : proposal.assigneeId;
+	const activeAssigneeId = isEditable ? assigneeId : booked ? getBookedAssigneeId(task, db.calendarEvents) : proposal.assigneeId;
 	const hoursValid = Number.isFinite(activeHours) && activeHours > 0;
 
 	// Compare values, not object identity: unchanged /api/state polls keep a valid suggestion.
@@ -319,8 +321,7 @@ export function TaskContract({
 		setError(null);
 		const body: Record<string, unknown> = { actorId: currentUserId, expectedVersion: proposal.version, action };
 		if (action === "counter") {
-			// An untouched date keeps the exact deadline instead of re-deriving 18:00 local.
-			body.newDeadline = counterDeadlineInput === toDateInput(proposal.deadline) ? proposal.deadline : fromDateInput(counterDeadlineInput);
+			body.newDeadline = counterDeadline;
 			body.newEstimatedHours = Number(counterHours);
 			body.note = counterNote;
 		} else if (action === "decline") {
@@ -347,7 +348,7 @@ export function TaskContract({
 		if (action === "decline") await onDone(`Declined. ${other} will see your reason.`);
 		else if (action === "counter") await onDone(`Sent your terms to ${other}.`);
 		else if (updated.status === "sync_failed") await onDone("Agreed, but the calendar write failed. Retry from the task.", "error");
-		else await onDone(`Agreed. Booked ${hoursText(frozenPlaced)} on ${firstName(members, updated.currentProposal.assigneeId)}'s calendar.`);
+		else await onDone(`Agreed. Booked ${hoursText(blockHours(updated.currentProposal.proposedBlocks))} on ${firstName(members, updated.currentProposal.assigneeId)}'s calendar.`);
 	}
 
 	async function retrySync() {
@@ -367,7 +368,7 @@ export function TaskContract({
 	});
 
 	const meIsAssignee = proposal.assigneeId === currentUserId;
-	const termsProposal = booked ? bookedProposal(task) : proposal;
+	const termsProposal = booked ? bookedProposal(task, db.calendarEvents) : proposal;
 	const counterparty = activeAssigneeId === currentUserId ? ` · from ${memberName(members, assignerId)}` : activeAssigneeId ? ` · for ${memberName(members, activeAssigneeId)}` : "";
 	const shownDescription = isEditable ? description : task.description;
 	const scopeVisible = hasDistinctScope({ ...task, title }, shownDescription);
@@ -496,7 +497,7 @@ export function TaskContract({
 					</p>
 				) : null}
 
-				{task.status === "sync_failed" ? (
+				{task.status === "sync_failed" && !booked ? (
 					<Banner tone="error">
 						{simulated ? (
 							<>

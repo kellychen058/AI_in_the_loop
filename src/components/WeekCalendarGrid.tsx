@@ -24,7 +24,8 @@ export function eventOwnerLine(event: GridEvent, members: TeamMember[]): string 
 	const name = (id: string) => (members.find(m => m.id === id)?.name ?? id).split(" ")[0];
 	if (event.kind === "meeting") {
 		const attendees = event.attendeeIds ?? [event.memberId];
-		return attendees.length === members.length ? "Everyone" : attendees.map(name).join(", ");
+		const active = members.filter(m => !m.removed);
+		return active.every(m => attendees.includes(m.id)) && active.length > 1 ? "Everyone" : attendees.map(name).join(", ");
 	}
 	return `${name(event.memberId)}${event.kind === "preview" ? " · pending" : ""}`;
 }

@@ -26,7 +26,7 @@ export function AppHeader() {
 	const labRef = useRef<HTMLDivElement>(null);
 	const outage = db?.settings.simulateCalendarFailure ?? false;
 
-	const counts = useMemo(() => new Map((db?.members ?? []).map(m => [m.id, countDeskActionItems(db!.tasks, m)])), [db]);
+	const counts = useMemo(() => new Map((db?.members ?? []).map(m => [m.id, countDeskActionItems(db!.tasks, m, db!.calendarEvents)])), [db]);
 
 	useEffect(() => {
 		if (!labOpen) return;

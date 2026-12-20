@@ -2,7 +2,7 @@
 
 import { SAMPLE_MEETING_NOTES } from "@/lib/seed";
 import type { Task } from "@/lib/types";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PlusIcon, SparkleIcon, XIcon } from "./Icons";
 import { apiFetch, Banner, buttonClass, errorText, inputClass, Spinner } from "./ui";
 
@@ -33,6 +33,14 @@ export function MeetingIngestPanel({
 	const [manualOpen, setManualOpen] = useState(false);
 	const [manualTitle, setManualTitle] = useState("");
 	const [manualHours, setManualHours] = useState("4");
+	// A persona switch unmounts the panel; a late response must not open a task for the new persona.
+	const mounted = useRef(true);
+	useEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
 
 	async function extract() {
 		setBusy("extract");
@@ -49,7 +57,8 @@ export function MeetingIngestPanel({
 				return;
 			}
 			await onChanged();
-			onCreated(tasks[0].id, { message: `${tasks.length} draft task${tasks.length === 1 ? "" : "s"} created.${aiWarning ? ` ${aiWarning}` : ""}`, tone: aiWarning ? "warning" : "success" });
+			if (mounted.current)
+				onCreated(tasks[0].id, { message: `${tasks.length} draft task${tasks.length === 1 ? "" : "s"} created.${aiWarning ? ` ${aiWarning}` : ""}`, tone: aiWarning ? "warning" : "success" });
 		} catch (err) {
 			setOutcome({ tone: "error", title: err instanceof Error ? err.message : "Drafting failed." });
 		} finally {
@@ -67,7 +76,7 @@ export function MeetingIngestPanel({
 			return;
 		}
 		await onChanged();
-		onCreated(result.data.task?.id);
+		if (mounted.current) onCreated(result.data.task?.id);
 	}
 
 	return (

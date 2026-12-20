@@ -1,8 +1,10 @@
 import type { DeskKind } from "@/lib/deskQueue";
-import { getBookedAssigneeId } from "@/lib/deskQueue";
+import { bookedProposal, getBookedAssigneeId } from "@/lib/deskQueue";
 import { getAssignerId, getResponderId, isChange } from "@/lib/taskRoles";
 import type { AppDatabase, Task, TaskProposal } from "@/lib/types";
 import { blockDays, blockHours, firstName, formatDue, hoursText, type Tone } from "../ui";
+
+export { bookedProposal };
 
 export type StepState = "done" | "now" | "wait" | "todo" | "bad" | "partial";
 export interface Step {
@@ -40,10 +42,6 @@ export function isBooked(task: Task): boolean {
 	return task.status === "confirmed" || task.calendarEventIds.length > 0;
 }
 
-export function bookedProposal(task: Task): TaskProposal {
-	return task.proposalHistory.find(p => p.version === task.confirmedVersion) ?? task.currentProposal;
-}
-
 function you(db: Db, viewerId: string, id: string | undefined): string {
 	return id === viewerId ? "You" : firstName(db.members, id);
 }
@@ -51,7 +49,7 @@ function you(db: Db, viewerId: string, id: string | undefined): string {
 function proposedLabel(db: Db, task: Task, proposal: TaskProposal, viewerId: string): string {
 	const who = you(db, viewerId, proposal.proposedBy);
 	const kind = changeKind(db, task, proposal);
-	return kind === null ? `${who} proposed` : kind === "times" ? `${who} proposed new times` : `${who} proposed changes`;
+	return kind === null ? `${who} proposed` : kind === "times" ? `${who} proposed new times` : kind === "none" ? `${who} sent your terms back` : `${who} proposed changes`;
 }
 
 const agrees = (name: string) => (name === "You" ? "You agree" : `${name} agrees`);
@@ -66,8 +64,8 @@ export function describeTask(db: Db, task: Task, viewerId: string, opts: { assig
 	const proposal = task.currentProposal;
 
 	if (isBooked(task)) {
-		const booked = bookedProposal(task);
-		const ownerId = getBookedAssigneeId(task);
+		const booked = bookedProposal(task, db.calendarEvents);
+		const ownerId = getBookedAssigneeId(task, db.calendarEvents);
 		const accepter = booked.proposedBy === ownerId ? assignerId : ownerId;
 		const hours = blockHours(liveBlocks(db, task));
 		const missing = booked.estimatedHours - hours;
@@ -147,10 +145,7 @@ export function describeTask(db: Db, task: Task, viewerId: string, opts: { assig
 		return { steps, hint: `Only ${hoursText(placed)} fit before ${formatDue(proposal.deadline)}. Agree and book what fits, or ask ${proposer} for a later deadline.` };
 	}
 	const kind = changeKind(db, task);
-	if (kind === "times") {
-		const where = proposal.assigneeId === viewerId ? "your calendar" : `${firstName(db.members, proposal.assigneeId)}'s calendar`;
-		return { steps, hint: `The times you proposed were taken on ${where}. Same hours and deadline; only the times moved.` };
-	}
+	if (kind === "times") return { steps, hint: `${proposer} kept the hours and deadline but moved the times. Accept to book them, ask for changes, or decline.` };
 	if (kind === "none") return { steps, hint: `${proposer} sent your terms back unchanged. Accept to book them, ask for changes, or decline.` };
 	if (kind === "terms") return { steps, hint: `${proposer} changed the terms. Accept to book them, ask for different changes, or decline.` };
 	return { steps, hint: "Accept to book it, ask for changes, or decline. Nothing is booked until you accept." };
@@ -166,7 +161,8 @@ export function queueLabel(db: Db, task: Task, kind: DeskKind, viewerId: string)
 			const kind = changeKind(db, task);
 			const who = name(task.currentProposal.proposedBy);
 			if (kind === null) return { text: `From ${who} · respond`, tone: "wait" };
-			return { text: kind === "times" ? `${who} sent new times · respond` : `${who} asked for changes · respond`, tone: "amber" };
+			const what = kind === "times" ? "sent new times" : kind === "none" ? "sent your terms back" : "asked for changes";
+			return { text: `${who} ${what} · respond`, tone: "amber" };
 		}
 		case "declined": {
 			const r = lastRejection(db, task);
@@ -181,9 +177,9 @@ export function queueLabel(db: Db, task: Task, kind: DeskKind, viewerId: string)
 		case "signing":
 			return { text: "Booking…", tone: "muted" };
 		case "booked": {
-			const ownerId = getBookedAssigneeId(task);
+			const ownerId = getBookedAssigneeId(task, db.calendarEvents);
 			const hours = blockHours(liveBlocks(db, task));
-			const agreedHours = bookedProposal(task).estimatedHours;
+			const agreedHours = bookedProposal(task, db.calendarEvents).estimatedHours;
 			const partial = hours + 0.01 < agreedHours ? `Booked ${hoursText(hours)} of ${hoursText(agreedHours)}` : "";
 			if (task.status === "rejected") return { text: `${ownerId === viewerId ? "Booked" : name(ownerId)} · later change declined`, tone: "amber" };
 			if (ownerId === viewerId) return { text: partial || "Booked", tone: partial ? "amber" : "muted" };

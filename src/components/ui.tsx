@@ -185,7 +185,7 @@ export function Drawer({ title, subtitle, onClose, children }: { title: string; 
 		window.addEventListener("keydown", onKey);
 		return () => {
 			window.removeEventListener("keydown", onKey);
-			opener?.focus();
+			if (opener?.isConnected) opener.focus();
 		};
 	}, []);
 
