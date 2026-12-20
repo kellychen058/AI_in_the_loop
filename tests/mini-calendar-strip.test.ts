@@ -35,8 +35,8 @@ async function respond(index: number, data: unknown = placement(), status = 200)
 	});
 }
 function expectPending() {
-	expect(container.textContent).toContain("Recalculating placement");
-	expect(container.textContent).not.toContain("Placed:");
+	expect(container.textContent).toContain("Checking calendar");
+	expect(container.textContent).not.toContain(" fits");
 	expect(container.querySelectorAll('[title^="Proposed slot:"]')).toHaveLength(0);
 }
 beforeEach(() => {
@@ -69,7 +69,7 @@ describe("MiniCalendarStrip request lifetimes", () => {
 		await render();
 		await tick();
 		await respond(0);
-		expect(container.textContent).toContain("Placed: 2.0h");
+		expect(container.textContent).toContain("2h fits");
 		await render({ estimatedHours: 3 });
 		await tick();
 		expectPending();
@@ -80,7 +80,7 @@ describe("MiniCalendarStrip request lifetimes", () => {
 		await respond(1, placement(3));
 		expectPending();
 		await respond(2);
-		expect(container.textContent).toContain("Placed: 2.0h");
+		expect(container.textContent).toContain("2h fits");
 	});
 
 	it("preserves frozen blocks, but reopening live mode starts a fresh pending request", async () => {
@@ -89,13 +89,13 @@ describe("MiniCalendarStrip request lifetimes", () => {
 		await respond(0);
 		const frozen = [{ start: "2026-12-01T01:00:00Z", end: "2026-12-01T02:00:00Z" }];
 		await render({ frozenBlocks: frozen });
-		expect(container.textContent).toContain("Placed: 1.0h");
+		expect(container.textContent).toContain("1h of 2h fit");
 		expect(container.querySelectorAll('[title^="Proposed slot:"]')).toHaveLength(1);
 		await render();
 		await tick();
 		expectPending();
 		await respond(1);
-		expect(container.textContent).toContain("Placed: 2.0h");
+		expect(container.textContent).toContain("2h fits");
 	});
 
 	it("refreshes when another open proposal reserves a slot for the same person", async () => {
@@ -127,7 +127,7 @@ describe("MiniCalendarStrip request lifetimes", () => {
 		await render({ calendarEvents: [] });
 		await tick();
 		expect(requests).toHaveLength(1);
-		expect(container.textContent).toContain("Placed: 2.0h");
+		expect(container.textContent).toContain("2h fits");
 	});
 });
 
@@ -140,7 +140,7 @@ describe("MiniCalendarStrip recovery controls", () => {
 		await tick();
 		await respond(1, data, 503);
 		expect(container.textContent).toContain("HTTP 503");
-		expect(container.textContent).not.toContain("Placed:");
+		expect(container.textContent).not.toContain(" fits");
 		const button = container.querySelector("button")!;
 		expect(button.textContent).toBe("Retry calendar preview");
 		await act(async () => button.click());
@@ -149,7 +149,7 @@ describe("MiniCalendarStrip recovery controls", () => {
 		expect(requests).toHaveLength(3);
 		await respond(2, placement(3));
 		expect(container.querySelector('[role="alert"]')).toBeNull();
-		expect(container.textContent).toContain("Placed: 3.0h");
+		expect(container.textContent).toContain("3h fits");
 	});
 
 	it("rejects HTTP 200 hours without corresponding blocks", async () => {
@@ -157,7 +157,7 @@ describe("MiniCalendarStrip recovery controls", () => {
 		await tick();
 		await respond(0, { blocks: [], scheduledHours: 2, unscheduledHours: 0 });
 		expect(container.textContent).toContain("invalid preview");
-		expect(container.textContent).not.toContain("Placed:");
+		expect(container.textContent).not.toContain(" fits");
 		expect(container.querySelector("button")?.textContent).toBe("Retry calendar preview");
 	});
 });

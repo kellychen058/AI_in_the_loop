@@ -1,4 +1,4 @@
-import type { Task, TeamMember } from "@/lib/types";
+import type { TeamMember } from "@/lib/types";
 
 export interface GridEvent {
 	id: string;
@@ -9,20 +9,6 @@ export interface GridEvent {
 	kind: "meeting" | "work_block" | "preview";
 	taskId?: string;
 	attendeeIds?: string[];
-}
-
-export const MEMBER_PALETTE_SIZE = 4;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-export function memberColorIndex(members: TeamMember[], memberId: string): number {
-	const index = members.findIndex(m => m.id === memberId);
-	return (index < 0 ? 0 : index) % MEMBER_PALETTE_SIZE;
-}
-
-/** Colour index for a meeting block, or null when it should stay gray. */
-export function meetingColorIndex(members: TeamMember[], attendeeIds: string[], currentUserId: string | undefined): number | null {
-	if (!currentUserId || !attendeeIds.includes(currentUserId)) return null;
-	return memberColorIndex(members, currentUserId);
 }
 
 export function normalizeMeetingTitle(title: string): string {
@@ -109,89 +95,4 @@ export function layoutOverlapColumns(items: { id: string; startMs: number; endMs
 	}
 	flush();
 	return placements;
-}
-
-export interface TaskSpan {
-	taskId: string;
-	title: string;
-	assigneeId: string;
-	confirmedAt: string;
-	deadline: string;
-	startDay: number;
-	endDay: number;
-	continuesFromPrevWeek: boolean;
-	continuesToNextWeek: boolean;
-	deadlineInWeek: boolean;
-	deadlineLabel: string;
-	row: number;
-}
-
-export function isTwoPartyConfirmed(task: Task): boolean {
-	return task.confirmedVersion !== undefined && (task.status === "confirmed" || task.status === "sync_failed");
-}
-
-export function twoPartyConfirmedAt(task: Task): string {
-	const stamps = [task.confirmedByAssignerAt, task.confirmedByAssigneeAt].filter((s): s is string => Boolean(s));
-	if (stamps.length === 0) return task.updatedAt;
-	return stamps.reduce((latest, s) => (Date.parse(s) > Date.parse(latest) ? s : latest));
-}
-
-function localDayIndex(iso: string, monday: Date): number {
-	const date = new Date(iso);
-	const day = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-	const base = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate()).getTime();
-	return Math.round((day - base) / DAY_MS);
-}
-
-export function formatLocalTime(iso: string): string {
-	const date = new Date(iso);
-	return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-}
-
-/** Spans from two-party confirmation to deadline, clamped to Mon–Fri and packed into rows. */
-export function computeTaskSpans(tasks: Task[], monday: Date, visibleMemberIds: string[]): TaskSpan[] {
-	const visible = new Set(visibleMemberIds);
-	const spans: TaskSpan[] = [];
-
-	for (const task of tasks) {
-		const assigneeId = task.currentProposal.assigneeId;
-		if (!isTwoPartyConfirmed(task) || !visible.has(assigneeId)) continue;
-		const confirmedAt = twoPartyConfirmedAt(task);
-		const deadline = task.currentProposal.deadline;
-		const endIndex = localDayIndex(deadline, monday);
-		const startIndex = Math.min(localDayIndex(confirmedAt, monday), endIndex);
-		if (endIndex < 0 || startIndex > 4) continue;
-		spans.push({
-			taskId: task.id,
-			title: task.title,
-			assigneeId,
-			confirmedAt,
-			deadline,
-			startDay: Math.max(startIndex, 0),
-			endDay: Math.min(endIndex, 4),
-			continuesFromPrevWeek: startIndex < 0,
-			continuesToNextWeek: endIndex > 4,
-			deadlineInWeek: endIndex <= 4,
-			deadlineLabel: formatLocalTime(deadline),
-			row: 0
-		});
-	}
-
-	return packSpanRows(spans);
-}
-
-export function packSpanRows<T extends { startDay: number; endDay: number; row: number }>(spans: T[]): T[] {
-	const sorted = [...spans].sort((a, b) => a.startDay - b.startDay || b.endDay - a.endDay);
-	const rowEnds: number[] = [];
-	for (const span of sorted) {
-		let row = rowEnds.findIndex(end => end < span.startDay);
-		if (row < 0) {
-			row = rowEnds.length;
-			rowEnds.push(span.endDay);
-		} else {
-			rowEnds[row] = span.endDay;
-		}
-		span.row = row;
-	}
-	return sorted;
 }

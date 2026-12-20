@@ -1,25 +1,44 @@
 "use client";
 
 import { getReservedEvents } from "@/lib/calendar/scheduler";
-import { CHECK_IN_DAY_OPTIONS, checkInDaysLabel } from "@/lib/checkIn";
+import { bookedProposal, getBookedAssigneeId } from "@/lib/deskQueue";
+import { describeSlots } from "@/lib/ledger";
 import { pickReassignmentAlternative, type ReassignmentCandidate } from "@/lib/reassignment";
 import { computeUnlockLevers } from "@/lib/rejectionGuard";
 import { canPropose, getAssignerId, getResponderId } from "@/lib/taskRoles";
-import type { AppDatabase, AssignmentSuggestion, CheckInDaysBefore, Task, WorkloadBreakdown } from "@/lib/types";
+import type { AppDatabase, AssignmentSuggestion, Role, Task, WorkloadBreakdown } from "@/lib/types";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { CheckInPanel } from "./CheckInPanel";
-import { HandshakeStrip } from "./HandshakeStrip";
-import { CheckIcon, RefreshIcon, SparkleIcon, XIcon } from "./Icons";
+import { CheckIcon, RefreshIcon, SparkleIcon } from "./Icons";
 import { MiniCalendarStrip } from "./MiniCalendarStrip";
-import { ReceiptRail } from "./ReceiptRail";
-import { HighlightedTranscript } from "./task-contract/HighlightedTranscript";
+import { hasDistinctScope, ScopeLine, SourceQuote, StepTracker, TermsInputs } from "./task-contract/parts";
+import { changeKind, describeTask, isBooked, liveBlocks, previousProposal } from "./task-contract/status";
 import { useTaskWorkload } from "./task-contract/useTaskWorkload";
-import { apiFetch, Banner, buttonClass, defaultDeadline, errorText, formatDateTime, fromDateInput, hoursText, inputClass, memberName, Spinner, toDateInput, WORKLOAD_STYLES } from "./ui";
+import {
+	apiFetch,
+	Banner,
+	blockHours,
+	buttonClass,
+	defaultDeadline,
+	errorText,
+	firstName,
+	formatDay,
+	formatDue,
+	fromDateInput,
+	hoursText,
+	inputClass,
+	memberName,
+	Spinner,
+	toDateInput,
+	TONE_TEXT,
+	type Tone
+} from "./ui";
 
-const DECLINE_CHIPS = ["Overloaded this week", "Missing prerequisite dependency", "Better fit for another teammate"] as const;
+const DECLINE_CHIPS = ["Overloaded this week", "Missing a prerequisite", "Better fit for someone else"] as const;
+const ROLE: Record<Role, string> = { pm: "PM", designer: "Designer", engineer: "Engineer" };
 
-function blockHours(task: Task): number {
-	return task.currentProposal.proposedBlocks.reduce((sum, b) => sum + Math.max(0, (Date.parse(b.end) - Date.parse(b.start)) / 3_600_000), 0);
+function workloadText(b: WorkloadBreakdown): { text: string; tone: Tone } {
+	if (b.remainingAfterTask < 0) return { text: `${hoursText(-b.remainingAfterTask)} over`, tone: "bad" };
+	return { text: b.status === "near_capacity" ? `${hoursText(b.remainingAfterTask)} left · tight` : `${hoursText(b.remainingAfterTask)} left`, tone: b.status === "near_capacity" ? "amber" : "ok" };
 }
 
 export function TaskContract({
@@ -27,69 +46,50 @@ export function TaskContract({
 	db,
 	currentUserId,
 	onSelectTask,
-	onDone,
-	compact = false
+	onDone
 }: {
 	task: Task;
 	db: AppDatabase;
 	currentUserId: string;
 	onSelectTask?: (taskId: string) => void;
 	onDone: (message: string, tone?: "success" | "error") => Promise<void>;
-	compact?: boolean;
 }) {
 	const members = db.members;
-	const currentUser = members.find(m => m.id === currentUserId);
-	const canCreate = canPropose(currentUser);
 	const assignerId = getAssignerId(task);
-	const isAssigner = assignerId === currentUserId && canCreate;
-	const canRespond = getResponderId(task) === currentUserId;
-	const isDraft = task.status === "draft";
-	const isRejected = task.status === "rejected";
-	const isConfirmed = task.status === "confirmed";
-	const isSyncFailed = task.status === "sync_failed";
-	const isEditableDraft = (isDraft || isRejected) && isAssigner;
-
-	const meeting = db.meetings.find(m => m.id === task.meetingId);
-	const usedFallbackAi = meeting?.usedFallbackAi ?? false;
-	const draftWasEdited = isDraft && task.updatedAt !== task.createdAt;
+	const isAssigner = assignerId === currentUserId && canPropose(members.find(m => m.id === currentUserId));
+	const booked = isBooked(task);
+	const isEditable = (task.status === "draft" || task.status === "rejected") && isAssigner && !booked;
+	const canRespond = !booked && getResponderId(task) === currentUserId && task.confirmedVersion !== task.currentProposal.version;
 	const proposal = task.currentProposal;
+	const meeting = db.meetings.find(m => m.id === task.meetingId);
 
-	// Draft / Reassign editor state (preserved across 3s polls because component is keyed by task.id)
+	// Editor state survives the 3s polls because the component is keyed by task.id.
 	const [title, setTitle] = useState(task.title);
 	const [description, setDescription] = useState(task.description);
+	const [scopeOpen, setScopeOpen] = useState(false);
 	const [hours, setHours] = useState(String(proposal.estimatedHours));
 	const [assigneeId, setAssigneeId] = useState(proposal.assigneeId);
 	const [deadlineInput, setDeadlineInput] = useState(toDateInput(proposal.deadline || defaultDeadline()));
-	const [dependsOn, setDependsOn] = useState<string[]>(task.dependsOnTaskIds);
-	const [checkInDays, setCheckInDays] = useState<CheckInDaysBefore | null>(task.checkInDaysBefore ?? null);
 	const [dirty, setDirty] = useState(false);
-	const [editBaselineUpdatedAt, setEditBaselineUpdatedAt] = useState<string>(task.updatedAt);
-	const [suggestionResult, setSuggestionResult] = useState<{
-		key: string;
-		data: AssignmentSuggestion;
-	} | null>(null);
+	const [editBaselineUpdatedAt, setEditBaselineUpdatedAt] = useState(task.updatedAt);
+	const [suggestionResult, setSuggestionResult] = useState<{ key: string; data: AssignmentSuggestion } | null>(null);
 	const suggestionRequestRef = useRef<{ key: string; controller: AbortController } | null>(null);
-	const [overrideOpen, setOverrideOpen] = useState(false);
 	const [overrideReason, setOverrideReason] = useState("");
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const [blockingDependentIds, setBlockingDependentIds] = useState<string[]>([]);
+	const [livePlaced, setLivePlaced] = useState<number | null>(null);
 
-	// Inline responder / reschedule panels
-	const [inlinePanel, setInlinePanel] = useState<null | "counter" | "decline" | "reschedule">(null);
-	const [counterDeadlineInput, setCounterDeadlineInput] = useState(toDateInput(proposal.deadline));
+	const [panel, setPanel] = useState<null | "counter" | "decline">(null);
 	const [counterHours, setCounterHours] = useState(String(proposal.estimatedHours));
-	const [counterAssigneeId, setCounterAssigneeId] = useState(proposal.assigneeId);
-	const [counterCheckIn, setCounterCheckIn] = useState<CheckInDaysBefore | null>(task.checkInDaysBefore ?? null);
+	const [counterDeadlineInput, setCounterDeadlineInput] = useState(toDateInput(proposal.deadline));
 	const [counterNote, setCounterNote] = useState("");
 	const [declineReason, setDeclineReason] = useState("");
-	const [transcriptOpen, setTranscriptOpen] = useState(false);
-	const [receiptsOpen, setReceiptsOpen] = useState(false);
-	const [staleBanner, setStaleBanner] = useState<string | null>(null);
+	const [slotTaken, setSlotTaken] = useState(false);
 
 	const [busy, setBusy] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const [staleBanner, setStaleBanner] = useState<string | null>(null);
 
-	// Sync non-dirty fields when server task updates
 	useEffect(() => {
 		if (!dirty) {
 			setTitle(task.title);
@@ -97,35 +97,23 @@ export function TaskContract({
 			setHours(String(task.currentProposal.estimatedHours));
 			setAssigneeId(task.currentProposal.assigneeId);
 			setDeadlineInput(toDateInput(task.currentProposal.deadline || defaultDeadline()));
-			setDependsOn(task.dependsOnTaskIds);
-			setCheckInDays(task.checkInDaysBefore ?? null);
 			setEditBaselineUpdatedAt(task.updatedAt);
 		}
 	}, [task, dirty]);
 
 	useEffect(() => {
-		if (inlinePanel === null) {
-			setCounterDeadlineInput(toDateInput(task.currentProposal.deadline));
+		if (panel === null) {
 			setCounterHours(String(task.currentProposal.estimatedHours));
-			setCounterAssigneeId(task.currentProposal.assigneeId);
-			setCounterCheckIn(task.checkInDaysBefore ?? null);
+			setCounterDeadlineInput(toDateInput(task.currentProposal.deadline));
 		}
-	}, [task.currentProposal.deadline, task.currentProposal.estimatedHours, task.currentProposal.assigneeId, task.checkInDaysBefore, inlinePanel]);
+	}, [task.currentProposal.deadline, task.currentProposal.estimatedHours, panel]);
 
-	const activeDeadline = isEditableDraft
-		? deadlineInput
-			? fromDateInput(deadlineInput)
-			: ""
-		: inlinePanel === "counter" || inlinePanel === "reschedule"
-			? counterDeadlineInput
-				? fromDateInput(counterDeadlineInput)
-				: ""
-			: proposal.deadline;
-
-	const activeHours = isEditableDraft ? Number(hours) : inlinePanel === "counter" || inlinePanel === "reschedule" ? Number(counterHours) : proposal.estimatedHours;
-
-	const activeAssigneeId = isEditableDraft ? assigneeId : inlinePanel === "reschedule" ? counterAssigneeId : proposal.assigneeId;
-
+	const counterOpen = panel === "counter";
+	// An untouched counter date keeps the exact deadline instead of re-deriving 18:00 local.
+	const counterDeadline = counterDeadlineInput === toDateInput(proposal.deadline) ? proposal.deadline : counterDeadlineInput ? fromDateInput(counterDeadlineInput) : "";
+	const activeDeadline = isEditable ? (deadlineInput ? fromDateInput(deadlineInput) : "") : counterOpen ? counterDeadline : proposal.deadline;
+	const activeHours = isEditable ? Number(hours) : counterOpen ? Number(counterHours) : proposal.estimatedHours;
+	const activeAssigneeId = isEditable ? assigneeId : booked ? getBookedAssigneeId(task, db.calendarEvents) : proposal.assigneeId;
 	const hoursValid = Number.isFinite(activeHours) && activeHours > 0;
 
 	// Compare values, not object identity: unchanged /api/state polls keep a valid suggestion.
@@ -137,8 +125,6 @@ export function TaskContract({
 		hours: activeHours,
 		deadline: activeDeadline,
 		assigneeId: activeAssigneeId,
-		dependsOn,
-		checkInDays,
 		serverTask: task,
 		rejections: db.rejections.filter(record => record.taskId === task.id)
 	};
@@ -166,38 +152,25 @@ export function TaskContract({
 		[]
 	);
 
-	const workloadData = useTaskWorkload({
-		deadline: activeDeadline,
-		estimatedHours: activeHours,
-		taskId: task.id,
-		tasks: db.tasks,
-		calendarEvents: db.calendarEvents
-	});
-
-	const breakdownByMember = useMemo(() => {
-		const map = new Map<string, WorkloadBreakdown>();
-		for (const b of workloadData?.breakdowns ?? []) map.set(b.memberId, b);
-		return map;
-	}, [workloadData]);
-
+	const workloadData = useTaskWorkload({ deadline: activeDeadline, estimatedHours: activeHours, taskId: task.id, tasks: db.tasks, calendarEvents: db.calendarEvents });
+	const breakdownByMember = useMemo(() => new Map((workloadData?.breakdowns ?? []).map(b => [b.memberId, b])), [workloadData]);
 	const eligibleMembers = useMemo(() => members.filter(m => !m.removed && m.id !== currentUserId), [members, currentUserId]);
-
 	const selectedBreakdown = activeAssigneeId ? breakdownByMember.get(activeAssigneeId) : undefined;
 
-	const unlockLevers = useMemo(() => {
-		if (!isEditableDraft || !activeAssigneeId || !activeDeadline || !hoursValid || !selectedBreakdown) {
-			return null;
-		}
+	const leversFor = (memberId: string) => {
+		const b = breakdownByMember.get(memberId);
+		if (!b || !activeDeadline || !hoursValid) return null;
 		return computeUnlockLevers({
 			rejections: db.rejections,
 			taskId: task.id,
 			taskTitle: title,
-			assigneeId: activeAssigneeId,
+			assigneeId: memberId,
 			deadline: activeDeadline,
 			estimatedHours: activeHours,
-			availableHours: selectedBreakdown.availableHours
+			availableHours: b.availableHours
 		});
-	}, [isEditableDraft, activeAssigneeId, activeDeadline, hoursValid, selectedBreakdown, db.rejections, task.id, title, activeHours]);
+	};
+	const unlockLevers = isEditable && activeAssigneeId ? leversFor(activeAssigneeId) : null;
 
 	const alternativePick = useMemo(() => {
 		if (!workloadData) return null;
@@ -213,12 +186,6 @@ export function TaskContract({
 		});
 	}, [eligibleMembers, breakdownByMember, activeAssigneeId, db.rejections, task.id, title, activeDeadline, activeHours, workloadData]);
 
-	const bestFitAlternative = alternativePick?.best;
-
-	const lastRejection = isRejected ? db.rejections.filter(r => r.taskId === task.id).at(-1) : undefined;
-
-	const taskAudit = useMemo(() => db.auditLog.filter(e => e.taskId === task.id), [db.auditLog, task.id]);
-
 	function markDirty<T>(setter: (v: T) => void) {
 		return (v: T) => {
 			if (!dirty) setEditBaselineUpdatedAt(task.updatedAt);
@@ -230,17 +197,13 @@ export function TaskContract({
 	}
 
 	function pickMember(id: string) {
-		if (!dirty) setEditBaselineUpdatedAt(task.updatedAt);
-		setAssigneeId(id);
-		setOverrideOpen(false);
+		markDirty(setAssigneeId)(id);
 		setOverrideReason("");
-		setDirty(true);
-		setError(null);
 	}
 
 	async function askAi() {
 		if (!hoursValid || !activeDeadline || !title.trim()) {
-			setError("Title, estimated hours, and deadline are required for a suggestion.");
+			setError("Hours and a deadline are needed for a suggestion.");
 			return;
 		}
 		suggestionRequestRef.current?.controller.abort();
@@ -253,14 +216,7 @@ export function TaskContract({
 		try {
 			const res = await apiFetch<AssignmentSuggestion>("/api/tasks/suggest", {
 				method: "POST",
-				body: {
-					taskId: task.id,
-					excludeMemberId: currentUserId,
-					title,
-					description,
-					estimatedHours: activeHours,
-					deadline: activeDeadline
-				},
+				body: { taskId: task.id, excludeMemberId: currentUserId, title, description, estimatedHours: activeHours, deadline: activeDeadline },
 				signal: request.controller.signal
 			});
 			// Abort alone is insufficient when a response has already arrived or ignores cancellation.
@@ -272,17 +228,9 @@ export function TaskContract({
 			const nextAssigneeId = res.data.suggestedAssigneeId && res.data.suggestedAssigneeId !== currentUserId ? res.data.suggestedAssigneeId : activeAssigneeId;
 			const nextDeadlineInput = res.data.suggestedDeadline ? toDateInput(res.data.suggestedDeadline) : deadlineInput;
 			// Keep the fresh explanation attached to the terms this response applies to the editor.
-			const appliedKey = JSON.stringify({
-				...suggestionContext,
-				assigneeId: nextAssigneeId,
-				deadline: res.data.suggestedDeadline ? fromDateInput(nextDeadlineInput) : activeDeadline
-			});
-			if (res.data.suggestedAssigneeId && res.data.suggestedAssigneeId !== currentUserId) {
-				pickMember(res.data.suggestedAssigneeId);
-			}
-			if (res.data.suggestedDeadline) {
-				markDirty(setDeadlineInput)(nextDeadlineInput);
-			}
+			const appliedKey = JSON.stringify({ ...suggestionContext, assigneeId: nextAssigneeId, deadline: res.data.suggestedDeadline ? fromDateInput(nextDeadlineInput) : activeDeadline });
+			if (res.data.suggestedAssigneeId && res.data.suggestedAssigneeId !== currentUserId) pickMember(res.data.suggestedAssigneeId);
+			if (res.data.suggestedDeadline) markDirty(setDeadlineInput)(nextDeadlineInput);
 			setSuggestionResult({ key: appliedKey, data: res.data });
 		} catch {
 			if (isCurrent()) setError("Could not load an AI suggestion. Please try again.");
@@ -308,36 +256,23 @@ export function TaskContract({
 				description,
 				...(hoursValid ? { estimatedHours: activeHours } : {}),
 				...(assigneeId ? { assigneeId } : {}),
-				...(activeDeadline ? { deadline: activeDeadline } : {}),
-				dependsOnTaskIds: dependsOn,
-				checkInDaysBefore: checkInDays
+				...(activeDeadline ? { deadline: activeDeadline } : {})
 			}
 		});
 		setBusy(null);
 		if (res.status === 409 && res.data.code === "STALE_DRAFT") {
-			setStaleBanner("This draft was updated in another session while you were editing. Review the latest terms or click Save again to overwrite.");
+			setStaleBanner("Someone changed this draft in another tab. Check the latest terms, or save again to overwrite.");
 			setEditBaselineUpdatedAt(task.updatedAt);
 			return;
 		}
-		if (!res.ok) {
-			setError(errorText(res));
-			return;
-		}
+		if (!res.ok) return setError(errorText(res));
 		setDirty(false);
+		setScopeOpen(false);
 		if (res.data.task?.updatedAt) setEditBaselineUpdatedAt(res.data.task.updatedAt);
-		await onDone(`Saved draft "${title}".`);
+		await onDone("Draft saved.");
 	}
 
 	async function submitProposal() {
-		if (!assigneeId) {
-			setError("Select an assignee before submitting.");
-			return;
-		}
-		if (unlockLevers?.isBlocked && !overrideReason.trim()) {
-			setOverrideOpen(true);
-			setError("Use an unlock path above, switch assignees, or explain what changed to override.");
-			return;
-		}
 		setBusy("propose");
 		setError(null);
 		const res = await apiFetch<{ task: Task }>(`/api/tasks/${encodeURIComponent(task.id)}/propose`, {
@@ -350,31 +285,19 @@ export function TaskContract({
 				estimatedHours: activeHours,
 				title,
 				description,
-				dependsOnTaskIds: dependsOn,
-				checkInDaysBefore: checkInDays,
 				...(overrideReason.trim() ? { overrideRejectedReason: overrideReason.trim() } : {})
 			}
 		});
 		setBusy(null);
-		if (res.status === 409 && res.data.code === "PREVIOUSLY_REJECTED") {
-			setOverrideOpen(true);
-			setError(errorText(res));
-			return;
-		}
 		if (res.status === 409 && res.data.code === "STALE_DRAFT") {
-			setStaleBanner("Draft updated in another tab. Review latest terms before submitting.");
+			setStaleBanner("Someone changed this task in another tab. Check the latest terms before sending.");
 			setEditBaselineUpdatedAt(task.updatedAt);
 			return;
 		}
-		if (!res.ok) {
-			setError(errorText(res));
-			return;
-		}
+		if (!res.ok) return setError(errorText(res));
 		setDirty(false);
-		setOverrideOpen(false);
 		setOverrideReason("");
-		const proposed = res.data.task;
-		await onDone(`Sent "${proposed.title}" (v${proposed.currentProposal.version}) to ${memberName(members, proposed.currentProposal.assigneeId)} — awaiting their signature.`);
+		await onDone(`Sent to ${firstName(members, assigneeId)}. Nothing is booked until both sides agree.`);
 	}
 
 	async function deleteTask() {
@@ -382,740 +305,507 @@ export function TaskContract({
 		setError(null);
 		setBlockingDependentIds([]);
 		const query = new URLSearchParams({ id: task.id, actorId: currentUserId });
-		const res = await apiFetch<{ dependentTaskIds?: string[] }>(`/api/tasks?${query}`, {
-			method: "DELETE"
-		});
+		const res = await apiFetch<{ dependentTaskIds?: string[] }>(`/api/tasks?${query}`, { method: "DELETE" });
 		setBusy(null);
+		setConfirmDelete(false);
 		if (!res.ok) {
-			if (Array.isArray(res.data.dependentTaskIds)) {
-				setBlockingDependentIds(res.data.dependentTaskIds);
-			}
-			setError(errorText(res));
+			if (Array.isArray(res.data.dependentTaskIds)) setBlockingDependentIds(res.data.dependentTaskIds);
+			setError(res.data.code === "HAS_DEPENDENTS" ? "Can't delete: other tasks depend on this one." : errorText(res));
 			return;
 		}
-		setConfirmDelete(false);
 		await onDone(`Deleted "${task.title}".`);
 	}
 
 	async function respond(action: "accept" | "counter" | "decline") {
 		setBusy(action);
 		setError(null);
-		const body: Record<string, unknown> = {
-			actorId: currentUserId,
-			expectedVersion: proposal.version,
-			action
-		};
+		const body: Record<string, unknown> = { actorId: currentUserId, expectedVersion: proposal.version, action };
 		if (action === "counter") {
-			body.newDeadline = fromDateInput(counterDeadlineInput);
+			body.newDeadline = counterDeadline;
 			body.newEstimatedHours = Number(counterHours);
 			body.note = counterNote;
 		} else if (action === "decline") {
 			body.reason = declineReason;
 		}
-		const res = await apiFetch<{ task: Task }>(`/api/tasks/${encodeURIComponent(task.id)}/respond`, {
-			method: "POST",
-			body
-		});
+		const res = await apiFetch<{ task: Task }>(`/api/tasks/${encodeURIComponent(task.id)}/respond`, { method: "POST", body });
 		setBusy(null);
 		if (res.status === 409 && res.data.code === "VERSION_CONFLICT") {
-			setStaleBanner(`A newer proposal version arrived while you were viewing v${proposal.version}. Your unsent draft is preserved — review the updated terms before acting.`);
+			setStaleBanner("New terms arrived while you were looking. Review them before you respond.");
 			return;
 		}
-		if (!res.ok) {
-			setError(errorText(res));
+		if (res.status === 409 && res.data.code === "SLOT_TAKEN") {
+			setSlotTaken(true);
+			setPanel("counter");
 			return;
 		}
-		setInlinePanel(null);
+		if (!res.ok) return setError(errorText(res));
+		setPanel(null);
 		setCounterNote("");
 		setDeclineReason("");
+		setSlotTaken(false);
 		const updated = res.data.task;
-		if (action === "decline") {
-			await onDone(`Declined "${task.title}" — logged to Rejection Memory.`);
-		} else if (action === "counter") {
-			await onDone(`Counter-proposal v${updated.currentProposal.version} sent for "${task.title}".`);
-		} else if (updated.status === "sync_failed") {
-			await onDone(`Mutual agreement recorded for "${task.title}", but calendar sync failed: ${updated.syncError ?? ""}`, "error");
-		} else {
-			await onDone(
-				`Mutual agreement signed for "${task.title}" (v${updated.currentProposal.version}) — ${updated.calendarEventIds.length} work block(s) synced to calendar${
-					frozenUnscheduled > 0 ? ` (partial: ${hoursText(frozenUnscheduled)} unplaced)` : ""
-				}.`
-			);
-		}
-	}
-
-	async function submitReschedule() {
-		setBusy("reschedule");
-		setError(null);
-		const res = await apiFetch<{ task: Task }>(`/api/tasks/${encodeURIComponent(task.id)}/reschedule`, {
-			method: "POST",
-			body: {
-				actorId: currentUserId,
-				newAssigneeId: counterAssigneeId,
-				newDeadline: fromDateInput(counterDeadlineInput),
-				newEstimatedHours: Number(counterHours),
-				note: counterNote,
-				checkInDaysBefore: counterCheckIn
-			}
-		});
-		setBusy(null);
-		if (!res.ok) {
-			setError(errorText(res));
-			return;
-		}
-		setInlinePanel(null);
-		setCounterNote("");
-		await onDone(`Rescheduled "${task.title}" to v${res.data.task.currentProposal.version}; waiting on ${memberName(members, counterAssigneeId)} to re-confirm.`);
+		const other = firstName(members, proposal.proposedBy);
+		if (action === "decline") await onDone(`Declined. ${other} will see your reason.`);
+		else if (action === "counter") await onDone(`Sent your terms to ${other}.`);
+		else if (updated.status === "sync_failed") await onDone("Agreed, but the calendar write failed. Retry from the task.", "error");
+		else await onDone(`Agreed. Booked ${hoursText(blockHours(updated.currentProposal.proposedBlocks))} on ${firstName(members, updated.currentProposal.assigneeId)}'s calendar.`);
 	}
 
 	async function retrySync() {
 		setBusy("retry");
 		setError(null);
-		const res = await apiFetch<{ task: Task }>(`/api/tasks/${encodeURIComponent(task.id)}/retry-sync`, {
-			method: "POST",
-			body: { actorId: currentUserId }
-		});
+		const res = await apiFetch<{ task: Task }>(`/api/tasks/${encodeURIComponent(task.id)}/retry-sync`, { method: "POST", body: { actorId: currentUserId } });
 		setBusy(null);
-		if (!res.ok) {
-			setError(errorText(res));
-			return;
-		}
-		await onDone(`Calendar synced ${res.data.task.calendarEventIds.length} work block(s) for "${task.title}".`);
+		if (!res.ok) return setError(errorText(res));
+		await onDone("Calendar booked.");
 	}
 
-	const frozenScheduled = blockHours(task);
-	const frozenUnscheduled = Math.max(0, proposal.estimatedHours - frozenScheduled);
-	const otherTasks = db.tasks.filter(t => t.id !== task.id);
+	const frozenPlaced = blockHours(proposal.proposedBlocks);
+	const { steps, hint } = describeTask(db, task, currentUserId, {
+		assigneeId: isEditable ? assigneeId : undefined,
+		placedHours: isEditable ? (livePlaced ?? undefined) : frozenPlaced,
+		deadline: activeDeadline
+	});
 
-	// Persistent Turn & Reality Line
-	const turnSummary = (() => {
-		if (isSyncFailed) {
-			return {
-				text: `Agreed (v${proposal.version}) · Calendar sync failed — Retry to write work blocks`,
-				tone: "text-[#BE123C]"
-			};
-		}
-		if (isRejected) {
-			const who = lastRejection
-				? lastRejection.rejectedBy === currentUserId
-					? `You declined ${memberName(members, lastRejection.rejectedAssigneeId)}'s counter`
-					: `${memberName(members, lastRejection.rejectedBy)} declined v${proposal.version}`
-				: `Declined v${proposal.version}`;
-			return { text: `${who} · Reassign, unlock terms, or delete`, tone: "text-[#BE123C]" };
-		}
-		if (isConfirmed) {
-			return {
-				text: `Booked v${task.confirmedVersion ?? proposal.version} · ${hoursText(frozenScheduled)} of ${hoursText(proposal.estimatedHours)} placed on ${memberName(members, proposal.assigneeId)}'s calendar`,
-				tone: "text-[#047857]"
-			};
-		}
-		if (isDraft) {
-			return {
-				text: unlockLevers?.isBlocked
-					? `${memberName(members, currentUserId)}'s turn · Guard active on ${memberName(members, assigneeId)} · Reassign or unlock`
-					: `${memberName(members, currentUserId)}'s turn · Draft ready for workload check & assignment`,
-				tone: unlockLevers?.isBlocked ? "text-[#BE123C]" : "text-[#4338CA]"
-			};
-		}
-		const responder = getResponderId(task);
-		const whoTurn = responder === currentUserId ? "Your turn" : `${memberName(members, responder)}'s turn`;
-		return {
-			text: `${whoTurn} · v${proposal.version} ${task.status === "counter_proposed" ? "counter" : "proposal"} · ${hoursText(frozenScheduled)} of ${hoursText(proposal.estimatedHours)} fit before ${formatDateTime(proposal.deadline)}`,
-			tone: responder === currentUserId ? "text-[#111827]" : "text-[#57534E]"
-		};
-	})();
+	const meIsAssignee = proposal.assigneeId === currentUserId;
+	const termsProposal = booked ? bookedProposal(task, db.calendarEvents) : proposal;
+	const counterparty = activeAssigneeId === currentUserId ? ` · from ${memberName(members, assignerId)}` : activeAssigneeId ? ` · for ${memberName(members, activeAssigneeId)}` : "";
+	const shownDescription = isEditable ? description : task.description;
+	const scopeVisible = hasDistinctScope({ ...task, title }, shownDescription);
+	const bookedPartial = booked && blockHours(liveBlocks(db, task)) + 0.01 < termsProposal.estimatedHours;
 
-	const originClass = isDraft && task.aiGenerated ? (usedFallbackAi ? "ai-origin-heuristic" : "ai-origin-llm") : "text-[#111827]";
+	// Workload sentence for the preview header (the full agreed hours count, even if only part fits).
+	const partialFit = !isEditable && !booked && frozenPlaced + 0.01 < proposal.estimatedHours;
+	let note: { text: string; tone: Tone } | undefined;
+	if (selectedBreakdown) {
+		const left = selectedBreakdown.remainingAfterTask;
+		const name = firstName(members, activeAssigneeId);
+		const amount = left < 0 ? `${meIsAssignee ? "" : `${name} `}${hoursText(-left)} over workload` : `${meIsAssignee ? "" : `${name} has `}${hoursText(left)} workload left`;
+		const all = partialFit && meIsAssignee && !counterOpen ? ` if you take all ${hoursText(proposal.estimatedHours)}` : "";
+		note = { text: amount + all, tone: left < 0 ? "amber" : workloadText(selectedBreakdown).tone };
+	}
 
-	const originLabel = isDraft
-		? task.aiGenerated
-			? usedFallbackAi
-				? draftWasEdited
-					? "Heuristic draft · edited"
-					: "Heuristic fallback draft"
-				: draftWasEdited
-					? "AI-drafted · edited"
-					: "AI-extracted draft"
-			: "Manual draft"
-		: `Human-owned · v${proposal.version}`;
+	const previous = previousProposal(task);
+	const change = !isEditable && !booked && task.status !== "sync_failed" ? changeKind(db, task) : null;
+	const showChange = change !== null;
+	const zeroFit = isEditable && Boolean(assigneeId) && livePlaced === 0;
+	const sendBlocked = Boolean(unlockLevers?.isBlocked) && !overrideReason.trim();
+	const bestFit = alternativePick?.best;
+	const simulated = /simulated/i.test(task.syncError ?? "");
+
+	const stripTitle = (name: string) => (name === "You" ? "your week" : `${name}'s week`);
+	const assigneeLabel = activeAssigneeId === currentUserId ? "You" : firstName(members, activeAssigneeId);
 
 	return (
 		<article className="overflow-hidden rounded-xl border border-[#E5E2DC] bg-white shadow-sm">
-			{/* Persistent Turn & Reality Bar */}
-			<div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E2DC] bg-[#F7F6F2] px-4 py-2 text-xs font-semibold">
-				<span className={turnSummary.tone}>{turnSummary.text}</span>
-				<span className="font-mono text-[11px] text-[#78716C] tabular-nums">{isConfirmed ? "Calendar unlocked" : isSyncFailed ? "Sync pending retry" : "Calendar locked"}</span>
-			</div>
+			<StepTracker
+				steps={steps}
+				hint={
+					counterOpen
+						? slotTaken
+							? `The slots in this proposal were taken. Review the new times and send them to ${firstName(members, proposal.proposedBy)}.`
+							: `Send ${firstName(members, proposal.proposedBy)} different hours or a different deadline. Nothing is booked until both agree.`
+						: panel === "decline"
+							? meIsAssignee
+								? `Declining sends the task back to ${firstName(members, proposal.proposedBy)} with your reason. Nothing gets booked.`
+								: `Declining keeps nothing booked; the task comes back to you to revise.`
+							: hint
+				}
+			/>
 
-			<div className={`space-y-4 ${compact ? "p-3.5" : "p-5"}`}>
-				{/* Title & Typographic Provenance Header */}
-				<div className="flex flex-wrap items-start justify-between gap-2">
-					<div className="min-w-0 flex-1">
-						{isEditableDraft ? (
-							<label className="block">
-								<span className="sr-only">Task title ({task.aiGenerated ? "AI-extracted draft" : "Manual draft"})</span>
-								<input
-									value={title}
-									onChange={e => markDirty(setTitle)(e.target.value)}
-									className={`w-full border-0 bg-transparent p-0 text-lg font-bold tracking-tight focus:outline-none focus:ring-0 ${originClass}`}
-									placeholder="Task title"
-								/>
-							</label>
-						) : (
-							<h2 className="text-lg font-bold tracking-tight text-[#111827]">{task.title}</h2>
-						)}
-						<p className="mt-0.5 font-mono text-[11px] text-[#57534E] tabular-nums">
-							{memberName(members, assignerId)} to <strong className="text-[#111827]">{memberName(members, activeAssigneeId)}</strong> · {hoursText(activeHours)} · Due {formatDateTime(activeDeadline)}
+			<div className="space-y-4 p-4 sm:p-5">
+				<div>
+					{isEditable ? (
+						<input
+							aria-label="Task title"
+							placeholder="Task title"
+							value={title}
+							onChange={e => markDirty(setTitle)(e.target.value)}
+							className="-mx-1.5 w-[calc(100%+12px)] rounded-md border border-dashed border-x-transparent border-b-[#A8A29E] border-t-transparent px-1.5 py-0.5 text-lg font-bold tracking-tight text-[#111827] hover:border-solid hover:border-[#D1CCC2] focus:border-solid focus:border-[#111827] focus:outline-none"
+						/>
+					) : (
+						<h2 className="text-lg font-bold tracking-tight text-[#111827]">{task.title}</h2>
+					)}
+					{!isEditable ? (
+						<p className="mt-0.5 text-sm text-[#111827]">
+							{counterOpen ? `${firstName(members, proposal.proposedBy)}'s terms: ` : ""}
+							<b className="font-mono">{hoursText(termsProposal.estimatedHours)}</b>
+							{bookedPartial ? " agreed" : ""} · due {formatDue(termsProposal.deadline)}
+							{counterOpen ? "" : counterparty}
 						</p>
-					</div>
-					<span
-						className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
-							isDraft && task.aiGenerated ? "border-[#C7D2FE] bg-[#EEF2FF] text-[#4338CA]" : "border-[#E5E2DC] bg-[#F7F6F2] text-[#57534E]"
-						}`}
-					>
-						{originLabel}
-						{meeting ? ` · ${meeting.title}` : ""}
-					</span>
+					) : null}
+					<SourceQuote task={task} meeting={meeting} />
 				</div>
 
-				{/* Description */}
-				{isEditableDraft ? (
-					<textarea value={description} onChange={e => markDirty(setDescription)(e.target.value)} rows={2} placeholder="Scope & deliverable notes…" className={`${inputClass} text-xs`} />
-				) : task.description ? (
-					<p className="text-xs leading-relaxed text-[#57534E]">{task.description}</p>
+				{isEditable && scopeOpen ? (
+					<label className="block text-[11px] font-semibold text-[#57534E]">
+						Scope
+						<textarea
+							className={`${inputClass} mt-1 text-xs font-normal`}
+							rows={2}
+							value={description}
+							onChange={e => markDirty(setDescription)(e.target.value)}
+							placeholder="What exactly should be delivered?"
+						/>
+					</label>
+				) : scopeVisible ? (
+					<ScopeLine description={shownDescription} onEdit={isEditable ? () => setScopeOpen(true) : undefined} />
+				) : isEditable ? (
+					<button type="button" onClick={() => setScopeOpen(true)} className="-mt-2 text-[11px] font-semibold text-[#57534E] underline underline-offset-2">
+						Add scope
+					</button>
 				) : null}
 
-				{/* Honest Source Excerpt */}
-				{task.sourceQuote ? (
-					<div className="rounded-lg border-l-[3px] border-l-[#4338CA] bg-[#F8F8FC] px-3 py-2 text-xs">
-						<div className="flex flex-wrap items-center justify-between gap-2">
-							<span className="font-semibold text-[#4338CA]">Verbatim source quote</span>
-							{meeting?.rawNotes ? (
-								<button type="button" onClick={() => setTranscriptOpen(v => !v)} className="text-[11px] font-semibold text-[#4338CA] underline underline-offset-2">
-									{transcriptOpen ? "Hide full notes" : "Inspect in meeting notes"}
-								</button>
-							) : null}
-						</div>
-						<p className="mt-1 text-[#57534E]">“{task.sourceQuote}”</p>
-						{task.aiReasoning ? <p className="mt-1 text-[11px] text-[#78716C]">{task.aiReasoning}</p> : null}
-						{transcriptOpen && meeting?.rawNotes ? (
-							<div className="mt-2 max-h-40 overflow-y-auto rounded-md border border-[#E5E2DC] bg-white p-2.5">
-								<HighlightedTranscript rawNotes={meeting.rawNotes} quote={task.sourceQuote} />
-							</div>
-						) : null}
-					</div>
+				{proposal.overrideRejectedReason && !isEditable && !booked ? (
+					<p className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-xs text-[#78350F]">
+						<b>Why {firstName(members, proposal.proposedBy)} sent this again:</b> {proposal.overrideRejectedReason}
+					</p>
 				) : null}
 
-				{/* Proposal notes / override justification */}
-				{proposal.note ? (
-					<div className="rounded-lg border border-[#E5E2DC] bg-[#F7F6F2] px-3 py-2 text-xs text-[#111827]">
-						<strong>Note from {memberName(members, proposal.proposedBy)}:</strong> {proposal.note}
-					</div>
-				) : null}
-				{proposal.overrideRejectedReason ? (
+				{showChange && previous ? (
 					<div className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-xs text-[#78350F]">
-						<strong>Re-proposed with human justification:</strong> {proposal.overrideRejectedReason}
+						{change === "none" ? (
+							<b>{firstName(members, proposal.proposedBy)} sent your terms back unchanged.</b>
+						) : change === "times" ? (
+							<>
+								<b>{firstName(members, proposal.proposedBy)} kept the terms; only the times changed:</b>{" "}
+								<span className="font-mono">
+									<s>{describeSlots(previous.proposedBlocks)}</s> → {describeSlots(proposal.proposedBlocks)}
+								</span>
+							</>
+						) : (
+							<>
+								<b>{firstName(members, proposal.proposedBy)} changed</b>
+								{previous.estimatedHours !== proposal.estimatedHours ? (
+									<>
+										{" "}
+										hours <s>{hoursText(previous.estimatedHours)}</s> → <b>{hoursText(proposal.estimatedHours)}</b>
+									</>
+								) : null}
+								{previous.deadline !== proposal.deadline ? (
+									<>
+										{previous.estimatedHours !== proposal.estimatedHours ? "," : ""} due <s>{formatDue(previous.deadline)}</s> → <b>{formatDue(proposal.deadline)}</b>
+									</>
+								) : null}
+							</>
+						)}
+						{proposal.note ? <span className="text-[#57534E]"> “{proposal.note}”</span> : null}
 					</div>
+				) : !isEditable && !booked && proposal.note && !showChange ? (
+					<p className="rounded-lg border border-[#E5E2DC] bg-[#F7F6F2] px-3 py-2 text-xs text-[#111827]">
+						<b>Note from {firstName(members, proposal.proposedBy)}:</b> {proposal.note}
+					</p>
 				) : null}
 
-				{/* Sync Failed Alert */}
-				{isSyncFailed ? (
-					<Banner tone="error" title="Mutual agreement recorded — calendar write failed">
-						{task.syncError ?? "Calendar provider returned an error."} Retry calendar sync when the calendar is available.
+				{task.status === "sync_failed" && !booked ? (
+					<Banner tone="error">
+						{simulated ? (
+							<>
+								<b>Calendar unavailable (simulated outage).</b> {db.settings.simulateCalendarFailure ? "Press “Turn off” in the red bar, then retry." : "The outage is over — retry to book it."}
+							</>
+						) : (
+							<>
+								<b>Calendar write failed:</b> {task.syncError ?? "the calendar returned an error."} Retry when it is back.
+							</>
+						)}
 					</Banner>
 				) : null}
 
 				{staleBanner ? (
-					<Banner tone="warning" title="Concurrent update detected" onDismiss={() => setStaleBanner(null)}>
+					<Banner tone="warning" onDismiss={() => setStaleBanner(null)}>
 						{staleBanner}
 					</Banner>
 				) : null}
 
-				{/* PM DRAFT / REASSIGN WORKBENCH */}
-				{isEditableDraft ? (
-					<div className="space-y-4">
-						{/* Hours, Deadline, Check-in Cadence */}
-						<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-							<label className="block text-[11px] font-bold uppercase tracking-wider text-[#57534E]">
-								Estimated Hours
-								<input type="number" min={0.5} step={0.5} className={`${inputClass} mt-1 font-mono tabular-nums`} value={hours} onChange={e => markDirty(setHours)(e.target.value)} />
-							</label>
-							<label className="block text-[11px] font-bold uppercase tracking-wider text-[#57534E]">
-								Deadline (18:00)
-								<input type="date" className={`${inputClass} mt-1 font-mono tabular-nums`} value={deadlineInput} onChange={e => markDirty(setDeadlineInput)(e.target.value)} />
-							</label>
-							<div>
-								<span className="block text-[11px] font-bold uppercase tracking-wider text-[#57534E]">Progress Check-in</span>
-								<div className="mt-1 inline-flex w-full rounded-lg border border-[#D1CCC2] bg-[#F7F6F2] p-0.5">
-									{([null, ...CHECK_IN_DAY_OPTIONS] as (CheckInDaysBefore | null)[]).map(d => {
-										const active = checkInDays === d;
-										return (
-											<button
-												key={d === null ? "off" : d}
-												type="button"
-												onClick={() => markDirty(setCheckInDays)(d)}
-												className={`flex-1 rounded-md py-1 text-[11px] font-semibold transition-colors ${active ? "bg-[#111827] text-white" : "text-[#57534E] hover:text-[#111827]"}`}
-											>
-												{d === null ? "Off" : d === 0 ? "Due" : `${d}d`}
-											</button>
-										);
-									})}
-								</div>
-							</div>
-						</div>
+				{isEditable ? (
+					<>
+						<TermsInputs hours={hours} deadline={deadlineInput} onHours={markDirty(setHours)} onDeadline={markDirty(setDeadlineInput)} />
 
-						{/* Visual Assignee Capacity Cards (Self-assignment excluded) */}
 						<div>
 							<div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-								<span className="text-[11px] font-bold uppercase tracking-wider text-[#57534E]">Assignee Capacity &amp; Rejection Memory (Self-assignment excluded)</span>
+								<span className="text-[11px] font-semibold text-[#57534E]">
+									Who does it? <span className="font-normal text-[#78716C]">· workload left before the deadline if they take it</span>
+								</span>
 								<button
 									type="button"
 									onClick={askAi}
 									disabled={busy !== null}
-									className="inline-flex items-center gap-1 rounded-md border border-[#C7D2FE] bg-[#EEF2FF] px-2.5 py-1 text-[11px] font-semibold text-[#4338CA] hover:bg-[#E0E7FF] disabled:opacity-50"
+									className="inline-flex items-center gap-1 rounded-md border border-[#C7D2FE] bg-[#EEF2FF] px-2 py-0.5 text-[11px] font-semibold text-[#4338CA] hover:bg-[#E0E7FF] disabled:opacity-50"
 								>
 									{busy === "suggest" ? <Spinner /> : <SparkleIcon className="h-3 w-3" />}
-									Ask AI Suggestion
+									Suggest
 								</button>
 							</div>
-
-							<div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+							<div role="radiogroup" aria-label="Who does it" className="divide-y divide-[#F0EEE9] rounded-lg border border-[#E5E2DC]">
 								{eligibleMembers.map(member => {
 									const b = breakdownByMember.get(member.id);
-									const lever =
-										b && activeDeadline && hoursValid
-											? computeUnlockLevers({
-													rejections: db.rejections,
-													taskId: task.id,
-													taskTitle: title,
-													assigneeId: member.id,
-													deadline: activeDeadline,
-													estimatedHours: activeHours,
-													availableHours: b.availableHours
-												})
-											: null;
-									const active = member.id === assigneeId;
-									const style = b ? WORKLOAD_STYLES[b.status] : WORKLOAD_STYLES.ok;
-									const used = b ? Math.max(0, b.proratedWorkHours - b.availableHours) : 0;
-									const total = b ? Math.max(b.proratedWorkHours, used + b.newTaskHours, 0.1) : 1;
-
+									const blocked = leversFor(member.id)?.isBlocked;
+									const w = b ? workloadText(b) : null;
 									return (
-										<button
+										<label
 											key={member.id}
-											type="button"
-											onClick={() => pickMember(member.id)}
-											className={`rounded-lg border p-2.5 text-left transition-all ${
-												active
-													? "border-[#111827] ring-2 ring-[#111827]/15"
-													: lever?.isBlocked
-														? "border-[#FECDD3] bg-[#FFF9FA] hover:border-[#BE123C]"
-														: "border-[#E5E2DC] bg-white hover:border-[#D1CCC2]"
-											}`}
+											className={`flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 text-xs ${member.id === assigneeId ? "bg-[#F7F6F2]" : "hover:bg-[#FAF9F6]"}`}
 										>
-											<div className="flex items-center justify-between gap-1 text-xs font-bold text-[#111827]">
-												<span className="truncate">{member.name}</span>
-												<span className={`shrink-0 text-[10px] font-semibold ${lever?.isBlocked ? "text-[#BE123C]" : style.text}`}>
-													{lever?.isBlocked ? "Guard active" : b ? style.label : member.role}
-												</span>
-											</div>
-											<div className="my-1.5 flex h-1.5 overflow-hidden rounded-full bg-[#ECEAE4]">
-												{b ? (
-													<>
-														<div className="bg-[#A8A29E]" style={{ width: `${Math.min(100, (used / total) * 100)}%` }} />
-														<div
-															className={style.bar}
-															style={{
-																width: `${Math.min(100, (b.newTaskHours / total) * 100)}%`
-															}}
-														/>
-													</>
-												) : null}
-											</div>
-											<div className="flex items-center justify-between font-mono text-[10px] text-[#57534E] tabular-nums">
-												<span>{b ? `${hoursText(b.availableHours)} free` : `${member.weeklyHours}h/wk`}</span>
-												<span>{b ? (b.remainingAfterTask < 0 ? `${hoursText(b.remainingAfterTask)} deficit` : `${hoursText(b.remainingAfterTask)} left`) : member.role}</span>
-											</div>
-										</button>
+											<input type="radio" name={`assignee-${task.id}`} checked={member.id === assigneeId} onChange={() => pickMember(member.id)} className="accent-[#111827]" />
+											<span className="min-w-0 flex-1">
+												<b className="text-[#111827]">{member.name}</b> <span className="text-[#78716C]">· {ROLE[member.role]}</span>
+											</span>
+											<span className={`font-mono text-[11px] ${w ? TONE_TEXT[w.tone] : "text-[#78716C]"}`}>
+												{w ? w.text : "…"}
+												{blocked ? <b className="text-[#BE123C]"> · declined before</b> : null}
+											</span>
+										</label>
 									);
 								})}
 							</div>
-
 							{suggestion ? (
-								<div className="mt-2 rounded-lg border border-[#C7D2FE] bg-[#EEF2FF] p-2.5 text-xs text-[#312E81]">
-									<p className="font-semibold">
-										AI suggests {memberName(members, suggestion.suggestedAssigneeId)} by {formatDateTime(suggestion.suggestedDeadline)}
-										{suggestion.usedFallbackAi ? " (deterministic fallback)" : ""}
-									</p>
-									<p className="mt-0.5 text-[11px]">{suggestion.aiReasoning}</p>
-									{suggestion.warning ? <p className="mt-1 text-[11px] font-semibold text-[#B45309]">{suggestion.warning}</p> : null}
-								</div>
-							) : null}
-
-							{/* Honest Rejection Unlock Levers */}
-							{unlockLevers?.isBlocked ? (
-								<div role="alert" className="mt-2.5 space-y-2 rounded-lg border border-[#FECDD3] bg-[#FFF1F2] p-3 text-xs">
-									<p className="font-bold text-[#BE123C]">
-										{memberName(members, unlockLevers.blockingRecords[0].rejectedBy)} declined {memberName(members, unlockLevers.blockingRecords[0].rejectedAssigneeId)}’s terms (
-										{hoursText(unlockLevers.blockingRecords[0].estimatedHours)}, due {formatDateTime(unlockLevers.blockingRecords[0].rejectedDeadline)}): “{unlockLevers.blockingRecords[0].reason}”
-									</p>
-									<p className="text-[11px] text-[#57534E]">
-										Guard stays active while deadline and effort remain unchanged. <strong>Honest unlock paths (re-checked against live workload):</strong>
-									</p>
-									<div className="flex flex-wrap gap-1.5">
-										{unlockLevers.suggestedNextDeadlineIso ? (
-											<button
-												type="button"
-												onClick={() => markDirty(setDeadlineInput)(toDateInput(unlockLevers.suggestedNextDeadlineIso))}
-												className="rounded-full border border-[#111827] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111827] hover:bg-[#111827] hover:text-white"
-											>
-												Move after deadline to {new Date(unlockLevers.suggestedNextDeadlineIso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
-											</button>
-										) : null}
-										{unlockLevers.suggestedFitHours ? (
-											<button
-												type="button"
-												onClick={() => markDirty(setHours)(String(unlockLevers.suggestedFitHours))}
-												className="rounded-full border border-[#111827] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111827] hover:bg-[#111827] hover:text-white"
-											>
-												Fit within free capacity (≤ {hoursText(unlockLevers.suggestedFitHours)})
-											</button>
-										) : null}
-										{bestFitAlternative ? (
-											<button
-												type="button"
-												onClick={() => pickMember(bestFitAlternative.member.id)}
-												className="rounded-full border border-[#047857] bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#047857] hover:bg-[#047857] hover:text-white"
-											>
-												Switch to {bestFitAlternative.member.name.split(" ")[0]} ({hoursText(bestFitAlternative.breakdown.availableHours)} free)
-											</button>
-										) : alternativePick?.noFitHint ? (
-											<span className="text-[11px] text-[#881337]">{alternativePick.noFitHint}</span>
-										) : null}
-									</div>
-
-									<div className="border-t border-[#FECDD3] pt-2">
-										<button type="button" onClick={() => setOverrideOpen(v => !v)} className="text-[11px] font-semibold text-[#881337] underline underline-offset-2">
-											{overrideOpen ? "Hide override justification" : "Conditions changed externally? Override guard with justification"}
-										</button>
-										{overrideOpen ? (
-											<textarea
-												className={`${inputClass} mt-1.5 text-xs`}
-												rows={2}
-												value={overrideReason}
-												onChange={e => setOverrideReason(e.target.value)}
-												placeholder="Explain what changed (required to override rejection memory)…"
-											/>
-										) : null}
-									</div>
-								</div>
-							) : unlockLevers && unlockLevers.priorMatches.length > 0 ? (
-								<div className="mt-2 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-2 text-xs text-[#064E3B]">
-									<strong>Prior decline cleared under updated terms</strong> — {memberName(members, unlockLevers.priorMatches[0].rejectedBy)} previously declined “
-									{unlockLevers.priorMatches[0].taskTitle}” ({hoursText(unlockLevers.priorMatches[0].estimatedHours)}). Prior context stays logged in Ledger.
-								</div>
+								<p className="mt-2 rounded-lg border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-2 text-xs text-[#312E81]">
+									<b>
+										AI suggests {firstName(members, suggestion.suggestedAssigneeId)} by {formatDay(suggestion.suggestedDeadline)}
+										{suggestion.usedFallbackAi ? " (rule-based)" : ""}:
+									</b>{" "}
+									{suggestion.aiReasoning}
+									{suggestion.warning ? <span className="block font-semibold text-[#B45309]">{suggestion.warning}</span> : null}
+								</p>
 							) : null}
 						</div>
 
-						{/* Chip Dependency Picker (replaces <select multiple>) */}
-						{otherTasks.length > 0 ? (
-							<div>
-								<p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#57534E]">Dependencies (checks direct downstream deadlines)</p>
-								<div className="flex flex-wrap gap-1.5">
-									{otherTasks.map(other => {
-										const selected = dependsOn.includes(other.id);
-										return (
-											<button
-												key={other.id}
-												type="button"
-												onClick={() => markDirty(setDependsOn)(selected ? dependsOn.filter(id => id !== other.id) : [...dependsOn, other.id])}
-												className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
-													selected ? "border-[#111827] bg-[#111827] text-white" : "border-[#E5E2DC] bg-[#F7F6F2] text-[#57534E] hover:border-[#D1CCC2] hover:text-[#111827]"
-												}`}
-											>
-												{selected ? <CheckIcon className="h-3 w-3" /> : null}
-												<span>{other.title}</span>
-											</button>
-										);
-									})}
+						{unlockLevers?.isBlocked ? (
+							<div role="alert" className="space-y-2 rounded-lg border border-[#FECDD3] bg-[#FFF1F2] p-3 text-xs">
+								{(() => {
+									const r = unlockLevers.blockingRecords[0];
+									const by = r.rejectedBy === currentUserId ? "You" : firstName(members, r.rejectedBy);
+									const whose = r.rejectedBy === r.rejectedAssigneeId ? "" : ` ${firstName(members, r.rejectedAssigneeId)}'s`;
+									return (
+										<p className="font-semibold text-[#881337]">
+											{by} declined{whose} {hoursText(r.estimatedHours)} due {formatDay(r.rejectedDeadline)}: “{r.reason}”. To send {firstName(members, r.rejectedAssigneeId)} the same or tighter terms
+											again, explain what changed.
+										</p>
+									);
+								})()}
+								<div className="flex flex-wrap items-center gap-1.5">
+									<span className="text-[#57534E]">Quick fix:</span>
+									{unlockLevers.suggestedNextDeadlineIso ? (
+										<button
+											type="button"
+											onClick={() => markDirty(setDeadlineInput)(toDateInput(unlockLevers.suggestedNextDeadlineIso))}
+											className="rounded-full border border-[#111827] bg-white px-2.5 py-0.5 text-[11px] font-semibold hover:bg-[#111827] hover:text-white"
+										>
+											Due {formatDay(unlockLevers.suggestedNextDeadlineIso)} instead
+										</button>
+									) : null}
+									{unlockLevers.suggestedFitHours ? (
+										<button
+											type="button"
+											onClick={() => markDirty(setHours)(String(unlockLevers.suggestedFitHours))}
+											className="rounded-full border border-[#111827] bg-white px-2.5 py-0.5 text-[11px] font-semibold hover:bg-[#111827] hover:text-white"
+										>
+											Cut to {hoursText(unlockLevers.suggestedFitHours)}
+										</button>
+									) : null}
+									{bestFit ? (
+										<button
+											type="button"
+											onClick={() => pickMember(bestFit.member.id)}
+											className="rounded-full border border-[#111827] bg-white px-2.5 py-0.5 text-[11px] font-semibold hover:bg-[#111827] hover:text-white"
+										>
+											Give to {bestFit.member.name.split(" ")[0]}
+										</button>
+									) : null}
 								</div>
+								<label className="block text-[11px] font-semibold text-[#881337]">
+									Reason for resending ({firstName(members, unlockLevers.blockingRecords[0].rejectedAssigneeId)} will see it)
+									<input
+										className={`${inputClass} mt-1 text-xs font-normal`}
+										value={overrideReason}
+										onChange={e => setOverrideReason(e.target.value)}
+										placeholder={`What changed since ${firstName(members, unlockLevers.blockingRecords[0].rejectedBy)} declined?`}
+									/>
+								</label>
 							</div>
 						) : null}
+
+						{workloadData?.affectedDependents.map(dep => (
+							<p key={dep.taskId} className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-xs text-[#78350F]">
+								<b>{dep.title}</b> ({firstName(members, dep.assigneeId)}, due {formatDue(dep.currentDeadline)}) depends on this task — this deadline leaves it no time.{" "}
+								{onSelectTask ? (
+									<button type="button" onClick={() => onSelectTask(dep.taskId)} className="font-semibold underline" aria-label={`Open ${dep.title}`}>
+										Open
+									</button>
+								) : null}
+							</p>
+						))}
+					</>
+				) : null}
+
+				{counterOpen ? (
+					<div className="space-y-3 rounded-lg border border-[#D1CCC2] bg-[#F7F6F2] p-3.5">
+						<p className="text-xs font-bold text-[#111827]">Your terms</p>
+						<TermsInputs hours={counterHours} deadline={counterDeadlineInput} onHours={setCounterHours} onDeadline={setCounterDeadlineInput} />
+						<label className="block text-[11px] font-semibold text-[#57534E]">
+							Note to {firstName(members, proposal.proposedBy)}
+							<textarea className={`${inputClass} mt-1 text-xs font-normal`} rows={2} value={counterNote} onChange={e => setCounterNote(e.target.value)} />
+						</label>
 					</div>
 				) : null}
 
-				{/* Decision-on-the-Calendar Mini Timeline */}
+				{panel === "decline" ? (
+					<div className="space-y-2 rounded-lg border border-[#FECDD3] bg-[#FFF1F2] p-3.5">
+						<label htmlFor={`decline-${task.id}`} className="block text-xs font-bold text-[#881337]">
+							{meIsAssignee ? "Why are you declining?" : `Why are you declining ${firstName(members, proposal.proposedBy)}'s changes?`}{" "}
+							<span className="font-normal text-[#57534E]">
+								{meIsAssignee
+									? `${firstName(members, proposal.proposedBy)} sees this. If ${firstName(members, proposal.proposedBy)} sends you the same or tighter terms again, ${firstName(members, proposal.proposedBy)} may have to explain what changed.`
+									: `${firstName(members, proposal.proposedBy)} sees this. The task comes back to you to revise.`}
+							</span>
+						</label>
+						{meIsAssignee ? (
+							<div className="flex flex-wrap gap-1.5">
+								{DECLINE_CHIPS.map(chip => (
+									<button
+										key={chip}
+										type="button"
+										onClick={() => setDeclineReason(chip)}
+										className="rounded-full border border-[#FECDD3] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#881337] hover:border-[#BE123C]"
+									>
+										{chip}
+									</button>
+								))}
+							</div>
+						) : null}
+						<textarea id={`decline-${task.id}`} className={`${inputClass} text-xs`} rows={2} value={declineReason} onChange={e => setDeclineReason(e.target.value)} />
+					</div>
+				) : null}
+
 				<MiniCalendarStrip
 					members={members}
 					assigneeId={activeAssigneeId}
-					deadline={activeDeadline}
-					estimatedHours={activeHours}
+					deadline={booked ? termsProposal.deadline : activeDeadline}
+					estimatedHours={booked ? termsProposal.estimatedHours : activeHours}
 					calendarEvents={db.calendarEvents}
 					reservedEvents={getReservedEvents(db.tasks, activeAssigneeId, task.id)}
-					frozenBlocks={isEditableDraft || inlinePanel === "counter" || inlinePanel === "reschedule" ? undefined : proposal.proposedBlocks}
+					frozenBlocks={booked ? liveBlocks(db, task) : isEditable || counterOpen ? undefined : proposal.proposedBlocks}
 					excludeTaskId={task.id}
-					isCommitted={isConfirmed && inlinePanel === null}
+					mode={booked ? "booked" : task.status === "sync_failed" ? "unbooked" : "proposed"}
+					title={booked ? `On ${stripTitle(assigneeLabel).replace("week", "calendar")}` : `Where it lands · ${stripTitle(assigneeLabel)}`}
+					note={note}
+					onPlaced={setLivePlaced}
 				/>
-
-				{/* Affected downstream dependents warning */}
-				{workloadData && workloadData.affectedDependents.length > 0 ? (
-					<div className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] p-2.5 text-xs text-[#78350F]">
-						<p className="font-semibold">
-							Direct downstream deadline warning ({workloadData.affectedDependents.length} task
-							{workloadData.affectedDependents.length === 1 ? "" : "s"})
-						</p>
-						<ul className="mt-1 space-y-1">
-							{workloadData.affectedDependents.map(dep => (
-								<li key={dep.taskId} className="flex flex-wrap items-center justify-between gap-2">
-									<span>
-										<strong>{dep.title}</strong> ({memberName(members, dep.assigneeId)}, due {formatDateTime(dep.currentDeadline)})
-									</span>
-									{onSelectTask ? (
-										<button type="button" onClick={() => onSelectTask(dep.taskId)} className="font-semibold underline">
-											Open task
-										</button>
-									) : null}
-								</li>
-							))}
-						</ul>
-					</div>
-				) : null}
-
-				{/* Perforated Contract Divider + Two-Signature Handshake Strip */}
-				<div className="perforated-rule -mx-5 my-2" />
-				<HandshakeStrip task={task} members={members} draftAssigneeId={isEditableDraft ? assigneeId : undefined} />
-
-				{/* Budget Math Footer (honest separation of budget vs placement) */}
-				{selectedBreakdown ? (
-					<p className="font-mono text-[11px] text-[#57534E] tabular-nums">
-						Budget ({memberName(members, selectedBreakdown.memberId)}): {hoursText(selectedBreakdown.proratedWorkHours)} prorated − {hoursText(selectedBreakdown.scheduledMeetingHours)} mtgs −{" "}
-						{hoursText(selectedBreakdown.existingTaskHours)} committed = <strong className="text-[#111827]">{hoursText(selectedBreakdown.availableHours)} free</strong>
-					</p>
-				) : null}
-
-				{/* Inline Counter-Propose / Reschedule Panel */}
-				{inlinePanel === "counter" || inlinePanel === "reschedule" ? (
-					<div className="space-y-3 rounded-lg border border-[#D1CCC2] bg-[#F7F6F2] p-3.5">
-						<div className="flex items-center justify-between">
-							<h3 className="text-xs font-bold text-[#111827]">
-								{inlinePanel === "counter" ? `Counter-propose terms (v${proposal.version + 1})` : `Reschedule booked task (v${proposal.version + 1})`}
-							</h3>
-							<button type="button" onClick={() => setInlinePanel(null)} className="rounded p-0.5 text-[#57534E] hover:text-[#111827]" aria-label="Close panel">
-								<XIcon className="h-3.5 w-3.5" />
-							</button>
-						</div>
-						<div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-							{inlinePanel === "reschedule" ? (
-								<label className="block text-[11px] font-semibold text-[#57534E]">
-									Assignee
-									<select className={`${inputClass} mt-1 text-xs`} value={counterAssigneeId} onChange={e => setCounterAssigneeId(e.target.value)}>
-										{eligibleMembers.map(m => (
-											<option key={m.id} value={m.id}>
-												{m.name} ({m.role})
-											</option>
-										))}
-									</select>
-								</label>
-							) : null}
-							<label className="block text-[11px] font-semibold text-[#57534E]">
-								New deadline (18:00)
-								<input type="date" className={`${inputClass} mt-1 font-mono text-xs`} value={counterDeadlineInput} onChange={e => setCounterDeadlineInput(e.target.value)} />
-							</label>
-							<label className="block text-[11px] font-semibold text-[#57534E]">
-								Estimated hours
-								<input type="number" min={0.5} step={0.5} className={`${inputClass} mt-1 font-mono text-xs`} value={counterHours} onChange={e => setCounterHours(e.target.value)} />
-							</label>
-						</div>
-						{inlinePanel === "reschedule" ? (
-							<div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#57534E]">
-								<span>Check-in cadence (rescheduling resets any active check-in):</span>
-								<div className="inline-flex rounded-md border border-[#D1CCC2] bg-white p-0.5">
-									{([null, ...CHECK_IN_DAY_OPTIONS] as (CheckInDaysBefore | null)[]).map(d => (
-										<button
-											key={d === null ? "off" : d}
-											type="button"
-											onClick={() => setCounterCheckIn(d)}
-											className={`rounded px-2 py-0.5 text-[10px] font-semibold ${counterCheckIn === d ? "bg-[#111827] text-white" : "text-[#57534E]"}`}
-										>
-											{d === null ? "Off" : checkInDaysLabel(d).split(" ")[0]}
-										</button>
-									))}
-								</div>
-							</div>
-						) : null}
-						<textarea className={`${inputClass} text-xs`} rows={2} value={counterNote} onChange={e => setCounterNote(e.target.value)} placeholder="Explain the proposed adjustment…" />
-						{inlinePanel === "reschedule" ? (
-							<p className="text-[11px] text-[#57534E]">Existing v{task.confirmedVersion ?? proposal.version} work blocks stay live on the calendar until the assignee confirms the new version.</p>
-						) : null}
-						<div className="flex justify-end gap-2">
-							<button type="button" className={buttonClass.secondary} onClick={() => setInlinePanel(null)}>
-								Cancel
-							</button>
-							<button
-								type="button"
-								className={buttonClass.primary}
-								disabled={busy !== null || !counterDeadlineInput || !(Number(counterHours) > 0)}
-								onClick={() => (inlinePanel === "counter" ? void respond("counter") : void submitReschedule())}
-							>
-								{busy === "counter" || busy === "reschedule" ? <Spinner /> : null}
-								{inlinePanel === "counter" ? `Send Counter v${proposal.version + 1}` : `Submit Replacement v${proposal.version + 1}`}
-							</button>
-						</div>
-					</div>
-				) : null}
-
-				{/* Inline Decline Panel (Quick chips prefill single required reason) */}
-				{inlinePanel === "decline" ? (
-					<div className="space-y-2.5 rounded-lg border border-[#FECDD3] bg-[#FFF1F2] p-3.5">
-						<div className="flex items-center justify-between">
-							<h3 className="text-xs font-bold text-[#BE123C]">Decline v{proposal.version} (logged to Rejection Memory)</h3>
-							<button type="button" onClick={() => setInlinePanel(null)} className="rounded p-0.5 text-[#BE123C]" aria-label="Close decline panel">
-								<XIcon className="h-3.5 w-3.5" />
-							</button>
-						</div>
-						<div className="flex flex-wrap gap-1.5">
-							{DECLINE_CHIPS.map(chip => (
-								<button
-									key={chip}
-									type="button"
-									onClick={() => setDeclineReason(chip)}
-									className="rounded-full border border-[#FECDD3] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#881337] hover:bg-[#BE123C] hover:text-white"
-								>
-									{chip}
-								</button>
-							))}
-						</div>
-						<textarea className={`${inputClass} text-xs`} rows={2} value={declineReason} onChange={e => setDeclineReason(e.target.value)} placeholder="Why are you declining these terms? (required)" />
-						<div className="flex justify-end gap-2">
-							<button type="button" className={buttonClass.secondary} onClick={() => setInlinePanel(null)}>
-								Cancel
-							</button>
-							<button type="button" className={buttonClass.danger} disabled={busy !== null || !declineReason.trim()} onClick={() => void respond("decline")}>
-								{busy === "decline" ? <Spinner /> : null} Confirm Decline
-							</button>
-						</div>
-					</div>
-				) : null}
-
-				{/* Pre-sign partial / zero placement notice */}
-				{canRespond && !isDraft && !isConfirmed && !isSyncFailed && frozenUnscheduled > 0 ? (
-					<div className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-xs text-[#78350F]">
-						<strong>Partial placement disclosure:</strong> Only {hoursText(frozenScheduled)} of {hoursText(proposal.estimatedHours)} fit before {formatDateTime(proposal.deadline)} (
-						{hoursText(frozenUnscheduled)} unplaced). Sign to accept partial booking, or counter for a later deadline.
-					</div>
-				) : null}
 
 				{error ? (
 					<Banner tone="error">
 						{error}
 						{blockingDependentIds.length > 0 && onSelectTask ? (
-							<div className="mt-1.5 flex flex-wrap gap-1.5">
-								{blockingDependentIds.map(depId => {
-									const depTask = db.tasks.find(t => t.id === depId);
-									return (
-										<button key={depId} type="button" onClick={() => onSelectTask(depId)} className="rounded border border-[#BE123C] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#BE123C]">
-											Open {depTask?.title ?? depId}
-										</button>
-									);
-								})}
-							</div>
+							<span className="mt-1.5 flex flex-wrap gap-1.5">
+								{blockingDependentIds.map(id => (
+									<button key={id} type="button" onClick={() => onSelectTask(id)} className="rounded border border-[#BE123C] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#BE123C]">
+										Open {db.tasks.find(t => t.id === id)?.title ?? id}
+									</button>
+								))}
+							</span>
 						) : null}
 					</Banner>
 				) : null}
 
-				{/* Dominant Action Bar */}
-				<div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-					<div className="flex flex-wrap items-center gap-2">
-						{isEditableDraft ? (
-							confirmDelete ? (
-								<>
-									<button type="button" className={buttonClass.danger} onClick={() => void deleteTask()} disabled={busy !== null}>
-										{busy === "delete" ? <Spinner /> : null} Confirm Delete
-									</button>
-									<button type="button" className={buttonClass.secondary} onClick={() => setConfirmDelete(false)}>
-										Cancel
-									</button>
-								</>
-							) : (
-								<button
-									type="button"
-									className={buttonClass.danger}
-									onClick={() => setConfirmDelete(true)}
-									disabled={busy !== null || task.calendarEventIds.length > 0}
-									title={task.calendarEventIds.length > 0 ? "Cannot delete a task with live booked calendar blocks" : undefined}
-								>
-									{isDraft ? "Delete Draft" : "Delete Task"}
+				{isEditable ? (
+					<div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E2DC] pt-3">
+						{confirmDelete ? (
+							<span className="flex items-center gap-2 text-xs">
+								<span className="font-semibold text-[#881337]">Delete this {task.status === "draft" ? "draft" : "task"}?</span>
+								<button type="button" className={buttonClass.danger} onClick={() => void deleteTask()} disabled={busy !== null}>
+									{busy === "delete" ? <Spinner /> : null} Delete
 								</button>
-							)
-						) : null}
-
-						{isDraft && dirty ? (
-							<button type="button" className={buttonClass.secondary} onClick={() => void saveDraft()} disabled={busy !== null}>
-								{busy === "save" ? <Spinner /> : null} Save Draft
+								<button type="button" className={buttonClass.secondary} onClick={() => setConfirmDelete(false)}>
+									Cancel
+								</button>
+							</span>
+						) : (
+							<button type="button" onClick={() => setConfirmDelete(true)} disabled={busy !== null} className="text-xs font-semibold text-[#BE123C] hover:underline disabled:opacity-40">
+								{task.status === "draft" ? "Delete draft" : "Delete task"}
 							</button>
-						) : null}
-
-						{isConfirmed && isAssigner && inlinePanel === null ? (
-							<button type="button" className={buttonClass.secondary} onClick={() => setInlinePanel("reschedule")}>
-								Reschedule
-							</button>
-						) : null}
-					</div>
-
-					<div className="flex flex-wrap items-center gap-2">
-						{isEditableDraft ? (
+						)}
+						<div className="flex gap-2">
+							{task.status === "draft" && dirty ? (
+								<button type="button" className={buttonClass.secondary} onClick={() => void saveDraft()} disabled={busy !== null}>
+									{busy === "save" ? <Spinner /> : null} Save
+								</button>
+							) : null}
 							<button
 								type="button"
 								className={buttonClass.primary}
 								onClick={() => void submitProposal()}
-								disabled={busy !== null || !assigneeId || !hoursValid || !activeDeadline || (Boolean(unlockLevers?.isBlocked) && !overrideReason.trim())}
+								disabled={busy !== null || !assigneeId || !hoursValid || !activeDeadline || sendBlocked || zeroFit}
 							>
 								{busy === "propose" ? <Spinner /> : null}
-								{unlockLevers?.isBlocked
-									? overrideReason.trim()
-										? "Submit with Justification"
-										: "Submit Proposal (Guard Active)"
-									: `Submit Proposal to ${memberName(members, assigneeId).split(" ")[0]}`}
+								{assigneeId ? `Send to ${firstName(members, assigneeId)}` : "Choose who first"}
 							</button>
-						) : null}
-
-						{canRespond && !isDraft && !isConfirmed && !isSyncFailed && inlinePanel === null ? (
-							<>
-								<button type="button" className={buttonClass.danger} onClick={() => setInlinePanel("decline")} disabled={busy !== null}>
-									Decline
-								</button>
-								<button type="button" className={buttonClass.secondary} onClick={() => setInlinePanel("counter")} disabled={busy !== null}>
-									Counter Terms
-								</button>
-								<button type="button" className={buttonClass.emerald} onClick={() => void respond("accept")} disabled={busy !== null}>
-									{busy === "accept" ? <Spinner /> : <CheckIcon className="h-3.5 w-3.5" />}
-									{busy === "accept" ? `Signing v${proposal.version}…` : `Sign & Unlock Calendar (v${proposal.version})`}
-								</button>
-							</>
-						) : null}
-
-						{isSyncFailed && (isAssigner || proposal.assigneeId === currentUserId) ? (
-							<button type="button" className={buttonClass.primary} onClick={() => void retrySync()} disabled={busy !== null}>
-								{busy === "retry" ? <Spinner /> : <RefreshIcon className="h-3.5 w-3.5" />}
-								Retry Calendar Sync
-							</button>
-						) : null}
-					</div>
-				</div>
-
-				{/* Progress Check-in Panel (on confirmed tasks) */}
-				{isConfirmed ? <CheckInPanel task={task} members={members} currentUserId={currentUserId} isAssigner={isAssigner} onDone={onDone} /> : null}
-
-				{/* Reusable Chronological Receipt Rail */}
-				<div className="border-t border-[#E5E2DC] pt-3">
-					<button type="button" onClick={() => setReceiptsOpen(v => !v)} className="text-xs font-semibold text-[#57534E] hover:text-[#111827]">
-						{receiptsOpen ? "Hide" : "Show"} decision receipts ({taskAudit.length})
-					</button>
-					{receiptsOpen ? (
-						<div className="mt-3">
-							<ReceiptRail entries={taskAudit} members={members} />
 						</div>
-					) : null}
-				</div>
+					</div>
+				) : null}
+
+				{canRespond ? (
+					<div className="flex flex-col-reverse gap-2 border-t border-[#E5E2DC] pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+						{panel ? (
+							<>
+								<button
+									type="button"
+									className={buttonClass.secondary}
+									onClick={() => {
+										setPanel(null);
+										setSlotTaken(false);
+									}}
+								>
+									Cancel
+								</button>
+								{panel === "counter" ? (
+									<button type="button" className={buttonClass.primary} disabled={busy !== null || !counterDeadlineInput || !(Number(counterHours) > 0)} onClick={() => void respond("counter")}>
+										{busy === "counter" ? <Spinner /> : null} Send to {firstName(members, proposal.proposedBy)}
+									</button>
+								) : (
+									<button
+										type="button"
+										className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#BE123C] px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
+										disabled={busy !== null || !declineReason.trim()}
+										onClick={() => void respond("decline")}
+									>
+										{busy === "decline" ? <Spinner /> : null} Decline
+									</button>
+								)}
+							</>
+						) : (
+							<>
+								<div className="grid grid-cols-2 gap-2 sm:flex">
+									<button type="button" className={buttonClass.danger} onClick={() => setPanel("decline")} disabled={busy !== null}>
+										Decline
+									</button>
+									<button type="button" className={buttonClass.secondary} onClick={() => setPanel("counter")} disabled={busy !== null}>
+										Ask for changes
+									</button>
+								</div>
+								<div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+									{partialFit ? (
+										<span className="text-xs font-semibold text-[#B45309]">
+											{hoursText(proposal.estimatedHours - frozenPlaced)} will stay unbooked<span className="hidden sm:inline"> →</span>
+										</span>
+									) : null}
+									<button type="button" className={buttonClass.emerald} onClick={() => void respond("accept")} disabled={busy !== null}>
+										{busy === "accept" ? <Spinner /> : <CheckIcon className="h-3.5 w-3.5" />}
+										{partialFit ? `Agree to ${hoursText(proposal.estimatedHours)} & book ${hoursText(frozenPlaced)}` : "Accept & book"}
+									</button>
+								</div>
+							</>
+						)}
+					</div>
+				) : null}
+
+				{task.status === "sync_failed" && !booked && (isAssigner || meIsAssignee) ? (
+					<div className="flex justify-end border-t border-[#E5E2DC] pt-3">
+						<button type="button" className={buttonClass.primary} onClick={() => void retrySync()} disabled={busy !== null}>
+							{busy === "retry" ? <Spinner /> : <RefreshIcon className="h-3.5 w-3.5" />}
+							Retry calendar
+						</button>
+					</div>
+				) : null}
 			</div>
 		</article>
 	);

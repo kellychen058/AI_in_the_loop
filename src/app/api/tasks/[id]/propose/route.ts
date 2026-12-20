@@ -1,5 +1,4 @@
 import { authorize } from "@/lib/auth";
-import type { CheckInDaysBefore } from "@/lib/types";
 import { proposeTask, readJsonBody, runWorkflowRoute } from "@/lib/workflow";
 
 export const dynamic = "force-dynamic";
@@ -21,8 +20,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 			overrideRejectedReason: body.overrideRejectedReason as string | undefined,
 			title: body.title as string | undefined,
 			description: body.description as string | undefined,
-			dependsOnTaskIds: body.dependsOnTaskIds as string[] | undefined,
-			checkInDaysBefore: body.checkInDaysBefore as CheckInDaysBefore | null | undefined
+			dependsOnTaskIds: body.dependsOnTaskIds as string[] | undefined
 		});
 	});
 }

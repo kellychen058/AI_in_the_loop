@@ -1,8 +1,9 @@
-import { classifyTaskForDesk, countDeskActionItems, groupDeskTasks } from "@/lib/deskQueue";
+import { bookedProposal, classifyTaskForDesk, countDeskActionItems, groupDeskTasks } from "@/lib/deskQueue";
 import { checkRejectedReproposal, computeUnlockLevers } from "@/lib/rejectionGuard";
 import { createSeedDatabase } from "@/lib/seed";
-import { writeDb } from "@/lib/store";
-import { createDraftTask, deleteDraftTask, proposeTask, rescheduleTask, respondToProposal, updateDraftTask, WorkflowError } from "@/lib/workflow";
+import { readDb, writeDb } from "@/lib/store";
+import { isChange } from "@/lib/taskRoles";
+import { createDraftTask, deleteDraftTask, proposeTask, respondToProposal, updateDraftTask, WorkflowError } from "@/lib/workflow";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -86,12 +87,12 @@ describe("deskQueue role × status classification", () => {
 		expect(classifyTaskForDesk(draft, carol)).toBeNull();
 	});
 
-	it("sorts sync_failed before overdue check-ins and drafts, and keeps live-booked declined replacements visible to IC", () => {
+	it("sorts sync_failed first and files legacy declined replacements with live blocks under Booked", () => {
 		const db = createSeedDatabase(new Date("2026-11-23T09:00:00"));
 		const alice = db.members.find(m => m.id === "alice")!;
 		const carol = db.members.find(m => m.id === "carol")!;
 
-		const syncFailed = { ...db.tasks[1], id: "t-sync", status: "sync_failed" as const };
+		const syncFailed = { ...db.tasks[1], id: "t-sync", status: "sync_failed" as const, calendarEventIds: [] };
 		const declinedLive = {
 			...db.tasks[0],
 			id: "t-declined-live",
@@ -100,11 +101,42 @@ describe("deskQueue role × status classification", () => {
 		};
 
 		const groupedAlice = groupDeskTasks([declinedLive, syncFailed], alice);
-		expect(groupedAlice.action.map(x => x.task.id)).toEqual(["t-sync", "t-declined-live"]);
-		expect(countDeskActionItems([declinedLive, syncFailed], alice)).toBe(2);
+		expect(groupedAlice.action.map(x => x.task.id)).toEqual(["t-sync"]);
+		expect(groupedAlice.scheduled.map(x => x.task.id)).toEqual(["t-declined-live"]);
+		expect(countDeskActionItems([declinedLive, syncFailed], alice)).toBe(1);
 
 		const carolClass = classifyTaskForDesk(declinedLive, carol);
 		expect(carolClass?.bucket).toBe("scheduled");
+	});
+
+	it("keeps a legacy booking with its owner when a failed replacement reused the same slots", () => {
+		const db = createSeedDatabase(new Date("2026-11-23T09:00:00"));
+		const [carol, david] = ["carol", "david"].map(id => db.members.find(m => m.id === id)!);
+		const booked = db.tasks[0].currentProposal;
+		const replacement = { ...booked, version: 2, assigneeId: "david", estimatedHours: 6 };
+		const task = { ...db.tasks[0], status: "sync_failed" as const, confirmedVersion: 2, currentProposal: replacement, proposalHistory: [booked, replacement] };
+		const live = booked.proposedBlocks.map(b => ({ ...b, taskId: task.id, memberId: "carol", kind: "work_block" as const }));
+
+		expect(bookedProposal(task, live)).toBe(booked);
+		expect(classifyTaskForDesk(task, carol, live)?.bucket).toBe("scheduled");
+		expect(classifyTaskForDesk(task, david, live)).toBeNull();
+	});
+});
+
+describe("isChange", () => {
+	it("marks a counter as a change, but not a fresh proposal to the same person after the counter was declined", async () => {
+		const { dbPath, db } = makeTempDb();
+		await writeDb(db, dbPath);
+		const at = (minute: number) => new Date(2026, 10, 23, 10, minute).toISOString();
+		const draft = await createDraftTask({ actorId: "alice", title: "Copy review", estimatedHours: 2, now: at(0), dbPath });
+		const terms = { taskId: draft.id, deadline: "2026-11-27T10:00:00.000Z", estimatedHours: 2, dbPath };
+		await proposeTask({ ...terms, actorId: "alice", assigneeId: "bob", now: at(1) });
+		const countered = await respondToProposal({ taskId: draft.id, actorId: "bob", expectedVersion: 1, action: "counter", newDeadline: terms.deadline, newEstimatedHours: 3, now: at(2), dbPath });
+		expect(isChange(countered.task, countered.task.currentProposal, (await readDb(dbPath)).rejections)).toBe(true);
+
+		await respondToProposal({ taskId: draft.id, actorId: "alice", expectedVersion: 2, action: "decline", reason: "Need it at 2h", now: at(3), dbPath });
+		const { task } = await proposeTask({ ...terms, actorId: "alice", assigneeId: "bob", now: at(4) });
+		expect(isChange(task, task.currentProposal, (await readDb(dbPath)).rejections)).toBe(false);
 	});
 });
 
@@ -146,24 +178,9 @@ describe("workflow hardening (stale draft, live-booking delete guard, dependentT
 		const { dbPath, db } = makeTempDb();
 		await writeDb(db, dbPath);
 
-		// Reschedule Carol's confirmed OAuth task (which Checkout UI depends on and has live blocks)
-		await rescheduleTask({
-			taskId: "task-seed-oauth",
-			actorId: "alice",
-			newDeadline: "2026-11-27T18:00:00.000Z",
-			newEstimatedHours: 8,
-			now: "2026-11-23T11:00:00.000Z",
-			dbPath
-		});
-		await respondToProposal({
-			taskId: "task-seed-oauth",
-			actorId: "carol",
-			expectedVersion: 2,
-			action: "decline",
-			reason: "Cannot move OAuth right now",
-			now: "2026-11-23T11:05:00.000Z",
-			dbPath
-		});
+		// Legacy data: a declined replacement of the confirmed OAuth task still owns its live blocks.
+		db.tasks.find(t => t.id === "task-seed-oauth")!.status = "rejected";
+		await writeDb(db, dbPath);
 
 		await expect(deleteDraftTask({ taskId: "task-seed-oauth", actorId: "alice", dbPath })).rejects.toMatchObject({ status: 409, code: "HAS_LIVE_BOOKING" });
 

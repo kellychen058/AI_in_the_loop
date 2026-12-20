@@ -1,12 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { getCalendarAdapter, type CalendarAdapter } from "./calendar/adapter";
 import { findOverlappingEvent, getBookedEvents, isSignedButUnbooked, planWorkBlocks } from "./calendar/scheduler";
-import { CHECK_IN_MAX_LENGTH, checkInDaysLabel, computeCheckInRequestedAt, isCheckInDaysBefore } from "./checkIn";
 import { checkRejectedReproposal } from "./rejectionGuard";
 import { readDb, updateDb } from "./store";
 import { canPropose, getAssignerId } from "./taskRoles";
-import type { AffectedDependentTask, AppDatabase, AuditLogEntry, CheckInDaysBefore, ProposedBlock, RejectionRecord, Task, TaskProposal, TaskStatus, TeamMember, WorkloadBreakdown } from "./types";
-import { calculateMemberWorkload, findAffectedDependentTasks } from "./workload";
+import type { AppDatabase, AuditLogEntry, ProposedBlock, RejectionRecord, Task, TaskProposal, TaskStatus, TeamMember, WorkloadBreakdown } from "./types";
+import { calculateMemberWorkload } from "./workload";
 
 export { checkRejectedReproposal };
 
@@ -86,17 +85,6 @@ function requireProposer(member: TeamMember, operation: string, task?: Task): vo
 		throw new WorkflowError(403, "PM_ONLY", `Only a PM can ${operation}.`);
 	}
 	if (task && getAssignerId(task) !== member.id) throw new WorkflowError(403, "NOT_ASSIGNER", `Only the assigner can ${operation}.`);
-}
-
-function optionalCheckInDays(value: unknown): CheckInDaysBefore | null | undefined {
-	if (value === undefined || value === null) return value;
-	if (!isCheckInDaysBefore(value)) throw badInput('"checkInDaysBefore" must be 0, 1, 2 or null.');
-	return value;
-}
-
-function applyCheckInDays(task: Task, value: CheckInDaysBefore | null | undefined): void {
-	if (value === null) delete task.checkInDaysBefore;
-	else if (value !== undefined) task.checkInDaysBefore = value;
 }
 
 function requireTask(db: AppDatabase, taskId: string): Task {
@@ -228,7 +216,6 @@ export async function createDraftTask(params: {
 	assigneeId?: string;
 	deadline?: string;
 	dependsOnTaskIds?: string[];
-	checkInDaysBefore?: CheckInDaysBefore | null;
 	now?: string;
 	dbPath?: string;
 }): Promise<Task> {
@@ -237,7 +224,6 @@ export async function createDraftTask(params: {
 		const now = params.now ?? new Date().toISOString();
 		const actor = requireMember(db, params.actorId, "actorId");
 		requireProposer(actor, "create tasks");
-		const checkInDaysBefore = optionalCheckInDays(params.checkInDaysBefore);
 		const id = `task-${randomUUID()}`;
 		const task: Task = {
 			id,
@@ -259,7 +245,6 @@ export async function createDraftTask(params: {
 			},
 			proposalHistory: [],
 			calendarEventIds: [],
-			...(typeof checkInDaysBefore === "number" ? { checkInDaysBefore } : {}),
 			createdAt: now,
 			updatedAt: now
 		};
@@ -287,7 +272,6 @@ export async function updateDraftTask(params: {
 	assigneeId?: string;
 	deadline?: string;
 	dependsOnTaskIds?: string[];
-	checkInDaysBefore?: CheckInDaysBefore | null;
 	now?: string;
 	dbPath?: string;
 }): Promise<Task> {
@@ -299,7 +283,6 @@ export async function updateDraftTask(params: {
 		if (params.expectedUpdatedAt && task.updatedAt !== params.expectedUpdatedAt) {
 			throw new WorkflowError(409, "STALE_DRAFT", "Draft changed in another session; review latest terms before saving.", { latestTask: structuredClone(task) });
 		}
-		applyCheckInDays(task, optionalCheckInDays(params.checkInDaysBefore));
 		if (params.title !== undefined) task.title = requireText(params.title, "title");
 		if (params.description !== undefined) {
 			task.description = optionalText(params.description, "description") ?? "";
@@ -367,7 +350,6 @@ export async function proposeTask(params: {
 	title?: string;
 	description?: string;
 	dependsOnTaskIds?: string[];
-	checkInDaysBefore?: CheckInDaysBefore | null;
 	now?: string;
 	dbPath?: string;
 }): Promise<{ task: Task; workload: WorkloadBreakdown }> {
@@ -382,7 +364,6 @@ export async function proposeTask(params: {
 		const actor = requireMember(db, params.actorId, "actorId");
 		requireProposer(actor, "assign tasks", task);
 		const assignee = requireMember(db, params.assigneeId, "assigneeId");
-		const checkInDaysBefore = optionalCheckInDays(params.checkInDaysBefore);
 		if (actor.id === assignee.id) {
 			throw badInput("The assigner and assignee must be different people.");
 		}
@@ -416,7 +397,6 @@ export async function proposeTask(params: {
 		if (params.dependsOnTaskIds !== undefined) {
 			task.dependsOnTaskIds = requireDependencies(db, task.id, params.dependsOnTaskIds);
 		}
-		applyCheckInDays(task, checkInDaysBefore);
 		const proposal = buildProposal({
 			db,
 			task,
@@ -449,7 +429,7 @@ export async function proposeTask(params: {
 			actorId: actor.id,
 			action: "task_proposed",
 			taskId: task.id,
-			summary: `${actor.name} proposed "${task.title}" to ${assignee.name} (v${proposal.version}, ${estimatedHours}h).`,
+			summary: `${actor.name} proposed "${task.title}" to ${assignee.name} (${estimatedHours}h).`,
 			metadata: { version: proposal.version, workloadStatus: workload.status }
 		});
 		result = { task, workload };
@@ -509,20 +489,13 @@ export async function respondToProposal(params: {
 			task.confirmedVersion = proposal.version;
 			task.confirmedByAssigneeAt = accepterIsAssignee ? now : proposal.createdAt;
 			task.confirmedByAssignerAt = accepterIsAssignee ? proposal.createdAt : now;
-			if (task.checkInDaysBefore !== undefined) {
-				task.progressCheckIn = {
-					daysBeforeDeadline: task.checkInDaysBefore,
-					requestedAt: computeCheckInRequestedAt(proposal.deadline, task.checkInDaysBefore, now),
-					reminders: []
-				};
-			}
 			task.updatedAt = now;
 			appendAudit(db, {
 				timestamp: now,
 				actorId: actor.id,
 				action: "task_confirmed",
 				taskId: task.id,
-				summary: `${actor.name} confirmed "${task.title}" (v${proposal.version}, ${proposal.estimatedHours}h)${
+				summary: `${actor.name} confirmed "${task.title}" (${proposal.estimatedHours}h)${
 					unplacedHours > 0 ? `, accepting a partial booking: ${scheduledHours}h placed, ${unplacedHours}h unplaced` : ""
 				}.`,
 				metadata: {
@@ -555,7 +528,7 @@ export async function respondToProposal(params: {
 				actorId: actor.id,
 				action: "task_counter_proposed",
 				taskId: task.id,
-				summary: `${actor.name} counter-proposed "${task.title}" (v${counter.version}: ${estimatedHours}h by ${deadline}).`,
+				summary: `${actor.name} counter-proposed "${task.title}" (${estimatedHours}h by ${deadline}).`,
 				metadata: { fromVersion: proposal.version, version: counter.version, note: counter.note }
 			});
 			result = { task, workload };
@@ -584,7 +557,7 @@ export async function respondToProposal(params: {
 			actorId: actor.id,
 			action: "task_rejected",
 			taskId: task.id,
-			summary: `${actor.name} declined "${task.title}" (v${proposal.version}): ${reason}`,
+			summary: `${actor.name} declined "${task.title}": ${reason}`,
 			metadata: {
 				rejectionId: rejection.id,
 				version: proposal.version,
@@ -622,7 +595,7 @@ export async function respondToProposal(params: {
 				actorId: params.actorId,
 				action: "calendar_sync_failed",
 				taskId: task.id,
-				summary: `Calendar sync failed for "${task.title}" (v${version}): ${outcome.error}`,
+				summary: `Calendar sync failed for "${task.title}": ${outcome.error}`,
 				metadata: { version }
 			});
 		} else {
@@ -634,211 +607,11 @@ export async function respondToProposal(params: {
 				actorId: params.actorId,
 				action: "calendar_synced",
 				taskId: task.id,
-				summary: `Synced ${outcome.eventIds.length} work block(s) for "${task.title}" (v${version}).`,
+				summary: `Synced ${outcome.eventIds.length} work block(s) for "${task.title}".`,
 				metadata: { version, eventIds: outcome.eventIds }
 			});
 		}
 		task.updatedAt = now;
-		result = { task };
-	}, params.dbPath);
-	return result!;
-}
-
-export async function rescheduleTask(params: {
-	taskId: string;
-	actorId: string;
-	newAssigneeId?: string;
-	newDeadline: string;
-	newEstimatedHours?: number;
-	note?: string;
-	checkInDaysBefore?: CheckInDaysBefore | null;
-	now?: string;
-	dbPath?: string;
-}): Promise<{
-	task: Task;
-	workload: WorkloadBreakdown;
-	affectedDependents: AffectedDependentTask[];
-}> {
-	let result: { task: Task; workload: WorkloadBreakdown; affectedDependents: AffectedDependentTask[] } | undefined;
-	await updateDb(db => {
-		const now = params.now ?? new Date().toISOString();
-		const task = requireTask(db, params.taskId);
-		requireStatus(task, ["confirmed", "sync_failed"], "reschedule");
-		const actor = requireMember(db, params.actorId, "actorId");
-		requireProposer(actor, "reschedule tasks", task);
-		const previous = task.currentProposal;
-		const assignee = params.newAssigneeId === undefined ? requireMember(db, previous.assigneeId, "assigneeId") : requireMember(db, params.newAssigneeId, "newAssigneeId");
-		if (assignee.id === actor.id) {
-			throw badInput("The assigner and assignee must be different people.");
-		}
-		const deadline = requireIsoDate(params.newDeadline, "newDeadline");
-		const estimatedHours = params.newEstimatedHours === undefined ? previous.estimatedHours : requireHours(params.newEstimatedHours, "newEstimatedHours");
-		const checkInDaysBefore = optionalCheckInDays(params.checkInDaysBefore);
-
-		const workload = computeWorkload(db, task, assignee, deadline, estimatedHours, now);
-		const affectedDependents = findAffectedDependentTasks({
-			taskId: task.id,
-			newDeadline: deadline,
-			tasks: db.tasks
-		});
-		const proposal = buildProposal({
-			db,
-			task,
-			assignee,
-			deadline,
-			estimatedHours,
-			proposedBy: actor.id,
-			note: optionalText(params.note, "note"),
-			now
-		});
-		applyProposal(task, proposal, "pending_assignee");
-		delete task.syncError;
-		delete task.progressCheckIn;
-		applyCheckInDays(task, checkInDaysBefore);
-
-		appendAudit(db, {
-			timestamp: now,
-			actorId: actor.id,
-			action: "task_rescheduled",
-			taskId: task.id,
-			summary: `${actor.name} rescheduled "${task.title}" to v${proposal.version} (${assignee.name}, ${estimatedHours}h by ${deadline}); awaiting re-confirmation.`,
-			metadata: {
-				fromVersion: previous.version,
-				version: proposal.version,
-				previousAssigneeId: previous.assigneeId,
-				affectedDependents
-			}
-		});
-		result = { task, workload, affectedDependents };
-	}, params.dbPath);
-	return result!;
-}
-
-function requireCheckInTask(db: AppDatabase, taskId: string, actorId: string, role: "assigner" | "assignee"): { task: Task; actor: TeamMember } {
-	const task = requireTask(db, taskId);
-	const actor = requireMember(db, actorId, "actorId");
-	if (role === "assigner") {
-		requireProposer(actor, "manage progress check-ins", task);
-	} else if (actor.id !== task.currentProposal.assigneeId) {
-		throw new WorkflowError(403, "NOT_ASSIGNEE", "Only the assignee can report progress.");
-	}
-	requireStatus(task, ["confirmed"], "update the progress check-in of");
-	return { task, actor };
-}
-
-function requireOpenCheckIn(task: Task) {
-	const checkIn = task.progressCheckIn;
-	if (!checkIn) throw new WorkflowError(409, "NO_CHECK_IN", "This task has no progress check-in.");
-	if (checkIn.response) {
-		throw new WorkflowError(409, "CHECK_IN_SUBMITTED", "Progress was already reported.");
-	}
-	return checkIn;
-}
-
-export async function configureProgressCheckIn(params: { taskId: string; actorId: string; daysBeforeDeadline: CheckInDaysBefore | null; now?: string; dbPath?: string }): Promise<{ task: Task }> {
-	let result: { task: Task } | undefined;
-	await updateDb(db => {
-		const now = params.now ?? new Date().toISOString();
-		const { task, actor } = requireCheckInTask(db, params.taskId, params.actorId, "assigner");
-		if (params.daysBeforeDeadline !== null && !isCheckInDaysBefore(params.daysBeforeDeadline)) {
-			throw badInput('"daysBeforeDeadline" must be 0, 1, 2 or null.');
-		}
-		const days = params.daysBeforeDeadline;
-		if (days === null) {
-			delete task.checkInDaysBefore;
-			delete task.progressCheckIn;
-		} else {
-			task.checkInDaysBefore = days;
-			task.progressCheckIn = {
-				daysBeforeDeadline: days,
-				requestedAt: computeCheckInRequestedAt(task.currentProposal.deadline, days, now),
-				reminders: []
-			};
-		}
-		task.updatedAt = now;
-		appendAudit(db, {
-			timestamp: now,
-			actorId: actor.id,
-			action: "progress_checkin_configured",
-			taskId: task.id,
-			summary: days === null ? `${actor.name} turned off the progress check-in for "${task.title}".` : `${actor.name} set a progress check-in for "${task.title}": ${checkInDaysLabel(days)}.`,
-			metadata: { daysBeforeDeadline: days, requestedAt: task.progressCheckIn?.requestedAt }
-		});
-		result = { task };
-	}, params.dbPath);
-	return result!;
-}
-
-export async function submitProgressCheckIn(params: { taskId: string; actorId: string; message: string; now?: string; dbPath?: string }): Promise<{ task: Task }> {
-	let result: { task: Task } | undefined;
-	await updateDb(db => {
-		const now = params.now ?? new Date().toISOString();
-		const { task, actor } = requireCheckInTask(db, params.taskId, params.actorId, "assignee");
-		const checkIn = requireOpenCheckIn(task);
-		const message = requireText(params.message, "message");
-		if (/[\r\n]/.test(message) || message.length > CHECK_IN_MAX_LENGTH) {
-			throw badInput(`"message" must be one sentence on a single line (max ${CHECK_IN_MAX_LENGTH} characters).`);
-		}
-		checkIn.response = { message, submittedBy: actor.id, submittedAt: now };
-		task.updatedAt = now;
-		appendAudit(db, {
-			timestamp: now,
-			actorId: actor.id,
-			action: "progress_checkin_submitted",
-			taskId: task.id,
-			summary: `${actor.name} reported progress on "${task.title}": ${message}`
-		});
-		result = { task };
-	}, params.dbPath);
-	return result!;
-}
-
-export async function remindProgressCheckIn(params: { taskId: string; actorId: string; note?: string; now?: string; dbPath?: string }): Promise<{ task: Task }> {
-	let result: { task: Task } | undefined;
-	await updateDb(db => {
-		const now = params.now ?? new Date().toISOString();
-		const { task, actor } = requireCheckInTask(db, params.taskId, params.actorId, "assigner");
-		const checkIn = requireOpenCheckIn(task);
-		if (Date.parse(now) < Date.parse(checkIn.requestedAt)) {
-			throw new WorkflowError(409, "CHECK_IN_NOT_STARTED", "The check-in has not been requested yet.");
-		}
-		const note = optionalText(params.note, "note");
-		checkIn.reminders.push({
-			id: `rem-${randomUUID()}`,
-			sentBy: actor.id,
-			sentAt: now,
-			...(note ? { note } : {})
-		});
-		delete checkIn.dismissedAlertAt;
-		task.updatedAt = now;
-		appendAudit(db, {
-			timestamp: now,
-			actorId: actor.id,
-			action: "progress_checkin_reminded",
-			taskId: task.id,
-			summary: `${actor.name} reminded ${memberName(db, task.currentProposal.assigneeId)} to report progress on "${task.title}"${note ? `: ${note}` : "."}`,
-			metadata: { reminderCount: checkIn.reminders.length }
-		});
-		result = { task };
-	}, params.dbPath);
-	return result!;
-}
-
-export async function dismissProgressCheckInAlert(params: { taskId: string; actorId: string; now?: string; dbPath?: string }): Promise<{ task: Task }> {
-	let result: { task: Task } | undefined;
-	await updateDb(db => {
-		const now = params.now ?? new Date().toISOString();
-		const { task, actor } = requireCheckInTask(db, params.taskId, params.actorId, "assigner");
-		const checkIn = requireOpenCheckIn(task);
-		checkIn.dismissedAlertAt = now;
-		task.updatedAt = now;
-		appendAudit(db, {
-			timestamp: now,
-			actorId: actor.id,
-			action: "progress_checkin_dismissed",
-			taskId: task.id,
-			summary: `${actor.name} chose not to send another check-in reminder for "${task.title}".`
-		});
 		result = { task };
 	}, params.dbPath);
 	return result!;
