@@ -1,7 +1,7 @@
 "use client";
 
 import { getReservedEvents } from "@/lib/calendar/scheduler";
-import { getBookedAssigneeId } from "@/lib/deskQueue";
+import { bookedProposal, getBookedAssigneeId } from "@/lib/deskQueue";
 import { describeSlots } from "@/lib/ledger";
 import { pickReassignmentAlternative, type ReassignmentCandidate } from "@/lib/reassignment";
 import { computeUnlockLevers } from "@/lib/rejectionGuard";
@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CheckIcon, RefreshIcon, SparkleIcon } from "./Icons";
 import { MiniCalendarStrip } from "./MiniCalendarStrip";
 import { hasDistinctScope, ScopeLine, SourceQuote, StepTracker, TermsInputs } from "./task-contract/parts";
-import { bookedProposal, changeKind, describeTask, isBooked, liveBlocks, previousProposal } from "./task-contract/status";
+import { changeKind, describeTask, isBooked, liveBlocks, previousProposal } from "./task-contract/status";
 import { useTaskWorkload } from "./task-contract/useTaskWorkload";
 import {
 	apiFetch,

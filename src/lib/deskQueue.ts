@@ -13,18 +13,25 @@ export interface DeskClassification {
 
 type DeskUser = Pick<TeamMember, "id" | "role" | "githubLogin" | "removed">;
 
-type LiveEvent = Pick<CalendarEvent, "taskId" | "start" | "end">;
+type LiveEvent = Pick<CalendarEvent, "taskId" | "start" | "end" | "memberId" | "kind">;
 const slotKey = (slots: { start: string; end: string }[]) =>
 	slots
 		.map(s => `${s.start}|${s.end}`)
 		.sort()
 		.join();
 
-/** The proposal the live calendar blocks came from (the latest whose slots match them), else the confirmed one. */
+/**
+ * The proposal the live calendar blocks came from: same slots and same owner. A failed sync means the
+ * confirmed version never reached the calendar, so only earlier versions can own the live blocks.
+ */
 export function bookedProposal(task: Task, calendarEvents: LiveEvent[] = []): TaskProposal {
-	const live = slotKey(calendarEvents.filter(e => e.taskId === task.id));
-	const matching = live ? [...task.proposalHistory].reverse().find(p => slotKey(p.proposedBlocks) === live) : undefined;
-	return matching ?? task.proposalHistory.find(p => p.version === task.confirmedVersion) ?? task.currentProposal;
+	const confirmed = task.proposalHistory.find(p => p.version === task.confirmedVersion) ?? task.currentProposal;
+	const events = calendarEvents.filter(e => e.taskId === task.id && e.kind === "work_block");
+	if (events.length === 0) return confirmed;
+	const owns = (p: TaskProposal) => slotKey(p.proposedBlocks) === slotKey(events) && events.every(e => e.memberId === p.assigneeId);
+	if (task.status !== "sync_failed" && owns(confirmed)) return confirmed;
+	const limit = task.status === "sync_failed" ? (task.confirmedVersion ?? Infinity) - 1 : (task.confirmedVersion ?? Infinity);
+	return [...task.proposalHistory].reverse().find(p => p.version <= limit && owns(p)) ?? confirmed;
 }
 
 export function getBookedAssigneeId(task: Task, calendarEvents: LiveEvent[] = []): string {

@@ -1,13 +1,13 @@
 "use client";
 
 import { usePersona } from "@/context/PersonaContext";
-import { groupDeskTasks, type DeskBucket } from "@/lib/deskQueue";
+import { bookedProposal, groupDeskTasks, type DeskBucket } from "@/lib/deskQueue";
 import { canPropose } from "@/lib/taskRoles";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeftIcon, PlusIcon } from "./Icons";
 import { MeetingIngestPanel } from "./MeetingIngestPanel";
-import { bookedProposal, queueLabel } from "./task-contract/status";
+import { queueLabel } from "./task-contract/status";
 import { TaskContract } from "./TaskContract";
 import { Banner, buttonClass, hoursText, TONE_TEXT } from "./ui";
 

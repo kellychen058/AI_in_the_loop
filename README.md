@@ -104,7 +104,7 @@ pnpm test
 pnpm build
 ```
 
-The verified application revision below has **20 passing test files, 230 passing tests and 13 skipped opt-in live-model cases**. A skip here is expected and does not demonstrate live-provider compatibility. The recorded-reply suite replays saved model output; it is distinct from a live HTTP call. Tests use isolated temporary data or mocks and do not require the demo database.
+The verified application revision below has **20 passing test files, 231 passing tests and 13 skipped opt-in live-model cases**. A skip here is expected and does not demonstrate live-provider compatibility. The recorded-reply suite replays saved model output; it is distinct from a live HTTP call. Tests use isolated temporary data or mocks and do not require the demo database.
 
 GitHub Actions checks formatting, lint, types, tests with PostgreSQL and the Docker image build. `pnpm format` applies the project's formatting rules and `pnpm lint:fix` applies available lint fixes.
 

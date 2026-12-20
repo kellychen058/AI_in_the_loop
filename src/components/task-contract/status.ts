@@ -4,8 +4,6 @@ import { getAssignerId, getResponderId, isChange } from "@/lib/taskRoles";
 import type { AppDatabase, Task, TaskProposal } from "@/lib/types";
 import { blockDays, blockHours, firstName, formatDue, hoursText, type Tone } from "../ui";
 
-export { bookedProposal };
-
 export type StepState = "done" | "now" | "wait" | "todo" | "bad" | "partial";
 export interface Step {
 	label: string;
@@ -49,7 +47,7 @@ function you(db: Db, viewerId: string, id: string | undefined): string {
 function proposedLabel(db: Db, task: Task, proposal: TaskProposal, viewerId: string): string {
 	const who = you(db, viewerId, proposal.proposedBy);
 	const kind = changeKind(db, task, proposal);
-	return kind === null ? `${who} proposed` : kind === "times" ? `${who} proposed new times` : kind === "none" ? `${who} sent your terms back` : `${who} proposed changes`;
+	return kind === null ? `${who} proposed` : kind === "times" ? `${who} proposed new times` : kind === "none" ? `${who} sent the same terms back` : `${who} proposed changes`;
 }
 
 const agrees = (name: string) => (name === "You" ? "You agree" : `${name} agrees`);
@@ -161,7 +159,7 @@ export function queueLabel(db: Db, task: Task, kind: DeskKind, viewerId: string)
 			const kind = changeKind(db, task);
 			const who = name(task.currentProposal.proposedBy);
 			if (kind === null) return { text: `From ${who} · respond`, tone: "wait" };
-			const what = kind === "times" ? "sent new times" : kind === "none" ? "sent your terms back" : "asked for changes";
+			const what = kind === "times" ? "sent new times" : kind === "none" ? "sent the same terms back" : "asked for changes";
 			return { text: `${who} ${what} · respond`, tone: "amber" };
 		}
 		case "declined": {

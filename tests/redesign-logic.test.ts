@@ -1,4 +1,4 @@
-import { classifyTaskForDesk, countDeskActionItems, groupDeskTasks } from "@/lib/deskQueue";
+import { bookedProposal, classifyTaskForDesk, countDeskActionItems, groupDeskTasks } from "@/lib/deskQueue";
 import { checkRejectedReproposal, computeUnlockLevers } from "@/lib/rejectionGuard";
 import { createSeedDatabase } from "@/lib/seed";
 import { readDb, writeDb } from "@/lib/store";
@@ -107,6 +107,19 @@ describe("deskQueue role × status classification", () => {
 
 		const carolClass = classifyTaskForDesk(declinedLive, carol);
 		expect(carolClass?.bucket).toBe("scheduled");
+	});
+
+	it("keeps a legacy booking with its owner when a failed replacement reused the same slots", () => {
+		const db = createSeedDatabase(new Date("2026-11-23T09:00:00"));
+		const [carol, david] = ["carol", "david"].map(id => db.members.find(m => m.id === id)!);
+		const booked = db.tasks[0].currentProposal;
+		const replacement = { ...booked, version: 2, assigneeId: "david", estimatedHours: 6 };
+		const task = { ...db.tasks[0], status: "sync_failed" as const, confirmedVersion: 2, currentProposal: replacement, proposalHistory: [booked, replacement] };
+		const live = booked.proposedBlocks.map(b => ({ ...b, taskId: task.id, memberId: "carol", kind: "work_block" as const }));
+
+		expect(bookedProposal(task, live)).toBe(booked);
+		expect(classifyTaskForDesk(task, carol, live)?.bucket).toBe("scheduled");
+		expect(classifyTaskForDesk(task, david, live)).toBeNull();
 	});
 });
 

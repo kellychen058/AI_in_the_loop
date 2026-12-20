@@ -39,6 +39,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { weekday
 const clock = (date: Date) => (date.getMinutes() === 0 ? String(date.getHours()) : `${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`);
 const blockHours = (blocks: ProposedBlock[]) => blocks.reduce((sum, b) => sum + (Date.parse(b.end) - Date.parse(b.start)) / 3_600_000, 0);
 
+const clockTime = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
 const weekdayDay = (date: Date) => `${date.toLocaleDateString("en-US", { weekday: "short" })} ${date.getDate()}`;
 
 function blockDays(blocks: ProposedBlock[]): string {
@@ -50,7 +51,7 @@ export function describeSlots(blocks: ProposedBlock[]): string {
 	const byDay = new Map<string, string[]>();
 	for (const block of [...blocks].sort((a, b) => a.start.localeCompare(b.start))) {
 		const start = new Date(block.start);
-		const key = start.toLocaleDateString("en-US", { weekday: "short" });
+		const key = weekdayDay(start);
 		byDay.set(key, [...(byDay.get(key) ?? []), `${clock(start)}–${clock(new Date(block.end))}`]);
 	}
 	return [...byDay].map(([d, ranges]) => `${d} ${ranges.join(", ")}`).join(" · ");
@@ -60,7 +61,11 @@ export function describeSlots(blocks: ProposedBlock[]): string {
 export function termsChange(prev: TaskProposal, next: TaskProposal): string | null {
 	const parts: string[] = [];
 	if (prev.estimatedHours !== next.estimatedHours) parts.push(`${hours(prev.estimatedHours)} → ${hours(next.estimatedHours)}`);
-	if (prev.deadline !== next.deadline) parts.push(`due ${day(prev.deadline)} → ${day(next.deadline)}`);
+	if (prev.deadline !== next.deadline) {
+		// Same calendar day: the time is what changed, so show it.
+		const label = (iso: string) => (day(prev.deadline) === day(next.deadline) ? `${day(iso)} ${clockTime(iso)}` : day(iso));
+		parts.push(`due ${label(prev.deadline)} → ${label(next.deadline)}`);
+	}
 	return parts.length > 0 ? parts.join(", ") : null;
 }
 
@@ -100,7 +105,7 @@ function describeEntry(db: AppDatabase, entry: AuditLogEntry, task: Task | undef
 			const note = proposal.note ? `: “${proposal.note}”` : "";
 			const slots = [describeSlots(before.proposedBlocks), describeSlots(proposal.proposedBlocks)];
 			if (change) return [{ ...base, actor, text: `asked for changes · ${change}${note}`, tone: "amber" }];
-			if (slots[0] === slots[1]) return [{ ...base, actor, text: `sent the same terms back${note}`, tone: "amber" }];
+			if (JSON.stringify(before.proposedBlocks) === JSON.stringify(proposal.proposedBlocks)) return [{ ...base, actor, text: `sent the same terms back${note}`, tone: "amber" }];
 			return [{ ...base, actor, text: `sent new times · ${slots[0]} → ${slots[1]}${note}`, tone: "amber" }];
 		}
 		case "task_rejected": {

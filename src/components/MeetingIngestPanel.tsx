@@ -86,7 +86,7 @@ export function MeetingIngestPanel({
 					<h2 className="text-base font-bold text-[#111827]">New tasks from meeting notes</h2>
 					<p className="mt-0.5 text-xs text-[#57534E]">Paste notes. You get draft tasks to review — nothing is sent or booked yet.</p>
 				</div>
-				<button type="button" onClick={onClose} className="rounded-md p-1 text-[#57534E] hover:bg-[#F7F6F2] hover:text-[#111827]" aria-label="Close">
+				<button type="button" onClick={onClose} disabled={busy !== null} className="rounded-md p-1 disabled:opacity-40 text-[#57534E] hover:bg-[#F7F6F2] hover:text-[#111827]" aria-label="Close">
 					<XIcon className="h-4 w-4" />
 				</button>
 			</div>

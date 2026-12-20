@@ -1,10 +1,11 @@
 "use client";
 
-import { bookedProposal, liveBlocks } from "@/components/task-contract/status";
+import { liveBlocks } from "@/components/task-contract/status";
 import { Banner, blockHours, buttonClass, Drawer, formatDue, hhmm, hoursText, memberColor, memberName, Pill } from "@/components/ui";
 import { eventOwnerLine, WeekCalendarGrid, type GridEvent } from "@/components/WeekCalendarGrid";
 import { usePersona } from "@/context/PersonaContext";
 import { consolidateEvents } from "@/lib/calendar/layout";
+import { bookedProposal } from "@/lib/deskQueue";
 import { getWorkweekMonday } from "@/lib/seed";
 import type { AppDatabase, Task } from "@/lib/types";
 import Link from "next/link";
@@ -18,7 +19,7 @@ function weekEvents(db: AppDatabase): GridEvent[] {
 		.filter(t => (t.status === "pending_assignee" || t.status === "counter_proposed") && t.calendarEventIds.length === 0)
 		.flatMap(t =>
 			t.currentProposal.proposedBlocks.map((block, i) => ({
-				id: `preview-${t.id}-${i}`,
+				id: `preview-${t.id}-v${t.currentProposal.version}-${i}`,
 				memberId: t.currentProposal.assigneeId,
 				title: t.title,
 				start: block.start,
@@ -69,7 +70,9 @@ export default function CalendarPage() {
 		members,
 		members.map(m => m.id)
 	);
-	const selected = picked ? (merged.find(e => e.id === picked.id) ?? merged.find(e => e.kind === "work_block" && e.taskId === picked.taskId && e.start === picked.start) ?? null) : null;
+	const selected = picked
+		? (merged.find(e => e.id === picked.id) ?? merged.find(e => e.kind === "work_block" && Boolean(picked.taskId) && e.taskId === picked.taskId && e.start === picked.start) ?? null)
+		: null;
 	const setSelected = (event: GridEvent | null) => setPicked(event ? { id: event.id, taskId: event.taskId, start: event.start } : null);
 
 	const exportHref = active === "all" ? "/api/calendar/export" : `/api/calendar/export?memberId=${encodeURIComponent(active)}`;
