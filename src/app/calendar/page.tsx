@@ -1,9 +1,10 @@
 "use client";
 
-import { liveBlocks } from "@/components/task-contract/status";
+import { bookedProposal, liveBlocks } from "@/components/task-contract/status";
 import { Banner, blockHours, buttonClass, Drawer, formatDue, hhmm, hoursText, memberColor, memberName, Pill } from "@/components/ui";
 import { eventOwnerLine, WeekCalendarGrid, type GridEvent } from "@/components/WeekCalendarGrid";
 import { usePersona } from "@/context/PersonaContext";
+import { consolidateEvents } from "@/lib/calendar/layout";
 import { getWorkweekMonday } from "@/lib/seed";
 import type { AppDatabase, Task } from "@/lib/types";
 import Link from "next/link";
@@ -32,9 +33,8 @@ function weekEvents(db: AppDatabase): GridEvent[] {
 function drawerStatus(db: AppDatabase, task: Task, event: GridEvent): { label: string; tone: "ok" | "amber" | "wait" } {
 	if (event.kind === "preview") return { label: "Waiting for agreement", tone: "wait" };
 	const booked = blockHours(liveBlocks(db, task));
-	return booked + 0.01 < task.currentProposal.estimatedHours
-		? { label: `Booked ${hoursText(booked)} of ${hoursText(task.currentProposal.estimatedHours)}`, tone: "amber" }
-		: { label: "Booked", tone: "ok" };
+	const agreed = bookedProposal(task).estimatedHours;
+	return booked + 0.01 < agreed ? { label: `Booked ${hoursText(booked)} of ${hoursText(agreed)}`, tone: "amber" } : { label: "Booked", tone: "ok" };
 }
 
 export default function CalendarPage() {
@@ -45,8 +45,8 @@ export default function CalendarPage() {
 		const d = new Date().getDay();
 		return d >= 1 && d <= 5 ? d - 1 : 0;
 	});
-	const [selected, setSelected] = useState<GridEvent | null>(null);
-	const members = useMemo(() => db?.members ?? [], [db]);
+	const [selectedId, setSelectedId] = useState<string | null>(null);
+	const members = useMemo(() => (db?.members ?? []).filter(m => !m.removed), [db]);
 
 	const { monday, weekEnd, days } = useMemo(() => {
 		const start = getWorkweekMonday(new Date());
@@ -61,17 +61,19 @@ export default function CalendarPage() {
 	const active = filter ?? (hasOwnWork && currentUser ? currentUser.id : "all");
 	const visibleIds = active === "all" ? members.map(m => m.id) : [active];
 
+	// Re-read the clicked block on every poll; a pending block that got booked becomes its work block.
+	const selected = (selectedId && (events.find(e => e.id === selectedId) ?? events.find(e => e.kind === "work_block" && selectedId.startsWith(`preview-${e.taskId}-`)))) || null;
+	const setSelected = (event: GridEvent | null) => setSelectedId(event?.id ?? null);
+
 	const exportHref = active === "all" ? "/api/calendar/export" : `/api/calendar/export?memberId=${encodeURIComponent(active)}`;
 	const selectedTask = selected?.taskId ? db?.tasks.find(t => t.id === selected.taskId) : undefined;
 
 	const day = days[mobileDay] ?? days[0];
-	const dayEvents = events
-		.filter(
-			e =>
-				(e.kind === "meeting" ? (e.attendeeIds ?? [e.memberId]).some(id => visibleIds.includes(id)) || visibleIds.includes(e.memberId) : visibleIds.includes(e.memberId)) &&
-				new Date(e.start).toDateString() === day.toDateString()
-		)
-		.sort((a, b) => a.start.localeCompare(b.start));
+	const dayEvents = consolidateEvents(
+		events.filter(e => new Date(e.start).toDateString() === day.toDateString()),
+		members,
+		visibleIds
+	).sort((a, b) => a.start.localeCompare(b.start));
 
 	const chip = (id: string, label: string, dot?: string) => (
 		<button
@@ -195,7 +197,7 @@ export default function CalendarPage() {
 						{selectedTask && db ? (
 							<>
 								<dt className="text-[#78716C]">Due</dt>
-								<dd className="font-mono text-[#111827]">{formatDue(selectedTask.currentProposal.deadline)}</dd>
+								<dd className="font-mono text-[#111827]">{formatDue((selected.kind === "preview" ? selectedTask.currentProposal : bookedProposal(selectedTask)).deadline)}</dd>
 								<dt className="text-[#78716C]">Status</dt>
 								<dd>
 									<Pill tone={drawerStatus(db, selectedTask, selected).tone}>{drawerStatus(db, selectedTask, selected).label}</Pill>
@@ -204,7 +206,7 @@ export default function CalendarPage() {
 								<dd className="font-mono text-[#111827]">
 									{selected.kind === "preview"
 										? `${hoursText(selectedTask.currentProposal.estimatedHours)} proposed`
-										: `${hoursText(blockHours(liveBlocks(db, selectedTask)))} booked of ${hoursText(selectedTask.currentProposal.estimatedHours)}`}
+										: `${hoursText(blockHours(liveBlocks(db, selectedTask)))} booked of ${hoursText(bookedProposal(selectedTask).estimatedHours)}`}
 								</dd>
 							</>
 						) : null}

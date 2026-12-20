@@ -1,9 +1,9 @@
-import { canPropose, getAssignerId, getResponderId, isCounterProposal } from "./taskRoles";
+import { canPropose, getAssignerId, getResponderId } from "./taskRoles";
 import type { Task, TeamMember } from "./types";
 
 export type DeskBucket = "action" | "waiting" | "scheduled";
 
-export type DeskKind = "draft" | "respond" | "respond_counter" | "declined" | "sync_failed" | "waiting" | "signing" | "booked";
+export type DeskKind = "draft" | "respond" | "declined" | "sync_failed" | "waiting" | "signing" | "booked";
 
 export interface DeskClassification {
 	bucket: DeskBucket;
@@ -27,7 +27,7 @@ export function classifyTaskForDesk(task: Task, user: DeskUser): DeskClassificat
 	}
 
 	// Live blocks win: a later, unfinished proposal (legacy reschedule data) never hides the booking.
-	if (task.calendarEventIds.length > 0 && task.status !== "sync_failed") {
+	if (task.calendarEventIds.length > 0) {
 		return isAssigner || getBookedAssigneeId(task) === user.id ? { bucket: "scheduled", priority: 80, kind: "booked" } : null;
 	}
 
@@ -46,7 +46,7 @@ export function classifyTaskForDesk(task: Task, user: DeskUser): DeskClassificat
 		return isAssigner || isAssignee ? { bucket: "waiting", priority: 5, kind: "signing" } : null;
 	}
 	if (getResponderId(task) === user.id) {
-		return isCounterProposal(task) ? { bucket: "action", priority: 40, kind: "respond_counter" } : { bucket: "action", priority: 50, kind: "respond" };
+		return { bucket: "action", priority: 40, kind: "respond" };
 	}
 	return isAssigner || isAssignee ? { bucket: "waiting", priority: 55, kind: "waiting" } : null;
 }

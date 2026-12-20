@@ -198,9 +198,9 @@ export function MiniCalendarStrip({
 										{due ? <span className="font-bold text-[#111827]">Due</span> : null}
 									</div>
 									{meetings > 0 ? <div className="bg-hatch-meeting truncate rounded border border-[#D1CCC2] px-1.5 text-[10px] text-[#57534E]">Meetings {hoursText(meetings)}</div> : null}
-									{other.map(e => (
-										<div key={e.id} title={e.title} className="truncate rounded border-l-2 border-l-[#A8A29E] bg-[#ECEAE4] px-1.5 text-[10px] text-[#57534E]">
-											{e.title.replace(/^Work:\s*/, "")} {hoursText(eventHours([e]))}
+									{[...new Set(other.map(e => e.title))].map(title => (
+										<div key={title} title={title} className="truncate rounded border-l-2 border-l-[#A8A29E] bg-[#ECEAE4] px-1.5 text-[10px] text-[#57534E]">
+											{title.replace(/^Work:\s*/, "")} {hoursText(eventHours(other.filter(e => e.title === title)))}
 										</div>
 									))}
 									{mine.map(block => chip(block))}

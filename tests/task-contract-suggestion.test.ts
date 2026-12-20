@@ -119,11 +119,13 @@ describe("TaskContract suggestion validity", () => {
 	it.each([
 		["hours", 'input[type="number"]', "10"],
 		["deadline", 'input[type="date"]', "2026-12-07"],
-		["title", 'input[placeholder="Task title"]', "Changed scope"]
-	])("clears a completed suggestion after editing %s", async (_field, selector, value) => {
+		["title", 'input[placeholder="Task title"]', "Changed scope"],
+		["description", "textarea", "Different deliverable"]
+	])("clears a completed suggestion after editing %s", async (field, selector, value) => {
 		await ask();
 		await act(async () => pending[0].resolve(response("original suggestion")));
 		expect(host.textContent).toContain("original suggestion");
+		if (field === "description") await act(async () => button("Edit scope").click());
 		await edit(selector, value);
 		expect(host.textContent).not.toContain("original suggestion");
 	});

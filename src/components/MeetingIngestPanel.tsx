@@ -23,7 +23,7 @@ export function MeetingIngestPanel({
 	demo: boolean;
 	currentUserId: string;
 	onChanged: () => Promise<void>;
-	onCreated: (firstTaskId?: string, notice?: string) => void;
+	onCreated: (firstTaskId?: string, notice?: { message: string; tone: "success" | "warning" }) => void;
 	onClose: () => void;
 }) {
 	const [title, setTitle] = useState("");
@@ -49,7 +49,7 @@ export function MeetingIngestPanel({
 				return;
 			}
 			await onChanged();
-			onCreated(tasks[0].id, `${tasks.length} draft task${tasks.length === 1 ? "" : "s"} created.${aiWarning ? ` ${aiWarning}` : ""}`);
+			onCreated(tasks[0].id, { message: `${tasks.length} draft task${tasks.length === 1 ? "" : "s"} created.${aiWarning ? ` ${aiWarning}` : ""}`, tone: aiWarning ? "warning" : "success" });
 		} catch (err) {
 			setOutcome({ tone: "error", title: err instanceof Error ? err.message : "Drafting failed." });
 		} finally {

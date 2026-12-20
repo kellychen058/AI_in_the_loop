@@ -47,7 +47,7 @@ export class LocalCalendarAdapter implements CalendarAdapter {
 	async syncTaskBlocks({ task, blocks }: { task: Task; blocks: ProposedBlock[] }): Promise<{ eventIds: string[] }> {
 		let eventIds: string[] = [];
 		await updateDb(db => {
-			// A retry may have waited in the store queue behind a reschedule.
+			// A retry may have waited in the store queue behind another retry.
 			if (task.status === "sync_failed") {
 				const current = db.tasks.find(candidate => candidate.id === task.id);
 				if (!current || !canRetry(current, task)) throw new Error("The original sync request is no longer current.");

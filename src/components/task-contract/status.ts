@@ -17,10 +17,14 @@ export function previousProposal(task: Task, proposal: TaskProposal = task.curre
 	return index > 0 ? task.proposalHistory[index - 1] : undefined;
 }
 
-/** A change that kept hours and deadline: only the slots moved (e.g. after SLOT_TAKEN). */
-export function isTimesOnlyChange(task: Task, proposal: TaskProposal = task.currentProposal): boolean {
+const sameSlots = (a: TaskProposal, b: TaskProposal) => JSON.stringify(a.proposedBlocks) === JSON.stringify(b.proposedBlocks);
+
+/** How a counter differs from the terms it answers: "terms", "times" only (e.g. after SLOT_TAKEN), or "none". */
+export function changeKind(db: Db, task: Task, proposal: TaskProposal = task.currentProposal): "terms" | "times" | "none" | null {
 	const prev = previousProposal(task, proposal);
-	return prev !== undefined && isChange(task, proposal) && prev.estimatedHours === proposal.estimatedHours && prev.deadline === proposal.deadline;
+	if (!prev || !isChange(task, proposal, db.rejections)) return null;
+	if (prev.estimatedHours !== proposal.estimatedHours || prev.deadline !== proposal.deadline) return "terms";
+	return sameSlots(prev, proposal) ? "none" : "times";
 }
 
 export function lastRejection(db: Db, task: Task) {
@@ -31,9 +35,9 @@ export function liveBlocks(db: Db, task: Task) {
 	return db.calendarEvents.filter(e => e.taskId === task.id && e.kind === "work_block").map(e => ({ start: e.start, end: e.end }));
 }
 
-/** Booked = live calendar blocks (always wins over a later unfinished proposal) or a confirmed task. */
+/** Booked = live calendar blocks (always win over a later unfinished proposal) or a confirmed task. */
 export function isBooked(task: Task): boolean {
-	return task.status === "confirmed" || (task.calendarEventIds.length > 0 && task.status !== "sync_failed");
+	return task.status === "confirmed" || task.calendarEventIds.length > 0;
 }
 
 export function bookedProposal(task: Task): TaskProposal {
@@ -46,8 +50,8 @@ function you(db: Db, viewerId: string, id: string | undefined): string {
 
 function proposedLabel(db: Db, task: Task, proposal: TaskProposal, viewerId: string): string {
 	const who = you(db, viewerId, proposal.proposedBy);
-	if (!isChange(task, proposal)) return `${who} proposed`;
-	return isTimesOnlyChange(task, proposal) ? `${who} proposed new times` : `${who} proposed changes`;
+	const kind = changeKind(db, task, proposal);
+	return kind === null ? `${who} proposed` : kind === "times" ? `${who} proposed new times` : `${who} proposed changes`;
 }
 
 const agrees = (name: string) => (name === "You" ? "You agree" : `${name} agrees`);
@@ -79,6 +83,17 @@ export function describeTask(db: Db, task: Task, viewerId: string, opts: { assig
 		};
 	}
 
+	if (task.status === "draft" && viewerId !== assignerId) {
+		return {
+			steps: [
+				{ label: `${firstName(db.members, assignerId)} proposes`, state: "wait" },
+				{ label: "Teammate agrees", state: "todo" },
+				{ label: "Calendar books", state: "todo" }
+			],
+			hint: `${firstName(db.members, assignerId)} is still drafting this.`
+		};
+	}
+
 	if (task.status === "draft" || task.status === "rejected") {
 		const assigneeId = opts.assigneeId ?? proposal.assigneeId;
 		const other = assigneeId ? firstName(db.members, assigneeId) : "Teammate";
@@ -105,7 +120,7 @@ export function describeTask(db: Db, task: Task, viewerId: string, opts: { assig
 			const who = r && r.rejectedBy === viewerId ? `You declined ${firstName(db.members, r.rejectedAssigneeId)}'s changes` : `${firstName(db.members, r?.rejectedBy)} declined`;
 			return { steps, hint: `${who}. Change the terms or the person — or give a reason to resend the same or tighter terms.` };
 		}
-		return { steps, hint: "Check hours, pick who does it, then send. Nothing is booked until they agree." };
+		return { steps, hint: "Check hours, pick who does it, then send. Nothing is booked until both sides agree." };
 	}
 
 	// The other party responds; after acceptance the same rule names who agreed.
@@ -131,14 +146,13 @@ export function describeTask(db: Db, task: Task, viewerId: string, opts: { assig
 	if (placed + 0.01 < proposal.estimatedHours) {
 		return { steps, hint: `Only ${hoursText(placed)} fit before ${formatDue(proposal.deadline)}. Agree and book what fits, or ask ${proposer} for a later deadline.` };
 	}
-	if (isChange(task, proposal)) {
-		return {
-			steps,
-			hint: isTimesOnlyChange(task)
-				? `The times you proposed were taken on ${firstName(db.members, proposal.assigneeId)}'s calendar. Same hours and deadline; only the times moved.`
-				: `${proposer} changed the terms. Accept to book them, ask for different changes, or decline.`
-		};
+	const kind = changeKind(db, task);
+	if (kind === "times") {
+		const where = proposal.assigneeId === viewerId ? "your calendar" : `${firstName(db.members, proposal.assigneeId)}'s calendar`;
+		return { steps, hint: `The times you proposed were taken on ${where}. Same hours and deadline; only the times moved.` };
 	}
+	if (kind === "none") return { steps, hint: `${proposer} sent your terms back unchanged. Accept to book them, ask for changes, or decline.` };
+	if (kind === "terms") return { steps, hint: `${proposer} changed the terms. Accept to book them, ask for different changes, or decline.` };
 	return { steps, hint: "Accept to book it, ask for changes, or decline. Nothing is booked until you accept." };
 }
 
@@ -148,12 +162,12 @@ export function queueLabel(db: Db, task: Task, kind: DeskKind, viewerId: string)
 	switch (kind) {
 		case "draft":
 			return task.currentProposal.assigneeId ? { text: `Draft · for ${name(task.currentProposal.assigneeId)}`, tone: "wait" } : { text: "Draft · choose who", tone: "wait" };
-		case "respond":
-			return { text: `From ${name(task.currentProposal.proposedBy)} · respond`, tone: "wait" };
-		case "respond_counter":
-			return isTimesOnlyChange(task)
-				? { text: `${name(task.currentProposal.proposedBy)} sent new times · respond`, tone: "amber" }
-				: { text: `${name(task.currentProposal.proposedBy)} asked for changes · respond`, tone: "amber" };
+		case "respond": {
+			const kind = changeKind(db, task);
+			const who = name(task.currentProposal.proposedBy);
+			if (kind === null) return { text: `From ${who} · respond`, tone: "wait" };
+			return { text: kind === "times" ? `${who} sent new times · respond` : `${who} asked for changes · respond`, tone: "amber" };
+		}
 		case "declined": {
 			const r = lastRejection(db, task);
 			return r && r.rejectedBy === viewerId

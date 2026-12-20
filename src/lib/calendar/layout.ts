@@ -11,13 +11,6 @@ export interface GridEvent {
 	attendeeIds?: string[];
 }
 
-export const MEMBER_PALETTE_SIZE = 4;
-
-export function memberColorIndex(members: TeamMember[], memberId: string): number {
-	const index = members.findIndex(m => m.id === memberId);
-	return (index < 0 ? 0 : index) % MEMBER_PALETTE_SIZE;
-}
-
 export function normalizeMeetingTitle(title: string): string {
 	return title.trim().toLowerCase().replace(/\s+/g, " ");
 }

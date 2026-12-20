@@ -2,7 +2,7 @@ import { retryTaskSync } from "@/lib/calendar/adapter";
 import { buildLedgerCards, buildLedgerDeclines } from "@/lib/ledger";
 import { createSeedDatabase } from "@/lib/seed";
 import { readDb, updateDb, writeDb } from "@/lib/store";
-import { createDraftTask, proposeTask, respondToProposal } from "@/lib/workflow";
+import { createDraftTask, deleteDraftTask, proposeTask, respondToProposal } from "@/lib/workflow";
 import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -62,7 +62,31 @@ describe("buildLedgerCards", () => {
 			"Alice retried the calendar",
 			expect.stringMatching(/^Calendar booked 3h for Bob \(/)
 		]);
-		expect(card.events.some(e => /\bv\d/.test(e.text))).toBe(false);
+	});
+});
+
+describe("buildLedgerCards provenance", () => {
+	it("credits extracted drafts to the rules or the model, and skips drafts deleted untouched", async () => {
+		const extracted = await createDraftTask({ actorId: "alice", title: "Fix login bug", estimatedHours: 2, now: local(23, 9), dbPath });
+		const dropped = await createDraftTask({ actorId: "alice", title: "Scratch", estimatedHours: 1, now: local(23, 9), dbPath });
+		await deleteDraftTask({ taskId: dropped.id, actorId: "alice", dbPath });
+		await updateDb(db => {
+			db.tasks.find(t => t.id === extracted.id)!.aiGenerated = true;
+			db.auditLog = db.auditLog.filter(e => e.taskId !== extracted.id);
+			db.meetings.push({ id: "mtg-sync", title: "Design sync", rawNotes: "Carol fixes the login bug.", createdBy: "alice", createdAt: local(23, 9), usedFallbackAi: true });
+			db.auditLog.push({
+				id: "aud-x",
+				timestamp: local(23, 9),
+				actorId: "alice",
+				action: "meeting_ingested",
+				summary: "Ingested Design sync.",
+				metadata: { meetingId: "mtg-sync", taskIds: [extracted.id], usedFallbackAi: true }
+			});
+		}, dbPath);
+
+		const cards = buildLedgerCards(await readDb(dbPath));
+		expect(cards.find(c => c.taskId === extracted.id)?.events.map(e => `${e.actor} ${e.text}`)).toEqual(["Rule-based draft from Design sync notes"]);
+		expect(cards.some(c => c.taskId === dropped.id)).toBe(false);
 	});
 });
 

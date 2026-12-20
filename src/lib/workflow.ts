@@ -429,7 +429,7 @@ export async function proposeTask(params: {
 			actorId: actor.id,
 			action: "task_proposed",
 			taskId: task.id,
-			summary: `${actor.name} proposed "${task.title}" to ${assignee.name} (v${proposal.version}, ${estimatedHours}h).`,
+			summary: `${actor.name} proposed "${task.title}" to ${assignee.name} (${estimatedHours}h).`,
 			metadata: { version: proposal.version, workloadStatus: workload.status }
 		});
 		result = { task, workload };
@@ -495,7 +495,7 @@ export async function respondToProposal(params: {
 				actorId: actor.id,
 				action: "task_confirmed",
 				taskId: task.id,
-				summary: `${actor.name} confirmed "${task.title}" (v${proposal.version}, ${proposal.estimatedHours}h)${
+				summary: `${actor.name} confirmed "${task.title}" (${proposal.estimatedHours}h)${
 					unplacedHours > 0 ? `, accepting a partial booking: ${scheduledHours}h placed, ${unplacedHours}h unplaced` : ""
 				}.`,
 				metadata: {
@@ -528,7 +528,7 @@ export async function respondToProposal(params: {
 				actorId: actor.id,
 				action: "task_counter_proposed",
 				taskId: task.id,
-				summary: `${actor.name} counter-proposed "${task.title}" (v${counter.version}: ${estimatedHours}h by ${deadline}).`,
+				summary: `${actor.name} counter-proposed "${task.title}" (${estimatedHours}h by ${deadline}).`,
 				metadata: { fromVersion: proposal.version, version: counter.version, note: counter.note }
 			});
 			result = { task, workload };
@@ -557,7 +557,7 @@ export async function respondToProposal(params: {
 			actorId: actor.id,
 			action: "task_rejected",
 			taskId: task.id,
-			summary: `${actor.name} declined "${task.title}" (v${proposal.version}): ${reason}`,
+			summary: `${actor.name} declined "${task.title}": ${reason}`,
 			metadata: {
 				rejectionId: rejection.id,
 				version: proposal.version,
@@ -595,7 +595,7 @@ export async function respondToProposal(params: {
 				actorId: params.actorId,
 				action: "calendar_sync_failed",
 				taskId: task.id,
-				summary: `Calendar sync failed for "${task.title}" (v${version}): ${outcome.error}`,
+				summary: `Calendar sync failed for "${task.title}": ${outcome.error}`,
 				metadata: { version }
 			});
 		} else {
@@ -607,7 +607,7 @@ export async function respondToProposal(params: {
 				actorId: params.actorId,
 				action: "calendar_synced",
 				taskId: task.id,
-				summary: `Synced ${outcome.eventIds.length} work block(s) for "${task.title}" (v${version}).`,
+				summary: `Synced ${outcome.eventIds.length} work block(s) for "${task.title}".`,
 				metadata: { version, eventIds: outcome.eventIds }
 			});
 		}

@@ -1,16 +1,17 @@
 "use client";
 
 import { getReservedEvents } from "@/lib/calendar/scheduler";
+import { getBookedAssigneeId } from "@/lib/deskQueue";
 import { describeSlots } from "@/lib/ledger";
 import { pickReassignmentAlternative, type ReassignmentCandidate } from "@/lib/reassignment";
 import { computeUnlockLevers } from "@/lib/rejectionGuard";
-import { canPropose, getAssignerId, getResponderId, isChange } from "@/lib/taskRoles";
+import { canPropose, getAssignerId, getResponderId } from "@/lib/taskRoles";
 import type { AppDatabase, AssignmentSuggestion, Role, Task, WorkloadBreakdown } from "@/lib/types";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CheckIcon, RefreshIcon, SparkleIcon } from "./Icons";
 import { MiniCalendarStrip } from "./MiniCalendarStrip";
 import { hasDistinctScope, ScopeLine, SourceQuote, StepTracker, TermsInputs } from "./task-contract/parts";
-import { bookedProposal, describeTask, isBooked, isTimesOnlyChange, liveBlocks, previousProposal } from "./task-contract/status";
+import { bookedProposal, changeKind, describeTask, isBooked, liveBlocks, previousProposal } from "./task-contract/status";
 import { useTaskWorkload } from "./task-contract/useTaskWorkload";
 import {
 	apiFetch,
@@ -58,7 +59,7 @@ export function TaskContract({
 	const isAssigner = assignerId === currentUserId && canPropose(members.find(m => m.id === currentUserId));
 	const booked = isBooked(task);
 	const isEditable = (task.status === "draft" || task.status === "rejected") && isAssigner && !booked;
-	const canRespond = getResponderId(task) === currentUserId && task.confirmedVersion !== task.currentProposal.version;
+	const canRespond = !booked && getResponderId(task) === currentUserId && task.confirmedVersion !== task.currentProposal.version;
 	const proposal = task.currentProposal;
 	const meeting = db.meetings.find(m => m.id === task.meetingId);
 
@@ -110,7 +111,7 @@ export function TaskContract({
 	const counterOpen = panel === "counter";
 	const activeDeadline = isEditable ? (deadlineInput ? fromDateInput(deadlineInput) : "") : counterOpen ? (counterDeadlineInput ? fromDateInput(counterDeadlineInput) : "") : proposal.deadline;
 	const activeHours = isEditable ? Number(hours) : counterOpen ? Number(counterHours) : proposal.estimatedHours;
-	const activeAssigneeId = isEditable ? assigneeId : proposal.assigneeId;
+	const activeAssigneeId = isEditable ? assigneeId : booked ? getBookedAssigneeId(task) : proposal.assigneeId;
 	const hoursValid = Number.isFinite(activeHours) && activeHours > 0;
 
 	// Compare values, not object identity: unchanged /api/state polls keep a valid suggestion.
@@ -294,7 +295,7 @@ export function TaskContract({
 		if (!res.ok) return setError(errorText(res));
 		setDirty(false);
 		setOverrideReason("");
-		await onDone(`Sent to ${firstName(members, assigneeId)}. Nothing is booked until they agree.`);
+		await onDone(`Sent to ${firstName(members, assigneeId)}. Nothing is booked until both sides agree.`);
 	}
 
 	async function deleteTask() {
@@ -318,7 +319,8 @@ export function TaskContract({
 		setError(null);
 		const body: Record<string, unknown> = { actorId: currentUserId, expectedVersion: proposal.version, action };
 		if (action === "counter") {
-			body.newDeadline = fromDateInput(counterDeadlineInput);
+			// An untouched date keeps the exact deadline instead of re-deriving 18:00 local.
+			body.newDeadline = counterDeadlineInput === toDateInput(proposal.deadline) ? proposal.deadline : fromDateInput(counterDeadlineInput);
 			body.newEstimatedHours = Number(counterHours);
 			body.note = counterNote;
 		} else if (action === "decline") {
@@ -345,7 +347,7 @@ export function TaskContract({
 		if (action === "decline") await onDone(`Declined. ${other} will see your reason.`);
 		else if (action === "counter") await onDone(`Sent your terms to ${other}.`);
 		else if (updated.status === "sync_failed") await onDone("Agreed, but the calendar write failed. Retry from the task.", "error");
-		else await onDone(`Agreed and booked on ${firstName(members, updated.currentProposal.assigneeId)}'s calendar.`);
+		else await onDone(`Agreed. Booked ${hoursText(frozenPlaced)} on ${firstName(members, updated.currentProposal.assigneeId)}'s calendar.`);
 	}
 
 	async function retrySync() {
@@ -365,9 +367,11 @@ export function TaskContract({
 	});
 
 	const meIsAssignee = proposal.assigneeId === currentUserId;
-	const counterparty = meIsAssignee ? `from ${memberName(members, assignerId)}` : `for ${memberName(members, proposal.assigneeId)}`;
 	const termsProposal = booked ? bookedProposal(task) : proposal;
-	const scopeVisible = hasDistinctScope({ ...task, title }, description);
+	const counterparty = activeAssigneeId === currentUserId ? ` · from ${memberName(members, assignerId)}` : activeAssigneeId ? ` · for ${memberName(members, activeAssigneeId)}` : "";
+	const shownDescription = isEditable ? description : task.description;
+	const scopeVisible = hasDistinctScope({ ...task, title }, shownDescription);
+	const bookedPartial = booked && blockHours(liveBlocks(db, task)) + 0.01 < termsProposal.estimatedHours;
 
 	// Workload sentence for the preview header (the full agreed hours count, even if only part fits).
 	const partialFit = !isEditable && !booked && frozenPlaced + 0.01 < proposal.estimatedHours;
@@ -381,11 +385,12 @@ export function TaskContract({
 	}
 
 	const previous = previousProposal(task);
-	const showChange = !isEditable && !booked && task.status !== "sync_failed" && previous && isChange(task, proposal);
+	const change = !isEditable && !booked && task.status !== "sync_failed" ? changeKind(db, task) : null;
+	const showChange = change !== null;
 	const zeroFit = isEditable && Boolean(assigneeId) && livePlaced === 0;
 	const sendBlocked = Boolean(unlockLevers?.isBlocked) && !overrideReason.trim();
 	const bestFit = alternativePick?.best;
-	const simulated = db.settings.simulateCalendarFailure || /simulated/i.test(task.syncError ?? "");
+	const simulated = /simulated/i.test(task.syncError ?? "");
 
 	const stripTitle = (name: string) => (name === "You" ? "your week" : `${name}'s week`);
 	const assigneeLabel = activeAssigneeId === currentUserId ? "You" : firstName(members, activeAssigneeId);
@@ -397,10 +402,12 @@ export function TaskContract({
 				hint={
 					counterOpen
 						? slotTaken
-							? `Your original slots were taken. Review the new times and send them to ${firstName(members, proposal.proposedBy)}.`
+							? `The slots in this proposal were taken. Review the new times and send them to ${firstName(members, proposal.proposedBy)}.`
 							: `Send ${firstName(members, proposal.proposedBy)} different hours or a different deadline. Nothing is booked until both agree.`
 						: panel === "decline"
-							? `Declining sends the task back to ${firstName(members, proposal.proposedBy)} with your reason. Nothing gets booked.`
+							? meIsAssignee
+								? `Declining sends the task back to ${firstName(members, proposal.proposedBy)} with your reason. Nothing gets booked.`
+								: `Declining keeps nothing booked; the task comes back to you to revise.`
 							: hint
 				}
 			/>
@@ -422,8 +429,8 @@ export function TaskContract({
 						<p className="mt-0.5 text-sm text-[#111827]">
 							{counterOpen ? `${firstName(members, proposal.proposedBy)}'s terms: ` : ""}
 							<b className="font-mono">{hoursText(termsProposal.estimatedHours)}</b>
-							{booked && partialFit ? " agreed" : ""} · due {formatDue(termsProposal.deadline)}
-							{counterOpen ? "" : ` · ${counterparty}`}
+							{bookedPartial ? " agreed" : ""} · due {formatDue(termsProposal.deadline)}
+							{counterOpen ? "" : counterparty}
 						</p>
 					) : null}
 					<SourceQuote task={task} meeting={meeting} />
@@ -441,7 +448,7 @@ export function TaskContract({
 						/>
 					</label>
 				) : scopeVisible ? (
-					<ScopeLine description={description} onEdit={isEditable ? () => setScopeOpen(true) : undefined} />
+					<ScopeLine description={shownDescription} onEdit={isEditable ? () => setScopeOpen(true) : undefined} />
 				) : isEditable ? (
 					<button type="button" onClick={() => setScopeOpen(true)} className="-mt-2 text-[11px] font-semibold text-[#57534E] underline underline-offset-2">
 						Add scope
@@ -456,7 +463,9 @@ export function TaskContract({
 
 				{showChange && previous ? (
 					<div className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-xs text-[#78350F]">
-						{isTimesOnlyChange(task) ? (
+						{change === "none" ? (
+							<b>{firstName(members, proposal.proposedBy)} sent your terms back unchanged.</b>
+						) : change === "times" ? (
 							<>
 								<b>{firstName(members, proposal.proposedBy)} kept the terms; only the times changed:</b>{" "}
 								<span className="font-mono">
@@ -491,7 +500,7 @@ export function TaskContract({
 					<Banner tone="error">
 						{simulated ? (
 							<>
-								<b>Calendar unavailable (simulated outage).</b> Press “Turn off” in the red bar, then retry.
+								<b>Calendar unavailable (simulated outage).</b> {db.settings.simulateCalendarFailure ? "Press “Turn off” in the red bar, then retry." : "The outage is over — retry to book it."}
 							</>
 						) : (
 							<>
@@ -645,7 +654,7 @@ export function TaskContract({
 							{meIsAssignee ? "Why are you declining?" : `Why are you declining ${firstName(members, proposal.proposedBy)}'s changes?`}{" "}
 							<span className="font-normal text-[#57534E]">
 								{meIsAssignee
-									? `${firstName(members, proposal.proposedBy)} sees this. If ${firstName(members, proposal.proposedBy)} sends you the same or tighter terms again, they may have to explain what changed.`
+									? `${firstName(members, proposal.proposedBy)} sees this. If ${firstName(members, proposal.proposedBy)} sends you the same or tighter terms again, ${firstName(members, proposal.proposedBy)} may have to explain what changed.`
 									: `${firstName(members, proposal.proposedBy)} sees this. The task comes back to you to revise.`}
 							</span>
 						</label>
@@ -737,7 +746,14 @@ export function TaskContract({
 					<div className="flex flex-col-reverse gap-2 border-t border-[#E5E2DC] pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
 						{panel ? (
 							<>
-								<button type="button" className={buttonClass.secondary} onClick={() => setPanel(null)}>
+								<button
+									type="button"
+									className={buttonClass.secondary}
+									onClick={() => {
+										setPanel(null);
+										setSlotTaken(false);
+									}}
+								>
 									Cancel
 								</button>
 								{panel === "counter" ? (
@@ -766,7 +782,11 @@ export function TaskContract({
 									</button>
 								</div>
 								<div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
-									{partialFit ? <span className="text-xs font-semibold text-[#B45309]">{hoursText(proposal.estimatedHours - frozenPlaced)} will stay unbooked →</span> : null}
+									{partialFit ? (
+										<span className="text-xs font-semibold text-[#B45309]">
+											{hoursText(proposal.estimatedHours - frozenPlaced)} will stay unbooked<span className="hidden sm:inline"> →</span>
+										</span>
+									) : null}
 									<button type="button" className={buttonClass.emerald} onClick={() => void respond("accept")} disabled={busy !== null}>
 										{busy === "accept" ? <Spinner /> : <CheckIcon className="h-3.5 w-3.5" />}
 										{partialFit ? `Agree to ${hoursText(proposal.estimatedHours)} & book ${hoursText(frozenPlaced)}` : "Accept & book"}
@@ -777,7 +797,7 @@ export function TaskContract({
 					</div>
 				) : null}
 
-				{task.status === "sync_failed" && (isAssigner || meIsAssignee) ? (
+				{task.status === "sync_failed" && !booked && (isAssigner || meIsAssignee) ? (
 					<div className="flex justify-end border-t border-[#E5E2DC] pt-3">
 						<button type="button" className={buttonClass.primary} onClick={() => void retrySync()} disabled={busy !== null}>
 							{busy === "retry" ? <Spinner /> : <RefreshIcon className="h-3.5 w-3.5" />}

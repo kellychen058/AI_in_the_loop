@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeftIcon, PlusIcon } from "./Icons";
 import { MeetingIngestPanel } from "./MeetingIngestPanel";
-import { queueLabel } from "./task-contract/status";
+import { bookedProposal, queueLabel } from "./task-contract/status";
 import { TaskContract } from "./TaskContract";
 import { Banner, buttonClass, hoursText, TONE_TEXT } from "./ui";
 
@@ -38,6 +38,25 @@ export function DeskWorkspace() {
 			setIntakeOpen(false);
 		}
 	}, [urlTaskId]);
+
+	// A persona switch must not keep showing the previous persona's task.
+	const userId = currentUser?.id;
+	const [shownUserId, setShownUserId] = useState(userId);
+	const [clearUrl, setClearUrl] = useState(false);
+	if (userId !== shownUserId) {
+		setShownUserId(userId);
+		// The first load only resolves who is signed in; keep a ?task= deep link.
+		if (shownUserId !== undefined) {
+			setSelectedTaskId(null);
+			setIntakeOpen(false);
+			setClearUrl(true);
+		}
+	}
+	useEffect(() => {
+		if (!clearUrl) return;
+		setClearUrl(false);
+		router.replace("/", { scroll: false });
+	}, [clearUrl, router]);
 
 	const selectedTask = useMemo(() => {
 		if (!db) return undefined;
@@ -116,7 +135,7 @@ export function DeskWorkspace() {
 												>
 													<span className="flex items-baseline justify-between gap-2">
 														<span className="truncate text-[13px] font-semibold text-[#111827]">{task.title}</span>
-														<span className="shrink-0 font-mono text-[11px] text-[#57534E]">{hoursText(task.currentProposal.estimatedHours)}</span>
+														<span className="shrink-0 font-mono text-[11px] text-[#57534E]">{hoursText((meta.kind === "booked" ? bookedProposal(task) : task.currentProposal).estimatedHours)}</span>
 													</span>
 													{status ? <span className={`block truncate text-[11px] ${TONE_TEXT[status.tone]}`}>{status.text}</span> : null}
 												</button>
@@ -143,7 +162,7 @@ export function DeskWorkspace() {
 							currentUserId={currentUser.id}
 							onChanged={() => refreshDb({ broadcast: true })}
 							onCreated={(firstId, notice) => {
-								if (notice) setToast({ message: notice, tone: "warning" });
+								if (notice) setToast(notice);
 								if (firstId) selectTask(firstId);
 							}}
 							onClose={() => setIntakeOpen(false)}

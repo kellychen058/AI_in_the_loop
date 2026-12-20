@@ -74,13 +74,15 @@ export default function DecisionsPage() {
 				</section>
 			) : null}
 
+			{db && cards.length === 0 && declines.length === 0 ? <p className="rounded-xl border border-dashed border-[#D1CCC2] bg-white p-8 text-center text-xs text-[#78716C]">No decisions yet.</p> : null}
+
 			{cards.map(card => (
 				<section key={card.taskId} className="rounded-xl border border-[#E5E2DC] bg-white p-4 shadow-sm">
 					<div className="flex flex-wrap items-center justify-between gap-2">
-						<h3 className="flex items-center gap-2 text-sm font-bold text-[#111827]">
+						<h2 className="flex items-center gap-2 text-sm font-bold text-[#111827]">
 							{card.title}
 							{card.status ? <Pill tone={card.status.tone}>{card.status.label}</Pill> : null}
-						</h3>
+						</h2>
 						{card.live ? (
 							<Link href={`/?task=${encodeURIComponent(card.taskId)}`} className="text-[11px] font-semibold text-[#111827] underline underline-offset-2">
 								Open in Desk

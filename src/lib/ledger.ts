@@ -82,10 +82,12 @@ function describeEntry(db: AppDatabase, entry: AuditLogEntry, task: Task | undef
 	const proposal = proposalOf(task, meta.version ?? (entry.action.startsWith("calendar_") ? task?.confirmedVersion : undefined));
 
 	switch (entry.action) {
-		case "task_drafted": {
-			if (!task?.aiGenerated) return [{ ...base, actor, text: "drafted it by hand" }];
-			const meeting = db.meetings.find(m => m.id === task.meetingId);
-			return [{ ...base, actor: meeting?.usedFallbackAi ? "Rule-based" : "AI", text: `draft from ${meeting?.title ?? "meeting"} notes` }];
+		case "task_drafted":
+			return [{ ...base, actor, text: task && !task.aiGenerated ? "drafted it by hand" : "drafted it" }];
+		case "meeting_ingested": {
+			// One extraction entry covers every drafted task (metadata.taskIds).
+			const meeting = db.meetings.find(m => m.id === meta.meetingId);
+			return [{ ...base, actor: meta.usedFallbackAi ? "Rule-based" : "AI", text: `draft from ${meeting?.title ?? "meeting"} notes` }];
 		}
 		case "task_proposed":
 			if (!proposal) break;
@@ -95,11 +97,10 @@ function describeEntry(db: AppDatabase, entry: AuditLogEntry, task: Task | undef
 			if (!proposal || !before) break;
 			const change = termsChange(before, proposal);
 			const note = proposal.note ? `: “${proposal.note}”` : "";
-			return [
-				change
-					? { ...base, actor, text: `asked for changes · ${change}${note}`, tone: "amber" }
-					: { ...base, actor, text: `sent new times · ${describeSlots(before.proposedBlocks)} → ${describeSlots(proposal.proposedBlocks)}${note}`, tone: "amber" }
-			];
+			const slots = [describeSlots(before.proposedBlocks), describeSlots(proposal.proposedBlocks)];
+			if (change) return [{ ...base, actor, text: `asked for changes · ${change}${note}`, tone: "amber" }];
+			if (slots[0] === slots[1]) return [{ ...base, actor, text: `sent the same terms back${note}`, tone: "amber" }];
+			return [{ ...base, actor, text: `sent new times · ${slots[0]} → ${slots[1]}${note}`, tone: "amber" }];
 		}
 		case "task_rejected": {
 			const rejection = db.rejections.find(r => r.id === meta.rejectionId);
@@ -110,7 +111,7 @@ function describeEntry(db: AppDatabase, entry: AuditLogEntry, task: Task | undef
 		case "rejected_option_overridden":
 			return [{ ...base, actor, text: `sent it again anyway: “${String(meta.overrideRejectedReason ?? "")}”`, tone: "amber" }];
 		case "task_confirmed": {
-			const changes = proposal && task && isChange(task, proposal);
+			const changes = proposal && task && isChange(task, proposal, db.rejections);
 			const partial = typeof meta.scheduledHours === "number" && proposal ? ` · agreed to ${hours(proposal.estimatedHours)}, ${hours(meta.scheduledHours)} fit` : "";
 			return [{ ...base, actor, text: `${changes ? `accepted ${first(db, proposal!.proposedBy)}'s changes` : "accepted"}${partial}` }];
 		}
@@ -129,13 +130,15 @@ function describeEntry(db: AppDatabase, entry: AuditLogEntry, task: Task | undef
 		default:
 			break;
 	}
-	return [{ ...base, actor, text: withoutVersions(entry.summary) }];
+	const fullName = db.members.find(m => m.id === entry.actorId)?.name;
+	const text = withoutVersions(fullName && entry.summary.startsWith(`${fullName} `) ? entry.summary.slice(fullName.length + 1) : entry.summary);
+	return [{ ...base, actor, text }];
 }
 
 function statusOf(db: AppDatabase, task: Task | undefined, entries: AuditLogEntry[]): LedgerCard["status"] | null {
 	if (!task) return entries.some(e => e.action === "task_deleted") ? { label: "Deleted", tone: "muted" } : null;
 	const booked = blockHours(db.calendarEvents.filter(e => e.taskId === task.id));
-	if (task.calendarEventIds.length > 0 && task.status !== "sync_failed") {
+	if (task.calendarEventIds.length > 0) {
 		const agreed = proposalOf(task, task.confirmedVersion)?.estimatedHours ?? task.currentProposal.estimatedHours;
 		return booked + 0.01 < agreed ? { label: `Booked ${hours(booked)} of ${hours(agreed)}`, tone: "amber" } : { label: "Booked", tone: "ok" };
 	}
@@ -159,14 +162,16 @@ function statusOf(db: AppDatabase, task: Task | undefined, entries: AuditLogEntr
 export function buildLedgerCards(db: AppDatabase): LedgerCard[] {
 	const byTask = new Map<string, AuditLogEntry[]>();
 	for (const entry of db.auditLog) {
-		if (!entry.taskId) continue;
-		byTask.set(entry.taskId, [...(byTask.get(entry.taskId) ?? []), entry]);
+		const taskIds = entry.taskId ? [entry.taskId] : entry.action === "meeting_ingested" && Array.isArray(entry.metadata?.taskIds) ? (entry.metadata.taskIds as string[]) : [];
+		for (const id of taskIds) byTask.set(id, [...(byTask.get(id) ?? []), entry]);
 	}
 	const cards: LedgerCard[] = [];
 	for (const [taskId, entries] of byTask) {
 		const sorted = [...entries].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 		const task = db.tasks.find(t => t.id === taskId);
 		const rejection = db.rejections.find(r => r.taskId === taskId);
+		// A draft deleted before anyone decided anything leaves nothing worth auditing.
+		if (!task && !rejection && !sorted.some(e => e.action === "task_deleted")) continue;
 		cards.push({
 			taskId,
 			title: task?.title ?? rejection?.taskTitle ?? "Removed task",

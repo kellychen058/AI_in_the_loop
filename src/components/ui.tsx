@@ -2,7 +2,7 @@
 
 import { getWorkweekMonday } from "@/lib/seed";
 import type { ProposedBlock, TeamMember } from "@/lib/types";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { XIcon } from "./Icons";
 
 export interface ApiResult<T> {
@@ -36,29 +36,8 @@ export function firstName(members: TeamMember[], id: string | undefined): string
 	return memberName(members, id).split(" ")[0];
 }
 
-const DATE_TIME: Intl.DateTimeFormatOptions = {
-	weekday: "short",
-	month: "short",
-	day: "numeric",
-	hour: "2-digit",
-	minute: "2-digit",
-	hour12: false
-};
-
-export function formatDateTime(iso: string | undefined): string {
-	if (!iso) return "—";
-	const date = new Date(iso);
-	return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("en-US", DATE_TIME);
-}
-
 export function hhmm(date: Date): string {
 	return date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
-}
-
-export function formatBlock(block: ProposedBlock): string {
-	const start = new Date(block.start);
-	const weekday = start.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-	return `${weekday} ${hhmm(start)}–${hhmm(new Date(block.end))}`;
 }
 
 /** yyyy-mm-dd in local time, for <input type="date">. */
@@ -181,17 +160,38 @@ export function Banner({ tone, title, children, onDismiss }: { tone: keyof typeo
 }
 
 export function Drawer({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode }) {
+	const panel = useRef<HTMLDivElement>(null);
+	const close = useRef(onClose);
 	useEffect(() => {
+		close.current = onClose;
+	});
+	// Runs once per opening: polls re-render the page every few seconds and must not steal focus.
+	useEffect(() => {
+		const opener = document.activeElement as HTMLElement | null;
+		panel.current?.querySelector<HTMLElement>("button")?.focus();
 		const onKey = (e: KeyboardEvent) => {
-			if (e.key === "Escape") onClose();
+			if (e.key === "Escape") close.current();
+			if (e.key !== "Tab" || !panel.current) return;
+			const focusable = [...panel.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")];
+			const [first, last] = [focusable[0], focusable.at(-1)];
+			if (e.shiftKey && document.activeElement === first) {
+				e.preventDefault();
+				last?.focus();
+			} else if (!e.shiftKey && document.activeElement === last) {
+				e.preventDefault();
+				first?.focus();
+			}
 		};
 		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [onClose]);
+		return () => {
+			window.removeEventListener("keydown", onKey);
+			opener?.focus();
+		};
+	}, []);
 
 	return (
 		<div className="fixed inset-0 z-50 flex justify-end bg-[#111827]/35 backdrop-blur-[1px]" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
-			<div className="flex h-full w-full max-w-md flex-col border-l border-[#D1CCC2] bg-[#F7F6F2] shadow-2xl" onClick={e => e.stopPropagation()}>
+			<div ref={panel} className="flex h-full w-full max-w-md flex-col border-l border-[#D1CCC2] bg-[#F7F6F2] shadow-2xl" onClick={e => e.stopPropagation()}>
 				<div className="flex items-start justify-between gap-3 border-b border-[#E5E2DC] bg-white px-5 py-4">
 					<div className="min-w-0">
 						<h2 className="truncate text-sm font-bold text-[#111827]">{title}</h2>

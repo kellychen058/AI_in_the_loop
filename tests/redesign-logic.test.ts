@@ -1,8 +1,9 @@
 import { classifyTaskForDesk, countDeskActionItems, groupDeskTasks } from "@/lib/deskQueue";
 import { checkRejectedReproposal, computeUnlockLevers } from "@/lib/rejectionGuard";
 import { createSeedDatabase } from "@/lib/seed";
-import { writeDb } from "@/lib/store";
-import { createDraftTask, deleteDraftTask, proposeTask, updateDraftTask, WorkflowError } from "@/lib/workflow";
+import { readDb, writeDb } from "@/lib/store";
+import { isChange } from "@/lib/taskRoles";
+import { createDraftTask, deleteDraftTask, proposeTask, respondToProposal, updateDraftTask, WorkflowError } from "@/lib/workflow";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -91,7 +92,7 @@ describe("deskQueue role × status classification", () => {
 		const alice = db.members.find(m => m.id === "alice")!;
 		const carol = db.members.find(m => m.id === "carol")!;
 
-		const syncFailed = { ...db.tasks[1], id: "t-sync", status: "sync_failed" as const };
+		const syncFailed = { ...db.tasks[1], id: "t-sync", status: "sync_failed" as const, calendarEventIds: [] };
 		const declinedLive = {
 			...db.tasks[0],
 			id: "t-declined-live",
@@ -106,6 +107,23 @@ describe("deskQueue role × status classification", () => {
 
 		const carolClass = classifyTaskForDesk(declinedLive, carol);
 		expect(carolClass?.bucket).toBe("scheduled");
+	});
+});
+
+describe("isChange", () => {
+	it("marks a counter as a change, but not a fresh proposal sent after the counter was declined", async () => {
+		const { dbPath, db } = makeTempDb();
+		await writeDb(db, dbPath);
+		const at = (minute: number) => new Date(2026, 10, 23, 10, minute).toISOString();
+		const draft = await createDraftTask({ actorId: "alice", title: "Copy review", estimatedHours: 2, now: at(0), dbPath });
+		const terms = { taskId: draft.id, deadline: "2026-11-27T10:00:00.000Z", estimatedHours: 2, dbPath };
+		await proposeTask({ ...terms, actorId: "alice", assigneeId: "bob", now: at(1) });
+		const countered = await respondToProposal({ taskId: draft.id, actorId: "bob", expectedVersion: 1, action: "counter", newDeadline: terms.deadline, newEstimatedHours: 3, now: at(2), dbPath });
+		expect(isChange(countered.task, countered.task.currentProposal, (await readDb(dbPath)).rejections)).toBe(true);
+
+		await respondToProposal({ taskId: draft.id, actorId: "alice", expectedVersion: 2, action: "decline", reason: "Need it at 2h", now: at(3), dbPath });
+		const { task } = await proposeTask({ ...terms, actorId: "alice", assigneeId: "david", now: at(4) });
+		expect(isChange(task, task.currentProposal, (await readDb(dbPath)).rejections)).toBe(false);
 	});
 });
 
