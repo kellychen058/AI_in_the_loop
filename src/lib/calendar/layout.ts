@@ -1,4 +1,4 @@
-import type { Task, TeamMember } from "@/lib/types";
+import type { CalendarEvent, Task, TeamMember } from "@/lib/types";
 
 export interface GridEvent {
 	id: string;
@@ -194,4 +194,32 @@ export function packSpanRows<T extends { startDay: number; endDay: number; row: 
 		span.row = row;
 	}
 	return sorted;
+}
+
+export type MemberWeekCapacity = { meetingHours: number; taskHours: number } & ({ status: "ok" | "near" | "over"; remaining: number } | { status: "inactive"; remaining: null });
+
+function hoursIn(events: CalendarEvent[], startMs: number, endMs: number): number {
+	return events.reduce((sum, e) => {
+		const start = Math.max(Date.parse(e.start), startMs);
+		const end = Math.min(Date.parse(e.end), endMs);
+		return end > start ? sum + (end - start) / 3_600_000 : sum;
+	}, 0);
+}
+
+export function memberWeekCapacity(member: TeamMember, events: CalendarEvent[], weekStart: Date, weekEnd: Date): MemberWeekCapacity {
+	const mine = events.filter(e => e.memberId === member.id);
+	const meetingHours = hoursIn(
+		mine.filter(e => e.kind === "meeting"),
+		weekStart.getTime(),
+		weekEnd.getTime()
+	);
+	const taskHours = hoursIn(
+		mine.filter(e => e.kind === "work_block"),
+		weekStart.getTime(),
+		weekEnd.getTime()
+	);
+	if (member.removed) return { meetingHours, taskHours, remaining: null, status: "inactive" };
+	const remaining = member.weeklyHours - meetingHours - taskHours;
+	const status = remaining < 0 ? "over" : remaining / member.weeklyHours < 0.2 ? "near" : "ok";
+	return { meetingHours, taskHours, remaining, status };
 }
