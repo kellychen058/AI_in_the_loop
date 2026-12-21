@@ -97,3 +97,40 @@ it("only offers reassignment using a successful workload check of the current te
 		vi.useRealTimers();
 	}
 });
+
+it("does not submit a reschedule to a removed assignee", async () => {
+	vi.useFakeTimers();
+	vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+	const seed = createSeedDatabase(new Date(2026, 10, 30, 9));
+	const db = { ...seed, members: seed.members.map(m => (m.id === "carol" ? { ...m, removed: true } : m)) };
+	const task = db.tasks.find(t => t.id === "task-seed-oauth")!;
+	const fetchMock = vi.fn(async (url: string) => (url === "/api/workload" ? Response.json({ breakdowns: [], affectedDependents: [] }) : Response.json({ task })));
+	vi.stubGlobal("fetch", fetchMock);
+	const host = document.createElement("div");
+	document.body.append(host);
+	const root = createRoot(host);
+	const button = (label: string) => [...host.querySelectorAll("button")].find(b => b.textContent?.includes(label))!;
+
+	try {
+		await act(async () => root.render(createElement(TaskContract, { task, db, currentUserId: "alice", onDone: async () => {} })));
+		await act(async () => button("Reschedule").click());
+		const submit = button("Submit Replacement");
+		expect(submit.disabled).toBe(true);
+
+		const select = host.querySelector("select")!;
+		await act(async () => {
+			select.value = "david";
+			select.dispatchEvent(new Event("change", { bubbles: true }));
+		});
+		expect(submit.disabled).toBe(false);
+		await act(async () => submit.click());
+
+		const [, init] = fetchMock.mock.calls.find(([url]) => url === `/api/tasks/${task.id}/reschedule`) as unknown as [string, RequestInit];
+		expect(JSON.parse(init.body as string).newAssigneeId).toBe("david");
+	} finally {
+		await act(async () => root.unmount());
+		host.remove();
+		vi.unstubAllGlobals();
+		vi.useRealTimers();
+	}
+});
