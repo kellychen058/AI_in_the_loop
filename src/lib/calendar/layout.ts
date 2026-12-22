@@ -1,4 +1,5 @@
 import type { CalendarEvent, Task, TeamMember } from "@/lib/types";
+import { occupiedMeetingHours } from "@/lib/workload";
 
 export interface GridEvent {
 	id: string;
@@ -208,11 +209,7 @@ function hoursIn(events: CalendarEvent[], startMs: number, endMs: number): numbe
 
 export function memberWeekCapacity(member: TeamMember, events: CalendarEvent[], weekStart: Date, weekEnd: Date): MemberWeekCapacity {
 	const mine = events.filter(e => e.memberId === member.id);
-	const meetingHours = hoursIn(
-		mine.filter(e => e.kind === "meeting"),
-		weekStart.getTime(),
-		weekEnd.getTime()
-	);
+	const meetingHours = occupiedMeetingHours(events, member.id, weekStart.getTime(), weekEnd.getTime());
 	const taskHours = hoursIn(
 		mine.filter(e => e.kind === "work_block"),
 		weekStart.getTime(),

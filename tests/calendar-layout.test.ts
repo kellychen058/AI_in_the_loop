@@ -228,6 +228,11 @@ describe("memberWeekCapacity", () => {
 		expect(memberWeekCapacity(members[0], events, monday, friday)).toEqual({ meetingHours: 2, taskHours: 6, remaining: 32, status: "ok" });
 	});
 
+	it("counts overlapping meeting time once", () => {
+		const overlapping: CalendarEvent[] = ["a", "b"].map(id => ({ id, memberId: "alice", title: id, start: at(0, 10), end: at(0, 12), kind: "meeting" }));
+		expect(memberWeekCapacity(members[0], overlapping, monday, friday)).toEqual({ meetingHours: 2, taskHours: 0, remaining: 38, status: "ok" });
+	});
+
 	it("marks a removed member inactive with no remaining hours but keeps their booked time", () => {
 		expect(memberWeekCapacity({ ...members[1], removed: true }, events, monday, friday)).toEqual({ meetingHours: 0, taskHours: 2, remaining: null, status: "inactive" });
 	});
