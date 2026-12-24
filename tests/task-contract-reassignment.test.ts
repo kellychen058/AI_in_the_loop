@@ -118,15 +118,17 @@ it("does not submit a reschedule to a removed assignee", async () => {
 		expect(submit.disabled).toBe(true);
 
 		const select = host.querySelector("select")!;
+		expect(select.selectedOptions[0].textContent).toBe("Choose a teammate");
+		expect(select.options[1].value).toBe("bob");
 		await act(async () => {
-			select.value = "david";
+			select.value = "bob";
 			select.dispatchEvent(new Event("change", { bubbles: true }));
 		});
 		expect(submit.disabled).toBe(false);
 		await act(async () => submit.click());
 
 		const [, init] = fetchMock.mock.calls.find(([url]) => url === `/api/tasks/${task.id}/reschedule`) as unknown as [string, RequestInit];
-		expect(JSON.parse(init.body as string).newAssigneeId).toBe("david");
+		expect(JSON.parse(init.body as string).newAssigneeId).toBe("bob");
 	} finally {
 		await act(async () => root.unmount());
 		host.remove();
