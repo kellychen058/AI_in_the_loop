@@ -235,3 +235,84 @@ Review records below are tied to the exact commits reviewed by Simon (`SimonLiu4
 **Live model check:** With `claude-haiku-5-5`, 13 tests passed on 2026-11-30 (`25cd686`) and 13 passed with 13 skipped on 2026-12-16 (`af95791`). See [prompt results](docs/prompt-suite-results.md) §2(c).
 
 **Still open:** Should an increase in available hours caused by a task becoming overdue allow a previously declined assignment to be proposed again without an override reason? The current guard allows this if available hours exceed the recorded rejection snapshot.
+
+## 2026-12-24（補記 / Retrospective）— Team sign-in and shared planner (#57)
+
+**Recorded:** 2026-12-24, for work merged 2026-12-16 as `823e76b`; not backdated. Claude Opus 5.6 drafted this and the three entries below from GitHub PRs, reviews, commits and repo files.
+
+**What:** Production uses GitHub sign-in for one private team per installation. The admin adds usernames, and access follows the numeric GitHub ID. The server checks identity, task ownership and whose turn it is to sign. PostgreSQL stores the workspace and revocable sessions. Development keeps the local persona demo. See [PR #57](https://github.com/kellychen058/AI_in_the_loop/pull/57) (Simon, `78f3ddc`) and [docs/team.md](docs/team.md).
+
+**Why:** In the demo, anyone could switch personas and sign for a teammate. A hosted team needs each approval tied to the person who made it.
+
+**Trade-offs stated in the PR and docs:**
+
+- Everyone on the team can read all workspace data.
+- The workspace is one locked JSONB row. This keeps each update atomic and is intended for a small team.
+- Removing a member revokes their sessions but keeps their tasks and history. Pending work can still need their response.
+- Live GitHub OAuth and public HTTPS were not verified, and no server was deployed.
+
+**Also closed:** `retry-sync` now returns 403 unless the actor is a task participant (`src/lib/calendar/adapter.ts`). This was the work deferred from `#40`.
+
+**Known gaps at merge:** EM's [review](https://github.com/kellychen058/AI_in_the_loop/pull/57#pullrequestreview-6375281808) found two removed-member cases: rescheduling could submit the removed assignee, and Team Capacity still showed removed members as available. EM [approved](https://github.com/kellychen058/AI_in_the_loop/pull/57#pullrequestreview-6375339005) with both left for follow-up, now `#61` and `#62`.
+
+**AI involvement:** Codex (GPT-6.3 Astra) implemented and tested the app, deployment setup and documentation.
+
+## 2026-12-24（補記 / Retrospective）— Phase 3 changes and recorded feedback
+
+The feedback recorded in this repo is the Week 12 peer review (Group 07 and Group 23, 2026-11-23 and 2026-11-24), which predates CP2 submission. The product fixes it led to are in the 2026-11-29 entries above. One Phase 3 change matches a request that was still open after CP2:
+
+| Recorded feedback | Phase 3 change | Still open |
+| --- | --- | --- |
+| Live-provider tests were skipped. [Issue #29](https://github.com/kellychen058/AI_in_the_loop/issues/29) asks for a dated run against a real provider. | [#47](https://github.com/kellychen058/AI_in_the_loop/pull/47) fixed the Anthropic request and made live tests fail on fallback. [#48](https://github.com/kellychen058/AI_in_the_loop/pull/48) recorded the 2026-11-30 and 2026-12-16 runs with `claude-haiku-5-5`. Neither PR cites #29; the match is made here. | #29 is still open. Model replies were not saved in the 2026-12-16 run. OpenAI and Gemini were not run live. |
+
+Other Phase 3 fixes had different sources: `#50` and `#51` came from a repo review, `#56` from the poster evaluation, and `#61` and `#62` from EM's review of `#57`.
+
+## 2026-12-24（補記 / Retrospective）— Phase 3 code-steward records
+
+**Recorded:** 2026-12-24, for reviews dated 2026-12-16 to 2026-12-22. AI involvement is listed only where a source states it.
+
+### EM (`elvisdragonmao`)
+
+EM's account approved and merged all eight PRs below. For `#54`, `#55` and `#56`, the reviews say Codex performed the review and checks and submitted the approval on EM's behalf, at EM's explicit request.
+
+| PR | What was raised | Outcome |
+| --- | --- | --- |
+| [#48](https://github.com/kellychen058/AI_in_the_loop/pull/48) | The live-run command could use the mock provider or a different model ([review](https://github.com/kellychen058/AI_in_the_loop/pull/48#pullrequestreview-6371823624)) | EM pinned the provider and model in `d9af0a7`, then [approved](https://github.com/kellychen058/AI_in_the_loop/pull/48#pullrequestreview-6371846253) |
+| [#50](https://github.com/kellychen058/AI_in_the_loop/pull/50) | Checked the deadline boundary and that `sync_failed` tasks stay reserved until their deadline; 41 tests passed | [Approved](https://github.com/kellychen058/AI_in_the_loop/pull/50#pullrequestreview-6371823594), no changes requested |
+| [#51](https://github.com/kellychen058/AI_in_the_loop/pull/51) | A calendar retry during a reschedule could mark an unsigned version `confirmed` ([review](https://github.com/kellychen058/AI_in_the_loop/pull/51#pullrequestreview-6371823596)) | EM added the guard and regression tests in `c6a33f6`, then [approved](https://github.com/kellychen058/AI_in_the_loop/pull/51#pullrequestreview-6371863073) |
+| [#54](https://github.com/kellychen058/AI_in_the_loop/pull/54) (Codex) | Matched the README's test count to the CI run on `ead3038`; asked to keep counts tied to that commit ([review](https://github.com/kellychen058/AI_in_the_loop/pull/54#pullrequestreview-6374608447)) | [Approved](https://github.com/kellychen058/AI_in_the_loop/pull/54#pullrequestreview-6374644614), no changes requested |
+| [#55](https://github.com/kellychen058/AI_in_the_loop/pull/55) (Codex) | The retry and partial-booking rows did not fully match the code ([review](https://github.com/kellychen058/AI_in_the_loop/pull/55#pullrequestreview-6374608464)) | Corrected in `98298b7`, then [approved](https://github.com/kellychen058/AI_in_the_loop/pull/55#pullrequestreview-6374647542) |
+| [#56](https://github.com/kellychen058/AI_in_the_loop/pull/56) (Codex) | Checked the 27h and 27.5h boundaries and clipped meetings; 256 tests passed ([review](https://github.com/kellychen058/AI_in_the_loop/pull/56#pullrequestreview-6374608422)) | [Approved](https://github.com/kellychen058/AI_in_the_loop/pull/56#pullrequestreview-6374649631), no code changes requested |
+| [#57](https://github.com/kellychen058/AI_in_the_loop/pull/57) | Two removed-member gaps (see the entry above) | [Approved](https://github.com/kellychen058/AI_in_the_loop/pull/57#pullrequestreview-6375339005) with both left for follow-up |
+| [#58](https://github.com/kellychen058/AI_in_the_loop/pull/58) | Checked member names, screenshots and the evidence CSV; did not replay the external harness ([review](https://github.com/kellychen058/AI_in_the_loop/pull/58#pullrequestreview-6375249584)) | EM switched to web fonts in `04b3b61`; the [approval](https://github.com/kellychen058/AI_in_the_loop/pull/58#pullrequestreview-6375331803) has no text |
+
+### EJ (`ejejej19`)
+
+EJ's account approved and merged all three. Each review says Claude ran the checks, not EJ by hand.
+
+| PR | What was raised | Outcome |
+| --- | --- | --- |
+| [#47](https://github.com/kellychen058/AI_in_the_loop/pull/47) | Record the live run; replies may vary without `temperature: 0`; a test comment wrongly said Vitest loads `.env.local` | [Approved](https://github.com/kellychen058/AI_in_the_loop/pull/47#pullrequestreview-6366612131). `#48` recorded the live runs and fixed the comment |
+| [#49](https://github.com/kellychen058/AI_in_the_loop/pull/49) | The PR template dropped the AI instruction and check-executor fields; CI ran no tests; the ZIP secret check was removed | [Approved](https://github.com/kellychen058/AI_in_the_loop/pull/49#pullrequestreview-6367492329). `#57` later added `pnpm test` to CI. The template fields and ZIP check are not restored on `main` |
+| [#53](https://github.com/kellychen058/AI_in_the_loop/pull/53) | The README predated `#48`, `#50` and `#51` | [Approved](https://github.com/kellychen058/AI_in_the_loop/pull/53#pullrequestreview-6373068132). EJ updated it in `#54` |
+
+### Kelly (`kellychen058`)
+
+[#61](https://github.com/kellychen058/AI_in_the_loop/pull/61), `df45dab`: the [review](https://github.com/kellychen058/AI_in_the_loop/pull/61#pullrequestreview-6456186741) confirms the dropdown, workload preview and request use the same validated assignee. It asks for a test that starts on "Choose a teammate" and selects Bob, the first eligible teammate, because the current test picks David. The review says Kelly personally reviewed the findings, and Codex assisted and ran the checks. The requested test was added in `f09636e`. **State when this was written (2026-12-24):** open, waiting for Kelly's re-review.
+
+### Simon (`SimonLiu423`)
+
+[#62](https://github.com/kellychen058/AI_in_the_loop/pull/62), `243b2d1`: the [review](https://github.com/kellychen058/AI_in_the_loop/pull/62#pullrequestreview-6458894325) requested changes because Team Capacity counted overlapping meetings twice (4h instead of 2h). It also corrected the PR's description of a skipped test. Claude Opus 5.6 wrote the review and posted it on Simon's behalf; a Claude subagent did the underlying check. Kelly addressed both points (`251c9fd` and the PR description) and [asked for another look](https://github.com/kellychen058/AI_in_the_loop/pull/62#issuecomment-7956589369). The approval on 2026-12-24 was also written by Claude Opus 5.6 and posted on Simon's behalf after agent-run tests. The PR was then merged.
+
+## 2026-12-24 — Post-demo fixes for removed members (#61, #62)
+
+Both follow up EM's review of `#57`. `#62` was merged on 2026-12-24. `#61` was still open when this was written.
+
+| PR | Bug | Fix |
+| --- | --- | --- |
+| [#61](https://github.com/kellychen058/AI_in_the_loop/pull/61) (EM, `df45dab`, `f09636e`) | After the assignee was removed, Reschedule showed another teammate but submitted the removed member's ID, which the server rejected | An ineligible assignee becomes "Choose a teammate", and Submit Replacement stays disabled until an eligible person is chosen |
+| [#62](https://github.com/kellychen058/AI_in_the_loop/pull/62) (Kelly, `243b2d1`, `251c9fd`) | A removed member with no events still appeared as Healthy with 40h free | Removed members appear last as Inactive with no free hours, and stay clickable so past bookings can be inspected. `251c9fd` reuses the overlap merge from `#56`, so overlapping meetings count once |
+
+**Not covered:** no browser walkthrough of GitHub team mode was done for either PR. `/api/workload` still returns removed members; the task UI filters them out and the server rejects assigning to them.
+
+**AI involvement:** Claude wrote the code and tests in both PRs. Opus 5.5 wrote the first commits during the in-person team session; Opus 5.6 co-authored `251c9fd` and `f09636e` after review. The commits are authored as EM and Kelly.
