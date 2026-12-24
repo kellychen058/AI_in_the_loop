@@ -1,6 +1,6 @@
-import { computeTaskSpans, consolidateEvents, layoutOverlapColumns, meetingColorIndex, packSpanRows, type GridEvent } from "@/lib/calendar/layout";
+import { computeTaskSpans, consolidateEvents, layoutOverlapColumns, meetingColorIndex, memberWeekCapacity, packSpanRows, type GridEvent } from "@/lib/calendar/layout";
 import { createSeedDatabase } from "@/lib/seed";
-import type { Task, TeamMember } from "@/lib/types";
+import type { CalendarEvent, Task, TeamMember } from "@/lib/types";
 import { describe, expect, it } from "vitest";
 
 // 2026-11-23 is a Monday. All times are local, matching the seed.
@@ -213,5 +213,27 @@ describe("packSpanRows", () => {
 			{ id: "d", startDay: 2, endDay: 2, row: 0 }
 		]);
 		expect(Object.fromEntries(spans.map(s => [s.id, s.row]))).toEqual({ a: 0, b: 1, c: 0, d: 2 });
+	});
+});
+
+describe("memberWeekCapacity", () => {
+	const friday = new Date(2026, 10, 28);
+	const events: CalendarEvent[] = [
+		{ id: "m", memberId: "alice", title: "Standup", start: at(0, 9), end: at(0, 11), kind: "meeting" },
+		{ id: "wb", memberId: "alice", title: "Work: X", start: at(1, 9), end: at(1, 15), kind: "work_block", taskId: "t" },
+		{ id: "wb-old", memberId: "bob", title: "Work: Y", start: at(2, 9), end: at(2, 11), kind: "work_block", taskId: "u" }
+	];
+
+	it("reports remaining hours and status for an active member", () => {
+		expect(memberWeekCapacity(members[0], events, monday, friday)).toEqual({ meetingHours: 2, taskHours: 6, remaining: 32, status: "ok" });
+	});
+
+	it("counts overlapping meeting time once", () => {
+		const overlapping: CalendarEvent[] = ["a", "b"].map(id => ({ id, memberId: "alice", title: id, start: at(0, 10), end: at(0, 12), kind: "meeting" }));
+		expect(memberWeekCapacity(members[0], overlapping, monday, friday)).toEqual({ meetingHours: 2, taskHours: 0, remaining: 38, status: "ok" });
+	});
+
+	it("marks a removed member inactive with no remaining hours but keeps their booked time", () => {
+		expect(memberWeekCapacity({ ...members[1], removed: true }, events, monday, friday)).toEqual({ meetingHours: 0, taskHours: 2, remaining: null, status: "inactive" });
 	});
 });

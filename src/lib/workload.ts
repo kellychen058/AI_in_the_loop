@@ -45,7 +45,7 @@ function overlapHours(startA: number, endA: number, startB: number, endB: number
 	return end > start ? (end - start) / HOUR_MS : 0;
 }
 
-function occupiedMeetingHours(events: CalendarEvent[], memberId: string, windowStart: number, windowEnd: number): number {
+export function occupiedMeetingHours(events: CalendarEvent[], memberId: string, windowStart: number, windowEnd: number): number {
 	const intervals = events
 		.filter(event => event.memberId === memberId && event.kind === "meeting")
 		.map(event => ({ start: Math.max(windowStart, toMs(event.start)), end: Math.min(windowEnd, toMs(event.end)) }))
