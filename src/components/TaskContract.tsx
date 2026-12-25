@@ -124,7 +124,10 @@ export function TaskContract({
 
 	const activeHours = isEditableDraft ? Number(hours) : inlinePanel === "counter" || inlinePanel === "reschedule" ? Number(counterHours) : proposal.estimatedHours;
 
-	const activeAssigneeId = isEditableDraft ? assigneeId : inlinePanel === "reschedule" ? counterAssigneeId : proposal.assigneeId;
+	const eligibleMembers = useMemo(() => members.filter(m => !m.removed && m.id !== currentUserId), [members, currentUserId]);
+	const rescheduleAssigneeId = eligibleMembers.some(m => m.id === counterAssigneeId) ? counterAssigneeId : "";
+
+	const activeAssigneeId = isEditableDraft ? assigneeId : inlinePanel === "reschedule" ? rescheduleAssigneeId : proposal.assigneeId;
 
 	const hoursValid = Number.isFinite(activeHours) && activeHours > 0;
 
@@ -179,8 +182,6 @@ export function TaskContract({
 		for (const b of workloadData?.breakdowns ?? []) map.set(b.memberId, b);
 		return map;
 	}, [workloadData]);
-
-	const eligibleMembers = useMemo(() => members.filter(m => !m.removed && m.id !== currentUserId), [members, currentUserId]);
 
 	const selectedBreakdown = activeAssigneeId ? breakdownByMember.get(activeAssigneeId) : undefined;
 
@@ -451,7 +452,7 @@ export function TaskContract({
 			method: "POST",
 			body: {
 				actorId: currentUserId,
-				newAssigneeId: counterAssigneeId,
+				newAssigneeId: rescheduleAssigneeId,
 				newDeadline: fromDateInput(counterDeadlineInput),
 				newEstimatedHours: Number(counterHours),
 				note: counterNote,
@@ -465,7 +466,7 @@ export function TaskContract({
 		}
 		setInlinePanel(null);
 		setCounterNote("");
-		await onDone(`Rescheduled "${task.title}" to v${res.data.task.currentProposal.version}; waiting on ${memberName(members, counterAssigneeId)} to re-confirm.`);
+		await onDone(`Rescheduled "${task.title}" to v${res.data.task.currentProposal.version}; waiting on ${memberName(members, rescheduleAssigneeId)} to re-confirm.`);
 	}
 
 	async function retrySync() {
@@ -907,7 +908,10 @@ export function TaskContract({
 							{inlinePanel === "reschedule" ? (
 								<label className="block text-[11px] font-semibold text-[#57534E]">
 									Assignee
-									<select className={`${inputClass} mt-1 text-xs`} value={counterAssigneeId} onChange={e => setCounterAssigneeId(e.target.value)}>
+									<select className={`${inputClass} mt-1 text-xs`} value={rescheduleAssigneeId} onChange={e => setCounterAssigneeId(e.target.value)}>
+										<option value="" disabled>
+											Choose a teammate
+										</option>
 										{eligibleMembers.map(m => (
 											<option key={m.id} value={m.id}>
 												{m.name} ({m.role})
@@ -953,7 +957,7 @@ export function TaskContract({
 							<button
 								type="button"
 								className={buttonClass.primary}
-								disabled={busy !== null || !counterDeadlineInput || !(Number(counterHours) > 0)}
+								disabled={busy !== null || !counterDeadlineInput || !(Number(counterHours) > 0) || (inlinePanel === "reschedule" && !rescheduleAssigneeId)}
 								onClick={() => (inlinePanel === "counter" ? void respond("counter") : void submitReschedule())}
 							>
 								{busy === "counter" || busy === "reschedule" ? <Spinner /> : null}
