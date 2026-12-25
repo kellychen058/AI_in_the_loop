@@ -298,7 +298,7 @@ EJ's account approved and merged all three. Each review says Claude ran the chec
 
 ### Kelly (`kellychen058`)
 
-[#61](https://github.com/kellychen058/AI_in_the_loop/pull/61), `df45dab`: the [review](https://github.com/kellychen058/AI_in_the_loop/pull/61#pullrequestreview-6456186741) confirms the dropdown, workload preview and request use the same validated assignee. It asks for a test that starts on "Choose a teammate" and selects Bob, the first eligible teammate, because the current test picks David. The review says Kelly personally reviewed the findings, and Codex assisted and ran the checks. The requested test was added in `f09636e`. **State when this was written (2026-12-24):** open, waiting for Kelly's re-review.
+[#61](https://github.com/kellychen058/AI_in_the_loop/pull/61), `df45dab`: the [review](https://github.com/kellychen058/AI_in_the_loop/pull/61#pullrequestreview-6456186741) confirms the dropdown, workload preview and request use the same validated assignee. It asks for a test that starts on "Choose a teammate" and selects Bob, the first eligible teammate, because the current test picks David. The review says Kelly personally reviewed the findings, and Codex assisted and ran the checks. The requested test was added in `f09636e`. **State when this was written (2026-12-24):** open, waiting for Kelly's re-review. **Update (2026-12-25):** Kelly [approved](https://github.com/kellychen058/AI_in_the_loop/pull/61#pullrequestreview-6504736557) `f09636e`, noting the new test addresses the review comment, and merged it (`d4c00a3`).
 
 ### Simon (`SimonLiu423`)
 
@@ -306,7 +306,7 @@ EJ's account approved and merged all three. Each review says Claude ran the chec
 
 ## 2026-12-24 — Post-demo fixes for removed members (#61, #62)
 
-Both follow up EM's review of `#57`. `#62` was merged on 2026-12-24. `#61` was still open when this was written.
+Both follow up EM's review of `#57`. `#62` was merged on 2026-12-24. `#61` was still open when this was written. **Update:** `#61` was merged on 2026-12-25, after the CP3 submission.
 
 | PR | Bug | Fix |
 | --- | --- | --- |
